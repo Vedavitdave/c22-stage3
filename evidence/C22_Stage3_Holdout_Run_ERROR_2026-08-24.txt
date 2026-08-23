@@ -1,0 +1,91 @@
+C22 Stage 3 — AUTHORISED HOLDOUT RUN: HALTED ON RUNTIME ERROR
+Captured: 2026-08-24 01:11:21 SGT
+Executor: nbclient, fresh kernel, cwd=/tmp/c22run, single top-to-bottom pass
+Status: STOPPED AT FIRST ERROR. No edit, no rerun. Artifacts preserved.
+
+==============================================================================
+
+--- cell 2 [exec 1] ---
+imports OK
+
+--- cell 4 [exec 2]: (no output) ---
+
+--- cell 6 [exec 3]: (no output) ---
+
+--- cell 8 [exec 4]: (no output) ---
+
+--- cell 10 [exec 5]: (no output) ---
+
+--- cell 12 [exec 6]: (no output) ---
+
+--- cell 14 [exec 7]: (no output) ---
+
+--- cell 16 [exec 8]: (no output) ---
+
+--- cell 18 [exec 9]: (no output) ---
+
+--- cell 20 [exec 10]: (no output) ---
+
+--- cell 22 [exec 11]: (no output) ---
+
+--- cell 24 [exec 12] ---
+loaded 20 campaign files <= 52; NOT read: []
+TRAIN rows (<=52): 25,165 | accounts: 502
+eligibility exclusions: {'rows': 25165, 'accounts': 502, 'equal_timestamp_excluded': 8, 'prior_still_open_at_t': 2}
+frozen cohort: {'p_sl': 0.4554, 'p_tp': 0.553, 'ell_sl': -6.8871, 'ell_tp': -6.2213}
+train mask counts: {'C2_X1both': 541, 'C1_X1all': 2306, 'C3_X5': 1491, 'C4_X7': 0, 'P1': 686}
+
+--- cell 26 [exec 13] ---
+Stage 3 TRUNCATION test: {'n': 200, 'failures': 0, 'passed': True}
+Stage 3 SELF-ROW  test: {'n': 200, 'failures': 0, 'passed': True}
+
+Both Stage 3 leakage self-tests PASSED on the training features.
+
+--- cell 28 [exec 14] ---
+ERROR: KeyError : 'geometry_source'
+---------------------------------------------------------------------------
+KeyError                                  Traceback (most recent call last)
+Cell In[14], line 75
+     71     print(f"eval geometry_source: {eval_pred['geometry_source'].value_counts().to_dict()}")
+     72     return res
+     73 
+     74 if RUN:
+---> 75     _results = run_validation()
+     76 else:
+     77     print("RUN is False -> holdout untouched. Set RUN=True only when you decide to score it.")
+
+Cell In[14], line 10, in run_validation()
+      6 
+      7     # --- predictions + masks on eval (history pool = full timeline) -----------
+      8     eval_pred  = predict_all(ev[["accountId","campaign","openDateTime","amount","side"]], panel,
+      9                              COHORT, mmap=MMAP)
+---> 10     eval_masks = build_masks(eval_pred)
+     11     coverage = {c: int(eval_masks[c].sum()) for c in eval_masks.columns}
+     12 
+     13     # --- PREFLIGHT MDE (train variance + eval coverage; NO eval reverseProfit) -
+
+Cell In[8], line 2, in build_masks(pred)
+      1 def build_masks(pred: pd.DataFrame) -> pd.DataFrame:
+----> 2     has_geo = pred["geometry_source"] != "unavailable"
+      3     r_lt_1  = pred["rhat"] < 1.0
+      4     m = pd.DataFrame(index=pred.index)
+      5     m["C2_X1both"] = has_geo & r_lt_1 & (pred["p_sl"] > PRESENCE_CUT) & (pred["p_tp"] > PRESENCE_CUT)
+
+File /usr/local/lib/python3.11/dist-packages/pandas/core/frame.py:4378, in DataFrame.__getitem__(self, key)
+   4374 
+   4375         if is_single_key:
+   4376             if self.columns.nlevels > 1:
+   4377                 return self._getitem_multilevel(key)
+-> 4378             indexer = self.columns.get_loc(key)
+   4379             if is_integer(indexer):
+   4380                 indexer = [indexer]
+   4381         else:
+
+File /usr/local/lib/python3.11/dist-packages/pandas/core/indexes/range.py:525, in RangeIndex.get_loc(self, key)
+    523         raise KeyError(key) from err
+    524 if isinstance(key, Hashable):
+--> 525     raise KeyError(key)
+    526 self._check_indexing_error(key)
+    527 raise KeyError(key)
+
+KeyError: 'geometry_source'
