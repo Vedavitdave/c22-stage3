@@ -1,0 +1,58 @@
+C22 STAGE 3 — AUTHORISED HOLDOUT RUN (attempt 2): COMPLETE UNEDITED OUTPUT
+Captured: 2026-08-24 01:22:52 SGT
+Executor: nbclient, fresh kernel, cwd=/tmp/c22run, single top-to-bottom pass
+==============================================================================
+
+--- cell 2 [exec 1] ---
+imports OK
+
+--- cell 4 [exec 2]: (no output) ---
+
+--- cell 6 [exec 3]: (no output) ---
+
+--- cell 8 [exec 4]: (no output) ---
+
+--- cell 10 [exec 5]: (no output) ---
+
+--- cell 12 [exec 6]: (no output) ---
+
+--- cell 14 [exec 7]: (no output) ---
+
+--- cell 16 [exec 8]: (no output) ---
+
+--- cell 18 [exec 9]: (no output) ---
+
+--- cell 20 [exec 10]: (no output) ---
+
+--- cell 22 [exec 11]: (no output) ---
+
+--- cell 24 [exec 12] ---
+loaded 20 campaign files <= 52; NOT read: [53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66]
+TRAIN rows (<=52): 25,165 | accounts: 502
+eligibility exclusions: {'rows': 25165, 'accounts': 502, 'equal_timestamp_excluded': 8, 'prior_still_open_at_t': 2}
+frozen cohort: {'p_sl': 0.4554, 'p_tp': 0.553, 'ell_sl': -6.8871, 'ell_tp': -6.2213}
+train mask counts: {'C2_X1both': 541, 'C1_X1all': 2306, 'C3_X5': 1491, 'C4_X7': 0, 'P1': 686}
+
+--- cell 26 [exec 13] ---
+Stage 3 TRUNCATION test: {'n': 200, 'failures': 0, 'passed': True}
+Stage 3 SELF-ROW  test: {'n': 200, 'failures': 0, 'passed': True}
+
+Both Stage 3 leakage self-tests PASSED on the training features.
+
+--- cell 28 [exec 14] ---
+source scope OK: campaigns 33-66, 34 files resolved | 41 -> Campaign 41 Data 27 Mar 2026 XAUUSD only (1D).xlsx | 66 -> Campaign 66 Data 03 July 2026 XAUUSD only (1D).xlsx
+eval scope OK: 21,355 rows, campaigns 53-66, 499 accounts, min rows/campaign=1063
+PREFLIGHT (before any holdout outcome): C2 coverage=488 (105 accts) | MDE~$229.11/lot @80% power
+==========================================================================
+C2_X1both   n=   488  theta=  -3.54/lot  CI[-66.84,+58.20]  p=0.9110  holm=1.0000  signs=7/14
+C1_X1all    n=  1572  theta= +10.65/lot  CI[-23.31,+44.81]  p=0.5312  holm=1.0000  signs=8/14
+C3_X5       n=  1183  theta= +21.69/lot  CI[-19.60,+67.00]  p=0.3348  holm=1.0000  signs=10/14
+C4_X7       n=0      status=NON-ESTIMABLE   effect=undefined  CI=undefined  p=undefined   [Holm input retained as NaN; family size = 4]
+  C4_X7 selected zero evaluation trades. Original X7 remains unsupported, not refuted.
+--------------------------------------------------------------------------
+PRIMARY C2 verdict: FAIL  (floor $26.0/lot)
+P1 (<=52, descriptive, OUTSIDE family): n=686 theta=+44.43/lot CI[-16.83,+103.15]
+eval geometry_source: {'account': 9475, 'same_campaign': 6917, 'blended': 4963}
+
+==============================================================================
+ERROR CELLS PRESENT: False
