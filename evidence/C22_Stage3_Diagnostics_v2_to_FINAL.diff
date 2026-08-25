@@ -1,0 +1,109 @@
+--- C22_Stage3_PostHoldout_Diagnostics.ipynb (revision 2)
++++ C22_Stage3_PostHoldout_Diagnostics_FINAL.ipynb (FINAL)
+@@ -1,4 +1,4 @@
+-# C22 Stage 3 — Post-Holdout Diagnostics (APPEND-ONLY) — revision 2
++# C22 Stage 3 — Post-Holdout Diagnostics (APPEND-ONLY) — FINAL
+ 
+ **Status: NOT EXECUTED. Gated by `DIAG_APPROVED = False`.**
+ 
+@@ -26,7 +26,7 @@
+ - Writes no files; mutates no artefact. The executed retry notebook stays **the definitive
+   confirmatory artefact**.
+ 
+-## Revision 2 changes
++## Revision history
+ 
+ 1. **D0** now uses an explicit hash-bound cell-index whitelist and positively asserts that the
+    leakage-runner cell (26) and orchestration cell (28) are excluded — fixing a `NameError` that the
+@@ -179,10 +179,18 @@
+ confirmatory family. Do-nothing is exactly `0` by construction.
+ def d2_baselines(S):
+     ev = S["ev"]; train = S["train"]
+-    print("D2. DESCRIPTIVE BASELINES (spec 8 -- context only, no decision rule, no test)")
+-    print(f"  do-nothing            : 0.00/lot by construction (hurdle is exactly zero)")
+-    print(f"  fade-everything EVAL  : {theta(ev):+.2f}/lot  (n={len(ev):,})")
+-    print(f"  fade-everything TRAIN : {theta(train):+.2f}/lot  (n={len(train):,})")
++    print("D2. DESCRIPTIVE BASELINES with account-clustered percentile intervals (spec 8)")
++    print(f"    Locked bootstrap implementation, B={N_BOOT}, seed={SEED}.")
++    print("    DESCRIPTIVE UNCERTAINTY ONLY -- no baseline p-value, nothing added to Holm,")
++    print("    no decision rule. Baselines remain context, not a test.")
++    print(f"  {'baseline':24s}{'effect':>12}{'CI low':>12}{'CI high':>12}{'coverage n':>12}{'% era':>9}")
++    print(f"  {'do-nothing':24s}{0.00:>+12.2f}{0.00:>+12.2f}{0.00:>+12.2f}{0:>12}{0.00:>9.2f}"
++          "   <- acts on zero trades by construction")
++    for lbl, df, era in (("fade-everything TRAIN", train, "<=52"),
++                         ("fade-everything EVAL", ev, "53-66")):
++        th, lo, hi, _ = account_clustered_boot(df, n_boot=N_BOOT, seed=SEED)
++        print(f"  {lbl:24s}{th:>+12.2f}{lo:>+12.2f}{hi:>+12.2f}{len(df):>12,}{100.0:>9.2f}"
++              f"   [{era}]")
+     for name in SEL3:
+         sel = ev[S["ev_masks"][name].values]
+         print(f"  {name:11s} eval effect {theta(sel):+8.2f}/lot | "
+@@ -387,25 +395,35 @@
+     print(f"   * training era pair counts: prior_still_open_at_t={a['prior_still_open_at_t']}, "
+           f"equal_timestamp_excluded={a['equal_timestamp_excluded']}")
+ 
+-    # Identify affected TARGETS (distinct rows), not pairs.
+-    affected = []
+-    for acct, g in train.groupby("accountId", sort=False):
++    # Identify affected TARGETS (distinct rows, not pairs), scoped to P1's actual history:
++    # same account AND SAME CAMPAIGN (prior_lot_mean is same-campaign only), a prior row that
++    # opened strictly before the target and closed at-or-after it. ">=" is required: an equal
++    # close/open timestamp is ALSO removed by close-clock truncation, yet its entry-time amount
++    # is legitimately part of P1's open-clock history.
++    eq_targets, gt_targets = [], []
++    for (acct, camp), g in train.groupby(["accountId", "campaign"], sort=False):
+         to = g["openDateTime"].to_numpy(); tc = g["closeDateTime"].to_numpy()
+         idx = g.index.to_numpy(); n = len(g)
+         for i in range(n):
+-            other = np.ones(n, dtype=bool); other[i] = False
+-            if np.any((to < to[i]) & (tc > to[i]) & other):
+-                affected.append(idx[i])
++            other = np.ones(n, dtype=bool); other[i] = False      # prior row is not the target
++            opened_before = (to < to[i]) & other
++            if np.any(opened_before & (tc == to[i])): eq_targets.append(idx[i])
++            if np.any(opened_before & (tc >  to[i])): gt_targets.append(idx[i])
++    union = sorted(set(eq_targets) | set(gt_targets))
+     p1_mask = trm["P1"].reindex(train.index).fillna(False)
+-    sel = [ix for ix in affected if bool(p1_mask.loc[ix])]
+-    print(f"   * affected TARGETS (distinct rows with >=1 unresolved prior): {len(affected)}")
+-    for ix in affected:
++    sel = [ix for ix in union if bool(p1_mask.loc[ix])]
++    print(f"   * affected targets, prior closeDateTime == target openDateTime : {len(set(eq_targets))}")
++    print(f"   * affected targets, prior closeDateTime >  target openDateTime : {len(set(gt_targets))}")
++    print(f"   * UNION of distinct affected targets (same-account, same-campaign): {len(union)}")
++    for ix in union:
+         r = train.loc[ix]
++        kinds = ("==" if ix in eq_targets else "") + ("&" if ix in eq_targets and ix in gt_targets else "")                 + (">" if ix in gt_targets else "")
+         print(f"       target idx={ix} account={r['accountId']} campaign={int(r['campaign'])} "
+-              f"open={r['openDateTime']}  selected_by_P1={bool(p1_mask.loc[ix])}")
++              f"open={r['openDateTime']} kind={kinds}  selected_by_P1={bool(p1_mask.loc[ix])}")
+     print(f"   * affected targets SELECTED by P1: {len(sel)}  -> "
+-          + ("none; the open-clock gap touches no P1-selected trade in training."
+-             if not sel else f"{sel} -- P1 selection overlaps the untested path; report as such."))
++          + ("none; the untested open-clock path touches no P1-selected training trade."
++             if not sel else f"{sel} -- P1 selection overlaps the untested path; reported as such."))
++    print("   * P1 and its result are UNCHANGED by this diagnostic.")
+     print("   * DISTINCTION: the unresolved PRIOR ROW is ineligible for close-clock quantities;")
+     print("     the CURRENT TARGET is NOT automatically excluded and may still be P1-selected.")
+     print("   * Disposition: test-coverage limitation only. No change to P1, the test, or results.")
+@@ -431,8 +449,8 @@
+ **Requirement carried forward:** the final Stage 3 **runnable model must implement the §6 runtime
+ column-allowlist assertion**. This is recorded as an outstanding obligation, not retro-fitted here.
+ def d11_section6_disclosure(S):
+-    print("D11. SPEC 6 DISCLOSURE -- runtime column-allowlist assertion ABSENT (compliance gap)")
+-    print("   * Spec 6 requires TWO guards: truncation test AND a runtime column-allowlist")
++    print("D11. §6 DISCLOSURE -- §6 runtime column-allowlist assertion ABSENT (compliance gap)")
++    print("   * §6 requires TWO guards: truncation test AND a §6 runtime column-allowlist")
+     print("     assertion. The frozen confirmatory artefact implements only the first.")
+     print("   * BANNED_CURRENT is declared but never enforced at runtime.")
+     print(f"     declared banned current-trade fields: {BANNED_CURRENT}")
+@@ -440,7 +458,7 @@
+     print("     C2's locked FAIL is neither qualified nor reopened by this.")
+     print("   * Mitigating (not substituting): the current-row boundary is enforced structurally,")
+     print("     and the self-row mutation guard (200/200) probes it directly.")
+-    print("   * REQUIRED: the final Stage 3 runnable model MUST implement the 6 runtime")
++    print("   * REQUIRED: the final Stage 3 runnable model MUST implement the §6 runtime")
+     print("     column-allowlist assertion. Recorded as an outstanding obligation.")
+ ## D12. Orchestration — gated. Nothing runs while `DIAG_APPROVED = False`.
+ 
+

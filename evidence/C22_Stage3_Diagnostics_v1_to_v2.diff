@@ -1,0 +1,602 @@
+--- C22_Stage3_PostHoldout_Diagnostics.ipynb (revision 1)
++++ C22_Stage3_PostHoldout_Diagnostics.ipynb (revision 2)
+@@ -1,30 +1,44 @@
+-# C22 Stage 3 — Post-Holdout Diagnostics (APPEND-ONLY)
++# C22 Stage 3 — Post-Holdout Diagnostics (APPEND-ONLY) — revision 2
+ 
+ **Status: NOT EXECUTED. Gated by `DIAG_APPROVED = False`.**
+ 
+-This notebook is **append-only** and **subordinate** to the confirmatory artefact. It exists solely to
+-report analyses **already pre-declared in `C22_Stage3_Validation_Spec_LOCKED_v1.9.md`**.
+-
+-## Standing results — FINAL, not revisited by anything in this notebook
++Append-only and subordinate to the confirmatory artefact. Reports only analyses **already
++pre-declared in `C22_Stage3_Validation_Spec_LOCKED_v1.9.md`**.
++
++## Standing results — FINAL, unaffected by anything here
+ 
+ | Test | Standing result |
+ |---|---|
+-| **C2 (primary)** | **FAIL — final and locked.** Nothing here revisits, re-tests, re-tunes or reinterprets it. |
++| **C2 (primary)** | **FAIL — final and locked.** Never revisited, re-tested, re-tuned or reinterpreted. |
+ | **C1** | Reported on its own construct terms; no verdict, no economic floor. |
+ | **C3** | **Directionally positive but unsupported.** |
+-| **C4** | **Non-estimable (zero coverage); original X7 remains unsupported, not refuted.** |
+-| **P1** | **Training-only descriptive. Not validated. Cannot be described as validated.** |
+-
+-## Hard constraints obeyed by this notebook
+-
+-- **No new selector, threshold, outcome, subgroup, hypothesis or statistical test.**
+-- **No new confirmatory p-values.** Nothing here produces a p-value at all.
+-- No change to C2 / C1 / C3 / C4 or P1, or to any locked constant, history rule, Holm logic,
+-  bootstrap rule, verdict rule or reporting contract.
+-- All definitions are **executed from the confirmatory notebook itself** (hash-verified), not
+-  redefined here — so divergence is structurally impossible.
+-- Writes **no files** and mutates **no existing artefact**. Print-only.
+-- The executed retry notebook remains **the definitive confirmatory artefact**.
++| **C4** | **Non-estimable; original X7 unsupported, not refuted.** |
++| **P1** | **Training-only descriptive; NOT validated.** |
++
++## Constraints
++
++- No new selector, threshold, outcome, subgroup or hypothesis.
++- The only test present is the **pre-declared per-campaign two-sided binomial sign test** (§8), which
++  is **NON-CONFIRMATORY, excluded from Holm, and cannot change C2's locked verdict**. C2's `≥9/14`
++  verdict axis is unchanged.
++- Definitions are executed from the **hash-verified** confirmatory notebook via an **explicit
++  code-cell index whitelist** — never redefined, never substring-matched.
++- Writes no files; mutates no artefact. The executed retry notebook stays **the definitive
++  confirmatory artefact**.
++
++## Revision 2 changes
++
++1. **D0** now uses an explicit hash-bound cell-index whitelist and positively asserts that the
++   leakage-runner cell (26) and orchestration cell (28) are excluded — fixing a `NameError` that the
++   previous broad substring logic would have caused.
++2. **D1/prepare()** reproduces the confirmatory source-scope and evaluation-scope guards **before any
++   data file is read**.
++3. **D3** adds the pre-declared exact two-sided binomial sign test, labelled non-confirmatory.
++4. **D5** wording corrected.
++5. **D9** computes over **all** evaluation rows and reports **both** `w_campaign` and `w_account`.
++6. **D10** no longer asserts unverified P1 exclusion; it identifies the affected targets and checks
++   them, and separates *prior-row ineligibility* from *current-target eligibility*.
++7. **D11** adds the missing §6 disclosure (absent runtime column-allowlist assertion).
+ 
+ ## Provenance
+ 
+@@ -32,18 +46,26 @@
+ |---|---|
+ | `C22_Stage3_Validation_PATCHED.ipynb` (definitions source) | `b37ad6bc53fcf8d7ad96a4f31dd1ec51216098a2a2c088bbafb6608dd0c8a47c` |
+ | `C22_Stage3_Validation_EXECUTED_RETRY.ipynb` (definitive confirmatory) | `442b55db0fa2658041b99f1bb4115210a609b58be00a74dc6e68caf9b7282eba` |
+-## D0. Gate, integrity check, and import of locked definitions → spec §6, §7
+-
+-`DIAG_APPROVED` gates every cell that touches data. Definitions are executed **from the hash-verified
+-confirmatory notebook**; nothing is redefined here.
++## D0. Gate, integrity check, whitelist import of locked definitions → spec §6, §7
++
++Definitions are imported by **explicit code-cell index**, bound to the verified hash. Cells 26
++(leakage-test runner) and 28 (orchestration) are excluded by index and the exclusion is positively
++asserted — importing 26 would raise `NameError`, since `train` / `COHORT` / `MMAP` are created only
++by cell 24's load statements, which are deliberately not executed.
+ DIAG_APPROVED = False   # <-- leave False. Set True only when the diagnostics plan is approved.
+ 
+ import json, hashlib, sys
+ from pathlib import Path
+ import numpy as np, pandas as pd
++from scipy.stats import binomtest          # D3 pre-declared sign test only (non-confirmatory)
+ 
+ CONFIRMATORY_NB = Path.cwd() / "C22_Stage3_Validation_PATCHED.ipynb"
+ EXPECTED_SHA    = "b37ad6bc53fcf8d7ad96a4f31dd1ec51216098a2a2c088bbafb6608dd0c8a47c"
++
++# --- explicit, hash-bound whitelist of CODE-CELL INDICES (no substring selection) --------
++DEF_CELL_INDICES = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22]   # pure definitions
++LOADER_DEF_CELL  = 24        # 10a: import ONLY the load_campaigns_upto() def, not its loads
++EXCLUDED_CELLS   = {26, 28}  # 26 = leakage-test runner (needs train/COHORT/MMAP); 28 = 10c
+ 
+ def _sha(p):
+     h = hashlib.sha256()
+@@ -57,32 +79,82 @@
+     "Diagnostics must not run against a modified confirmatory artefact.")
+ print("confirmatory notebook hash verified:", got[:16] + "...")
+ 
+-# Execute ONLY the definition cells of the confirmatory notebook (constants, helpers, predictor,
+-# C4 map, masks, estimand/bootstrap/Holm, audits, leakage tests) plus the load helper's def --
+-# never its data-loading statements, and never its 10c orchestration.
+ _nb = json.load(open(CONFIRMATORY_NB))
+-for _c in _nb["cells"]:
+-    if _c["cell_type"] != "code":
+-        continue
+-    _src = "".join(_c["source"])
+-    if "RUN = False" in _src or "def run_validation" in _src:
+-        continue                                   # 10c orchestration: never imported
+-    if "def load_campaigns_upto" in _src:          # take the function def only
+-        _src = _src[:_src.index("\ntrain = add_history_labels")]
+-    exec(compile(_src, "<confirmatory-defs>", "exec"), globals())
++
++# Positive confirmation that the index map is what the whitelist assumes.
++assert "_tr = stage3_truncation_test" in "".join(_nb["cells"][26]["source"]), \
++    "cell 26 is not the leakage-test runner -- index map changed; do not proceed"
++assert "def run_validation" in "".join(_nb["cells"][28]["source"]), \
++    "cell 28 is not the 10c orchestration -- index map changed; do not proceed"
++assert EXCLUDED_CELLS.isdisjoint(DEF_CELL_INDICES) and LOADER_DEF_CELL not in EXCLUDED_CELLS
++
++for _i in DEF_CELL_INDICES:
++    assert _nb["cells"][_i]["cell_type"] == "code", f"cell {_i} is not code"
++    exec(compile("".join(_nb["cells"][_i]["source"]), f"<conf-def-cell-{_i}>", "exec"), globals())
++
++_src = "".join(_nb["cells"][LOADER_DEF_CELL]["source"])
++_cut = _src.index("\ntrain = add_history_labels")      # keep the def, drop every load statement
++exec(compile(_src[:_cut], f"<conf-def-cell-{LOADER_DEF_CELL}>", "exec"), globals())
++
++assert "train" not in globals() and "COHORT" not in globals() and "MMAP" not in globals(), \
++    "confirmatory data objects must NOT be imported; only definitions"
+ 
+ for _k, _v in [("M_THRESHOLD", 1.5), ("M_MIN_SUPPORT", 50), ("FLOOR_PER_LOT", 26.00),
+                ("CAMPAIGN_SIGN_MIN", 9), ("ALPHA", 0.05), ("N_BOOT", 2000), ("SEED", 42),
+                ("K_SHRINK", 3), ("PRESENCE_CUT", 0.5), ("TRAIN_MAX_CAMPAIGN", 52)]:
+     assert globals()[_k] == _v, f"locked constant drift: {_k}"
+-print("locked constants verified unchanged; definitions imported.")
+-## D1. Rebuild the locked pipeline (no new definitions) → spec §4, §5, §7
+-
+-Re-derives exactly the quantities the confirmatory run produced, using the imported functions at the
+-locked `k = 3`. This is a **re-derivation, not a re-test** — no selector, threshold or statistic is
+-touched, and no p-value is computed anywhere in this notebook.
++print(f"imported definition cells {DEF_CELL_INDICES} + loader def from cell {LOADER_DEF_CELL}; "
++      f"excluded {sorted(EXCLUDED_CELLS)}; locked constants verified.")
++## D1. Scope guards, then re-derivation of the locked pipeline → spec §4, §5, §7
++
++`prepare()` reproduces the confirmatory **source-scope guards before any data file is read**
++(resolved campaigns exactly 33–66; no missing or unexpected; 41 and 66 must be `.xlsx`), then the
++**evaluation-scope guards after loading** (non-empty; exactly campaigns 53–66; every campaign ≥1
++row). Only then does it re-derive predictions at the locked `k = 3`.
++def _assert_source_scope():
++    """Confirmatory source-scope guards. Runs BEFORE any file is read (directory map only)."""
++    resolved   = loader._resolve_source_files()
++    EXPECTED   = set(range(33, 67))
++    got        = set(resolved)
++    missing    = sorted(EXPECTED - got)
++    unexpected = sorted(got - EXPECTED)
++    if missing or unexpected:
++        raise RuntimeError(
++            "SOURCE SCOPE ERROR - authorised scope is campaigns 33-66 (34 files).\n"
++            f"  missing campaigns    : {missing}\n"
++            f"  unexpected campaigns : {unexpected}\n"
++            f"  resolved campaigns   : {sorted(got)}\n"
++            "  resolved filenames   :\n"
++            + "".join(f"      {c}: {resolved[c].name}\n" for c in sorted(resolved)))
++    for c in (41, 66):
++        if resolved[c].suffix.lower() != ".xlsx":
++            raise RuntimeError(
++                f"SOURCE SCOPE ERROR - campaign {c} must resolve to the re-issued .xlsx; "
++                f"resolved to: {resolved[c].name}")
++    print(f"  source scope OK: campaigns 33-66, {len(got)} files | "
++          f"41 -> {resolved[41].name} | 66 -> {resolved[66].name}")
++
++def _assert_eval_scope(ev):
++    """Confirmatory evaluation-scope guards. Hard-fail before any prediction."""
++    if len(ev) == 0:
++        raise RuntimeError("EVALUATION SCOPE ERROR - zero evaluation rows loaded for 53-66.")
++    present = sorted(int(c) for c in ev["campaign"].unique())
++    if present != sorted(EVAL_CAMPAIGNS):
++        raise RuntimeError(
++            "EVALUATION SCOPE ERROR - evaluation campaigns are not exactly 53-66.\n"
++            f"  present : {present}\n"
++            f"  missing : {sorted(set(EVAL_CAMPAIGNS) - set(present))}\n"
++            f"  extra   : {sorted(set(present) - set(EVAL_CAMPAIGNS))}")
++    per = ev.groupby("campaign").size()
++    empty = [c for c in EVAL_CAMPAIGNS if int(per.get(c, 0)) == 0]
++    if empty:
++        raise RuntimeError(f"EVALUATION SCOPE ERROR - campaigns with zero rows: {empty}")
++    print(f"  eval scope OK: {len(ev):,} rows, campaigns {present[0]}-{present[-1]}, "
++          f"{ev['accountId'].nunique()} accounts, min rows/campaign={int(per.min())}")
++
+ def prepare():
+     """Re-derive train/eval predictions and masks with the locked definitions (k = 3)."""
++    _assert_source_scope()                                   # BEFORE any file is read
+     train = add_history_labels(load_campaigns_upto(TRAIN_MAX_CAMPAIGN))
+     cohort = fit_cohort(train)
+     tr_pred = predict_all(train, train, cohort, mmap=None)
+@@ -93,6 +165,7 @@
+ 
+     panel = add_history_labels(loader.load_panel())
+     ev = panel[panel["campaign"].isin(EVAL_CAMPAIGNS)].copy()
++    _assert_eval_scope(ev)                                   # BEFORE any prediction
+     ev_pred = predict_all(ev[["accountId","campaign","openDateTime","amount","side"]], panel,
+                           cohort, mmap=mmap)
+     ev_masks = build_masks(ev_pred)
+@@ -100,11 +173,10 @@
+                 panel=panel, ev=ev, ev_pred=ev_pred, ev_masks=ev_masks)
+ 
+ SEL3 = ["C2_X1both", "C1_X1all", "C3_X5"]        # C4 is non-estimable; not re-derived here
+-## D2. Descriptive baselines: do-nothing and fade-everything → spec §8 ("Baselines are descriptive context only")
+-
+-§8 states baselines are **descriptive context only**: no baseline-beating decision rule is part of
+-this validation and no baseline comparison joins the confirmatory family. Do-nothing is exactly
+-`0` by construction (no trade faded, no cost incurred).
++## D2. Descriptive baselines → spec §8 ("Baselines are descriptive context only")
++
++No baseline-beating decision rule is part of this validation and no baseline comparison joins the
++confirmatory family. Do-nothing is exactly `0` by construction.
+ def d2_baselines(S):
+     ev = S["ev"]; train = S["train"]
+     print("D2. DESCRIPTIVE BASELINES (spec 8 -- context only, no decision rule, no test)")
+@@ -115,18 +187,19 @@
+         sel = ev[S["ev_masks"][name].values]
+         print(f"  {name:11s} eval effect {theta(sel):+8.2f}/lot | "
+               f"vs fade-all {theta(sel)-theta(ev):+8.2f}/lot (descriptive difference, not a test)")
+-## D3. Per-campaign effect table for C2, C1, C3 → spec §8 ("per-campaign breakdown across the 14 test campaigns")
+-
+-Effects and counts per campaign, plus the **sign count** already reported by the confirmatory run.
+-
+-**Deliberate omission for your review:** §8 also pre-declares "*plus a sign test*". A sign test would
+-produce a **new p-value**, which your constraints forbid. Sign **counts** are reported; the sign
+-**test** is omitted. Flagged rather than silently resolved.
++## D3. Per-campaign effects + pre-declared sign test → spec §8 ("per-campaign breakdown … plus a sign test")
++
++The exact **two-sided binomial sign test** (H₀: p = 0.5) pre-declared in §8 is reported here.
++
++> **It is NON-CONFIRMATORY. It is excluded from the Holm family (which remains four members:
++> C2, C1, C3, C4). It cannot change C2's locked FAIL. C2's verdict axis remains the pre-declared
++> `≥ 9 / 14` campaign-sign condition, which this test does not alter or replace.**
+ def d3_per_campaign(S):
+     ev = S["ev"]; masks = S["ev_masks"]
+-    print("D3. PER-CAMPAIGN EFFECTS (spec 8) -- counts and effects only; NO sign-test p-value")
++    print("D3. PER-CAMPAIGN EFFECTS + PRE-DECLARED SIGN TEST (spec 8)")
++    print("    Sign test is NON-CONFIRMATORY, excluded from Holm, and cannot change C2's FAIL.")
+     hdr = f"  {'camp':>4} " + "".join(f"{n[:9]:>22}" for n in SEL3)
+-    print(hdr); print("  " + "-"*(len(hdr)-2))
++    print(hdr); print("  " + "-" * (len(hdr) - 2))
+     tally = {n: [0, 0] for n in SEL3}
+     for c in EVAL_CAMPAIGNS:
+         row = f"  {c:>4} "
+@@ -139,12 +212,17 @@
+         print(row)
+     print()
+     for n in SEL3:
+-        print(f"  {n:11s} campaigns positive: {tally[n][0]}/{tally[n][1]} "
+-              f"(count only; pre-declared threshold for C2 was {CAMPAIGN_SIGN_MIN}/14)")
+-## D4. Effect and coverage by `geometry_source` → spec §5 ("Required diagnostic: results reported broken down by geometry_source") and §8
+-
+-§5 requires this explicitly: *"If the signal lives only in the `cohort` tier, it is a cohort-level
+-artefact rather than a trader-level behaviour, and must be reported as such."*
++        pos, tot = tally[n]
++        bt = binomtest(pos, tot, 0.5, alternative="two-sided") if tot > 0 else None
++        p = "n/a" if bt is None else f"{bt.pvalue:.4f}"
++        print(f"  {n:11s} campaigns positive: {pos}/{tot}  "
++              f"| exact two-sided binomial p = {p}  [NON-CONFIRMATORY; not in Holm]")
++    print(f"\n  C2 verdict axis is UNCHANGED: the pre-declared condition remains "
++          f">= {CAMPAIGN_SIGN_MIN}/14 campaigns positive. C2 = FAIL (locked).")
++## D4. Effect and coverage by `geometry_source` → spec §5 (required diagnostic) and §8
++
++§5: *"If the signal lives only in the `cohort` tier, it is a cohort-level artefact rather than a
++trader-level behaviour, and must be reported as such."*
+ def d4_by_source(S):
+     ev = S["ev"]; masks = S["ev_masks"]; src = S["ev_pred"]["geometry_source"]
+     print("D4. EFFECT AND COVERAGE BY geometry_source (spec 5 required diagnostic)")
+@@ -159,15 +237,14 @@
+             sub = ev[m]
+             print(f"    {t:14s} n={int(m.sum()):>4}   effect {theta(sub):+8.2f}/lot   "
+                   f"{100*int(m.sum())/max(int(masks[n].sum()),1):5.1f}% of selector")
+-## D5. Shrinkage sensitivity k ∈ {1, 3, 10} → spec §5 and §8 ("reported as robustness, never as selection")
+-
+-§5: *"`k` is fixed at 3 by declaration. It is not tuned. Sensitivity to `k ∈ {1,3,10}` is reported as
+-robustness, never as selection."* **k = 3 remains the locked confirmatory value.** k = 1 and k = 10
+-are **NON-CONFIRMATORY** and cannot change any verdict. C4 is excluded (non-estimable at the locked
+-k; `m̂` does not depend on k).
++## D5. Shrinkage sensitivity k ∈ {1, 3, 10} → spec §5, §8 ("reported as robustness, never as selection")
++
++`k = 3` remains the locked confirmatory value. C4 is excluded (non-estimable at the locked `k`;
++`m̂` does not depend on `k`).
+ def d5_k_sensitivity(S):
+     print("D5. SHRINKAGE SENSITIVITY k in {1,3,10} -- NON-CONFIRMATORY ROBUSTNESS ONLY (spec 5, 8)")
+-    print("    k = 3 is the locked confirmatory value. k = 1 and k = 10 change nothing.")
++    print("    k = 3 is the locked confirmatory value. k = 1 and k = 10 may change diagnostic")
++    print("    effects/coverage but cannot change the locked specification or verdict.")
+     panel, ev, cohort, mmap = S["panel"], S["ev"], S["cohort"], S["mmap"]
+     tgt = ev[["accountId","campaign","openDateTime","amount","side"]]
+     for k in K_ROBUST:
+@@ -179,10 +256,9 @@
+             sub = ev[masks_k[n].values]
+             line += f"{n[:9]}: {theta(sub):+7.2f}/lot (n={int(masks_k[n].sum()):>4})  "
+         print(line)
+-## D6. Training versus holdout effect comparison → spec §8 ("in-sample (≤52) versus out-of-sample (53–66) gap reported explicitly")
+-
+-Descriptive comparison of the same locked selectors on the two eras. P1 appears **training-only**, as
+-§2b requires; it makes **no holdout claim** and is **not validated**.
++## D6. Training versus holdout effect comparison → spec §8; §2b for P1
++
++P1 appears **training-only**, makes **no holdout claim**, and is **not validated**.
+ def d6_train_vs_holdout(S):
+     train, ev = S["train"], S["ev"]; trm, evm = S["tr_masks"], S["ev_masks"]
+     print("D6. TRAIN (<=52) vs HOLDOUT (53-66) -- descriptive gap (spec 8)")
+@@ -197,10 +273,9 @@
+     print(f"\n  P1 (TRAINING-ONLY DESCRIPTIVE; NOT VALIDATED; no holdout claim -- spec 2b): "
+           f"n={len(p1)}  effect {theta(p1):+.2f}/lot")
+     print(f"  C4_X7: non-estimable (zero coverage); X7 unsupported, not refuted -- no comparison.")
+-## D7. Per-selector coverage and MDE → spec §8 ("coverage reported alongside edge" · "Power / MDE")
+-
+-MDE uses **only** ≤52 account-level variance and eval **coverage counts** — no test-period outcome
+-enters it, exactly as §8 requires.
++## D7. Per-selector coverage and MDE → spec §8 (coverage; Power / MDE)
++
++MDE uses only ≤52 account-level variance and eval **coverage counts** — no test-period outcome.
+ def d7_coverage_mde(S):
+     train, ev = S["train"], S["ev"]; trm, evm = S["tr_masks"], S["ev_masks"]
+     print("D7. COVERAGE AND MDE (spec 8) -- MDE from <=52 variance + eval coverage only")
+@@ -213,12 +288,12 @@
+             continue
+         acc = ev.loc[evm[n].values, "accountId"].nunique()
+         tr_sel = train[trm[n].reindex(train.index).fillna(False).values]
+-        mde = mde_preflight(tr_sel, acc)
+-        print(f"  {n:12}{ne:>8}{100*ne/len(ev):>8.2f}{acc:>7}{mde:>11.2f}")
+-## D8. Historical cross-check — refit ≤49, evaluate 50–66 → spec §7 ("labelled historical/non-confirmatory and cannot affect the locked verdict")
+-
+-§7 requires that this split **refit every parameter on ≤49** before evaluating 50–66, and that the
+-result is **forbidden from affecting the locked verdict**.
++        print(f"  {n:12}{ne:>8}{100*ne/len(ev):>8.2f}{acc:>7}"
++              f"{mde_preflight(tr_sel, acc):>11.2f}")
++## D8. Historical cross-check — refit ≤49, evaluate 50–66 → spec §7
++
++§7 requires every parameter refit on ≤49 before evaluating 50–66, and the result is **forbidden from
++affecting the locked verdict**.
+ def d8_historical_crosscheck(S):
+     print("D8. HISTORICAL CROSS-CHECK: refit <=49, evaluate 50-66 (spec 7)")
+     print("    *** NON-CONFIRMATORY. Cannot and does not affect the locked C2 FAIL. ***")
+@@ -236,86 +311,145 @@
+         sub = ev2[m2[n].values]
+         print(f"    {n:12} n={int(m2[n].sum()):>5}  effect {theta(sub):+8.2f}/lot   "
+               f"[historical / non-confirmatory]")
+-## D9. Prior-history counts and shrinkage-weight diagnostics → spec §5 ("Published alongside every prediction: `n_prior_stops_campaign`, `n_prior_stops_account`, `geometry_source`, `w`")
+-
+-**Compliance finding (reported, not fixed).** The confirmatory predictor emits `geometry_source` but
+-**does not emit `n_prior_stops_campaign`, `n_prior_stops_account` or the per-trade shrinkage weight
+-`w`**, which §5 requires be published alongside every prediction. That is a **§5 reporting-compliance
+-gap in the confirmatory artefact**.
+-
+-It is **not** retro-fixed here: the confirmatory artefact stays frozen. The counts are instead
+-**recomputed diagnostically below**, using the identical close-clock eligibility rule and the same
+-`_account_arrays` helper. This recomputation **does not alter any prediction, selector or result**.
+-def d9_history_diagnostics(S, sample=4000):
+-    """Diagnostic RECOMPUTATION of the spec-5 publication quantities. Alters nothing."""
++## D9. Prior-history counts and shrinkage weights → spec §5 ("Published alongside every prediction: `n_prior_stops_campaign`, `n_prior_stops_account`, `geometry_source`, `w`")
++
++**Compliance finding — diagnosed, NOT cured.** The confirmatory predictor emits `geometry_source` but
++**not** `n_prior_stops_campaign`, `n_prior_stops_account` or the shrinkage weight `w`. That is a §5
++publication gap in the frozen confirmatory artefact.
++
++**This cell diagnoses that gap; it does not retroactively cure it.** The confirmatory artefact remains
++frozen and non-compliant on this point; the recomputation below has no effect on any prediction,
++selector or result, and does not make the confirmatory run compliant after the fact.
++
++The estimator is a **nested** shrinkage (same-campaign → account → cohort), so a single `w` is not
++well defined. Both weights are reported: `w_campaign = n_sc/(n_sc+k)` and
++`w_account = n_acc/(n_acc+k)`. Computed over **all** evaluation rows.
++def d9_history_diagnostics(S):
++    """Diagnostic RECOMPUTATION of the spec-5 publication quantities, over ALL eval rows.
++    Diagnoses the gap; does NOT cure it. Alters no prediction, selector or result."""
+     print("D9. PRIOR-HISTORY COUNTS AND SHRINKAGE WEIGHTS (spec 5 publication requirement)")
+-    print("    NOTE: recomputed here because the confirmatory predictor does not emit them.")
+-    print("    This is a reporting-compliance gap in the confirmatory artefact, reported not fixed.")
++    print("    The confirmatory predictor does NOT emit these. This cell DIAGNOSES that gap;")
++    print("    it does NOT retroactively cure it. The confirmatory artefact remains frozen")
++    print("    and non-compliant on this point.")
+     panel, ev = S["panel"], S["ev"]
+     hist_by = {a: _account_arrays(g) for a, g in panel.groupby("accountId", sort=False)}
+-    rng = np.random.default_rng(SEED)
+-    idx = ev.index.to_numpy()
+-    take = rng.choice(idx, size=min(sample, len(idx)), replace=False)
+-    rows = []
+-    for ix in take:
+-        t = ev.loc[ix]; H = hist_by[t["accountId"]]
+-        elig = H["tc"] < t["openDateTime"]                 # strict close clock (spec 1)
+-        sc = elig & (H["cp"] == t["campaign"])
+-        n_sc = int((sc & H["hsl"]).sum()); n_acc = int((elig & H["hsl"]).sum())
+-        rows.append((n_sc, n_acc, n_sc / (n_sc + K_SHRINK)))
+-    d = pd.DataFrame(rows, columns=["n_prior_stops_campaign", "n_prior_stops_account", "w"])
+-    print(f"    sampled {len(d):,} of {len(ev):,} eval rows (seed {SEED})")
++    n_sc_l, n_acc_l = [], []
++    for a, g in ev.groupby("accountId", sort=False):
++        H = hist_by[a]
++        to = g["openDateTime"].to_numpy(); cp = g["campaign"].to_numpy()
++        for i in range(len(g)):
++            elig = H["tc"] < to[i]                       # strict close clock (spec 1)
++            sc = elig & (H["cp"] == cp[i])
++            n_sc_l.append(int((sc & H["hsl"]).sum()))
++            n_acc_l.append(int((elig & H["hsl"]).sum()))
++    d = pd.DataFrame({"n_prior_stops_campaign": n_sc_l, "n_prior_stops_account": n_acc_l})
++    d["w_campaign"] = d.n_prior_stops_campaign / (d.n_prior_stops_campaign + K_SHRINK)
++    d["w_account"]  = d.n_prior_stops_account  / (d.n_prior_stops_account  + K_SHRINK)
++    print(f"    computed over ALL {len(d):,} evaluation rows (no sampling), k = {K_SHRINK}")
+     for c in d.columns:
+-        q = d[c].quantile([.1, .25, .5, .75, .9]).round(3).to_dict()
+-        print(f"    {c:24s} mean={d[c].mean():7.3f}  quantiles(10/25/50/75/90)="
+-              f"{[q[k] for k in (.1,.25,.5,.75,.9)]}")
++        q = d[c].quantile([.1, .25, .5, .75, .9]).round(3).tolist()
++        print(f"    {c:24s} mean={d[c].mean():8.3f}  q10/25/50/75/90={q}")
+     print(f"    rows with zero same-campaign prior stops: "
+           f"{int((d.n_prior_stops_campaign == 0).sum()):,} "
+           f"({100*(d.n_prior_stops_campaign == 0).mean():.1f}%)")
+-## D10. Compliance note — truncation test coverage of P1's `openDateTime` clock → spec §1, §2c (two clocks) and §6 (enforcement)
+-
+-**Statement of the limitation (no code change, no re-test).**
+-
+-Spec §2c fixes **two clocks**: everything uses the strict prior `closeDateTime < t.openDateTime` rule
+-**except** P1's `prior_lot_mean`, which uses `openDateTime < t.openDateTime` because `amount` is known
+-at ticket entry. **The implemented P1 calculation uses the correct clock** — this is verified by
+-reading the predictor, and is not in question.
+-
+-The limitation is in the **test**, not the feature: `stage3_truncation_test` truncates history by the
+-**close** clock (it deletes every row with `closeDateTime >= t.openDateTime`). A trade that opened
+-before *t* but had not yet closed is therefore removed from the truncated history — even though P1's
+-open clock legitimately includes it. Consequently:
+-
+-1. the truncation test **does not exercise** the open-clock path for the affected rows; and
+-2. for such a row it would report a *mismatch* for a **correctly** implemented open-clock feature —
+-   i.e. it is not a valid test of that path, rather than a stricter one.
+-
+-**Why it passed anyway:** only **2** rows in the training era have an earlier trade still open at *t*
+-(and those rows are excluded from P1 selection and counted), so the 200-row sample almost certainly
+-contained no affected target. The pass is therefore **real but not informative** about the open clock.
+-
+-**Disposition:** reported as a test-coverage limitation. **No change** is made to P1, to the truncation
+-test, or to any result. The self-row mutation guard is unaffected and does cover P1's inputs.
++    print(f"    rows with zero account prior stops      : "
++          f"{int((d.n_prior_stops_account == 0).sum()):,} "
++          f"({100*(d.n_prior_stops_account == 0).mean():.1f}%)")
++    print("    geometry_source is emitted by the predictor and is reported in D4.")
++## D10. Truncation-test coverage of P1's `openDateTime` clock → spec §1, §2c, §6
++
++**What is established:** §2c fixes two clocks — everything uses strict prior `closeDateTime <
++t.openDateTime` **except** P1's `prior_lot_mean`, which uses `openDateTime < t.openDateTime`. Reading
++the predictor confirms P1 uses the correct (open) clock. That is not in question.
++
++**The limitation is in the test.** `stage3_truncation_test` truncates history by the **close** clock,
++deleting every row with `closeDateTime >= t.openDateTime`. A prior row that opened before *t* but had
++not yet closed is therefore removed from the truncated history — although P1's open clock legitimately
++includes it. So for an affected target the test would report a mismatch for a **correctly**
++implemented open-clock feature: it is not a valid probe of that path.
++
++**Two distinct things, previously conflated and now separated:**
++
++- **The unresolved PRIOR ROW** is ineligible for every close-clock quantity (`prior_loss`, equity,
++  geometry) — it is excluded *as a prior*, and counted by `prior_still_open_at_t`.
++- **The CURRENT TARGET** is *not* thereby excluded. It remains fully eligible and **may still be
++  selected by P1** via its other, resolved priors. No prior claim of automatic exclusion is asserted.
++
++The cell below identifies the affected targets in the training era and **reports** whether P1 selects
++any of them. Nothing is fixed, re-tested or changed.
+ def d10_compliance_note(S):
+-    print("D10. COMPLIANCE NOTE -- truncation-test coverage of P1's openDateTime clock")
+-    print("   * P1 prior_lot_mean correctly uses the OPEN clock (spec 2c). Not in question.")
+-    print("   * stage3_truncation_test truncates by the CLOSE clock, so it does not exercise")
+-    print("     the open-clock path for rows with an earlier trade still open at t.")
+-    print("   * Such rows are excluded from P1 selection and counted (spec 1).")
+-    a = eligibility_audit(S["train"])
+-    print(f"   * training era: prior_still_open_at_t = {a['prior_still_open_at_t']}, "
+-          f"equal_timestamp_excluded = {a['equal_timestamp_excluded']}")
+-    print("   * Therefore the 200/200 truncation pass is real but UNINFORMATIVE about the open clock.")
+-    print("   * Reported as a test-coverage limitation. No change to P1, to the test, or to results.")
+-## D11. Orchestration — gated. Nothing runs while `DIAG_APPROVED = False`.
+-
+-Print-only. Writes no file, mutates no artefact, produces no p-value, and cannot alter the locked
+-C2 FAIL.
++    train, trm = S["train"], S["tr_masks"]
++    print("D10. TRUNCATION-TEST COVERAGE OF P1'S openDateTime CLOCK (spec 1, 2c, 6)")
++    print("   * P1 prior_lot_mean uses the OPEN clock, per spec 2c. Correct; not in question.")
++    print("   * stage3_truncation_test truncates by the CLOSE clock, so it does not validly")
++    print("     exercise the open-clock path for targets with an unresolved prior row.")
++    a = eligibility_audit(train)
++    print(f"   * training era pair counts: prior_still_open_at_t={a['prior_still_open_at_t']}, "
++          f"equal_timestamp_excluded={a['equal_timestamp_excluded']}")
++
++    # Identify affected TARGETS (distinct rows), not pairs.
++    affected = []
++    for acct, g in train.groupby("accountId", sort=False):
++        to = g["openDateTime"].to_numpy(); tc = g["closeDateTime"].to_numpy()
++        idx = g.index.to_numpy(); n = len(g)
++        for i in range(n):
++            other = np.ones(n, dtype=bool); other[i] = False
++            if np.any((to < to[i]) & (tc > to[i]) & other):
++                affected.append(idx[i])
++    p1_mask = trm["P1"].reindex(train.index).fillna(False)
++    sel = [ix for ix in affected if bool(p1_mask.loc[ix])]
++    print(f"   * affected TARGETS (distinct rows with >=1 unresolved prior): {len(affected)}")
++    for ix in affected:
++        r = train.loc[ix]
++        print(f"       target idx={ix} account={r['accountId']} campaign={int(r['campaign'])} "
++              f"open={r['openDateTime']}  selected_by_P1={bool(p1_mask.loc[ix])}")
++    print(f"   * affected targets SELECTED by P1: {len(sel)}  -> "
++          + ("none; the open-clock gap touches no P1-selected trade in training."
++             if not sel else f"{sel} -- P1 selection overlaps the untested path; report as such."))
++    print("   * DISTINCTION: the unresolved PRIOR ROW is ineligible for close-clock quantities;")
++    print("     the CURRENT TARGET is NOT automatically excluded and may still be P1-selected.")
++    print("   * Disposition: test-coverage limitation only. No change to P1, the test, or results.")
++## D11. §6 disclosure — the frozen confirmatory artefact lacks the runtime column-allowlist assertion → spec §6
++
++§6 requires **two** independent guards, *"both required, neither sufficient alone"*: (1) the
++truncation test, and (2) a **runtime column-allowlist assertion** — the feature-construction function
++must receive only the explicitly permitted §1a columns and raise on anything else.
++
++**Gap:** the frozen confirmatory artefact implements **only guard (1)**. `BANNED_CURRENT` is declared
++but never enforced at runtime; no allowlist assertion executes. **The confirmatory run is therefore
++non-compliant with §6's two-guard requirement.**
++
++**What this is, and is not.** It is a **compliance / test-enforcement gap**. It is **not** evidence
++that C2 leaked, and it does not qualify or reopen C2's locked FAIL. The current-row label boundary in
++the v2 predictor is enforced *structurally* — a trade's prediction is computed only from its
++order-time fields plus eligible prior history, so its own labels cannot enter — and the **self-row
++mutation guard** (200/200) directly probes that boundary by corrupting a target's own labels and
++requiring its prediction to be unchanged. Structural enforcement plus the mutation guard is
++**not a substitute** for the declared assertion; it is why the gap is a compliance defect rather than
++a leakage finding.
++
++**Requirement carried forward:** the final Stage 3 **runnable model must implement the §6 runtime
++column-allowlist assertion**. This is recorded as an outstanding obligation, not retro-fitted here.
++def d11_section6_disclosure(S):
++    print("D11. SPEC 6 DISCLOSURE -- runtime column-allowlist assertion ABSENT (compliance gap)")
++    print("   * Spec 6 requires TWO guards: truncation test AND a runtime column-allowlist")
++    print("     assertion. The frozen confirmatory artefact implements only the first.")
++    print("   * BANNED_CURRENT is declared but never enforced at runtime.")
++    print(f"     declared banned current-trade fields: {BANNED_CURRENT}")
++    print("   * STATUS: compliance / test-enforcement gap. NOT evidence that C2 leaked.")
++    print("     C2's locked FAIL is neither qualified nor reopened by this.")
++    print("   * Mitigating (not substituting): the current-row boundary is enforced structurally,")
++    print("     and the self-row mutation guard (200/200) probes it directly.")
++    print("   * REQUIRED: the final Stage 3 runnable model MUST implement the 6 runtime")
++    print("     column-allowlist assertion. Recorded as an outstanding obligation.")
++## D12. Orchestration — gated. Nothing runs while `DIAG_APPROVED = False`.
++
++Print-only. Writes no file, mutates no artefact, and cannot alter the locked C2 FAIL.
+ def run_diagnostics():
+     S = prepare()
+     for fn in (d2_baselines, d3_per_campaign, d4_by_source, d5_k_sensitivity,
+                d6_train_vs_holdout, d7_coverage_mde, d8_historical_crosscheck,
+-               d9_history_diagnostics, d10_compliance_note):
++               d9_history_diagnostics, d10_compliance_note, d11_section6_disclosure):
+         print("\n" + "=" * 78)
+         fn(S)
+     print("\n" + "=" * 78)
+@@ -325,6 +459,7 @@
+     print("  C3 : directionally positive but unsupported")
+     print("  C4 : non-estimable; original X7 unsupported, not refuted")
+     print("  P1 : training-only descriptive; NOT validated")
++    print("  Holm family remains four members; the D3 sign test is excluded from it.")
+ 
+ if DIAG_APPROVED:
+     run_diagnostics()
+@@ -334,18 +469,19 @@
+ 
+ | Cell | Diagnostic | Spec v1.9 authority | Confirmatory? |
+ |---|---|---|---|
+-| D0 | Gate, hash integrity, import of locked definitions | §6 (enforcement), §7 (boundary) | No |
+-| D1 | Re-derivation of locked pipeline at k=3 | §4 (window/estimator), §5 (shrinkage/cold start), §7 | No |
+-| D2 | Do-nothing and fade-everything baselines | §8 — "Baselines are descriptive context only" | No |
+-| D3 | Per-campaign effects, C2/C1/C3 | §8 — "per-campaign breakdown across the 14 test campaigns" | No |
+-| D4 | Effect and coverage by `geometry_source` | §5 — "Required diagnostic … broken down by `geometry_source`"; §8 | No |
+-| D5 | k ∈ {1,3,10} sensitivity | §5 — "reported as robustness, never as selection"; §8 | No — explicitly non-confirmatory |
+-| D6 | Train (≤52) vs holdout (53–66) gap | §8 — "in-sample versus out-of-sample gap reported explicitly"; §2b for P1 | No |
+-| D7 | Per-selector coverage and MDE | §8 — "coverage reported alongside edge"; §8 "Power / MDE" | No |
+-| D8 | Refit ≤49, evaluate 50–66 | §7 — "labelled historical/non-confirmatory … cannot affect the locked verdict" | No — explicitly non-confirmatory |
+-| D9 | `n_prior_stops_campaign`, `n_prior_stops_account`, `w` | §5 — "Published alongside every prediction" | No — includes a compliance finding |
+-| D10 | Truncation-test coverage of P1's open clock | §1, §2c (two clocks), §6 (enforcement) | No — statement only |
+-| D11 | Gated orchestration + restatement of standing results | §2a, §2b, §9 (reporting contract) | No |
+-
+-**Nothing in this notebook is confirmatory. No cell computes a p-value. No cell can alter the locked
+-C2 FAIL.**
++| D0 | Gate, hash integrity, whitelist import of locked definitions | §6, §7 | No |
++| D1 | Source-scope + eval-scope guards, then re-derivation at k=3 | §4, §5, §7 | No |
++| D2 | Do-nothing and fade-everything baselines | §8 — "descriptive context only" | No |
++| D3 | Per-campaign effects + exact two-sided binomial sign test | §8 — "per-campaign breakdown … plus a sign test" | No — non-confirmatory, excluded from Holm |
++| D4 | Effect and coverage by `geometry_source` | §5 required diagnostic; §8 | No |
++| D5 | k ∈ {1,3,10} sensitivity | §5 — "robustness, never selection"; §8 | No — non-confirmatory |
++| D6 | Train ≤52 vs holdout 53–66 gap | §8; §2b for P1 | No |
++| D7 | Per-selector coverage and MDE | §8 coverage; §8 Power / MDE | No |
++| D8 | Refit ≤49, evaluate 50–66 | §7 — historical / non-confirmatory | No — non-confirmatory |
++| D9 | `n_prior_stops_*`, `w_campaign`, `w_account` | §5 — "Published alongside every prediction" | No — diagnoses, does not cure |
++| D10 | Truncation-test coverage of P1's open clock | §1, §2c, §6 | No — statement + targeted check |
++| D11 | §6 runtime column-allowlist assertion absent | §6 — two-guard requirement | No — compliance disclosure |
++| D12 | Gated orchestration + standing results | §2a, §2b, §9 | No |
++
++**Nothing here is confirmatory. The only p-value is D3's pre-declared sign test, which is excluded
++from Holm and cannot alter the locked C2 FAIL.**
+

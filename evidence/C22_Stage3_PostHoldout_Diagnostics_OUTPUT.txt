@@ -1,0 +1,170 @@
+C22 STAGE 3 — POST-HOLDOUT DIAGNOSTICS: COMPLETE UNEDITED OUTPUT
+Captured: 2026-08-26 10:36:14 SGT
+Executor: nbclient, fresh kernel, single top-to-bottom pass. NON-CONFIRMATORY.
+==============================================================================
+confirmatory notebook hash verified: b37ad6bc53fcf8d7...
+imports OK
+imported definition cells [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22] + loader def from cell 24; excluded [26, 28]; locked constants verified.
+  source scope OK: campaigns 33-66, 34 files | 41 -> Campaign 41 Data 27 Mar 2026 XAUUSD only (1D).xlsx | 66 -> Campaign 66 Data 03 July 2026 XAUUSD only (1D).xlsx
+loaded 20 campaign files <= 52; NOT read: [53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66]
+  eval scope OK: 21,355 rows, campaigns 53-66, 499 accounts, min rows/campaign=1063
+
+==============================================================================
+D2. DESCRIPTIVE BASELINES with account-clustered percentile intervals (spec 8)
+    Locked bootstrap implementation, B=2000, seed=42.
+    DESCRIPTIVE UNCERTAINTY ONLY -- no baseline p-value, nothing added to Holm,
+    no decision rule. Baselines remain context, not a test.
+  baseline                      effect      CI low     CI high  coverage n    % era
+  do-nothing                     +0.00       +0.00       +0.00           0     0.00   <- acts on zero trades by construction
+  fade-everything TRAIN          -6.64      -20.05       +7.43      25,165   100.00   [<=52]
+  fade-everything EVAL           -3.90      -14.21       +6.22      21,355   100.00   [53-66]
+  C2_X1both   eval effect    -3.54/lot | vs fade-all    +0.37/lot (descriptive difference, not a test)
+  C1_X1all    eval effect   +10.65/lot | vs fade-all   +14.55/lot (descriptive difference, not a test)
+  C3_X5       eval effect   +21.69/lot | vs fade-all   +25.59/lot (descriptive difference, not a test)
+
+==============================================================================
+D3. PER-CAMPAIGN EFFECTS + PRE-DECLARED SIGN TEST (spec 8)
+    Sign test is NON-CONFIRMATORY, excluded from Holm, and cannot change C2's FAIL.
+  camp              C2_X1both              C1_X1all                 C3_X5
+  -----------------------------------------------------------------------
+    53    +10.37/lot(  54)   -72.74/lot(  98)   +98.81/lot(  76)
+    54    -51.51/lot(  57)  -124.58/lot( 132)   -85.07/lot(  54)
+    55   -276.45/lot(  20)   +88.97/lot(  67)   +18.24/lot(  68)
+    56    -21.59/lot(  75)   +28.06/lot( 160)  -115.53/lot( 100)
+    57   +216.87/lot(  15)   +14.43/lot(  68)   +69.56/lot(  68)
+    58     -1.35/lot(  37)   +20.50/lot( 117)  +258.65/lot(  51)
+    59   +149.77/lot(  26)  +187.84/lot( 122)  +178.47/lot(  55)
+    60   +119.72/lot(  32)   +75.30/lot( 118)   +12.73/lot(  79)
+    61    +32.12/lot(  16)    -3.68/lot(  93)   +20.25/lot( 107)
+    62   -162.48/lot(  21)   -55.42/lot(  94)   +22.40/lot(  99)
+    63   +227.25/lot(  32)   +32.98/lot( 113)   -48.47/lot( 104)
+    64    +17.86/lot(  21)   -31.28/lot( 107)   +35.63/lot( 116)
+    65    -37.35/lot(  43)   +50.38/lot( 125)   +31.60/lot( 106)
+    66   -160.87/lot(  39)   -40.81/lot( 158)   -25.14/lot( 100)
+
+  C2_X1both   campaigns positive: 7/14  | exact two-sided binomial p = 1.0000  [NON-CONFIRMATORY; not in Holm]
+  C1_X1all    campaigns positive: 8/14  | exact two-sided binomial p = 0.7905  [NON-CONFIRMATORY; not in Holm]
+  C3_X5       campaigns positive: 10/14  | exact two-sided binomial p = 0.1796  [NON-CONFIRMATORY; not in Holm]
+
+  C2 verdict axis is UNCHANGED: the pre-declared condition remains >= 9/14 campaigns positive. C2 = FAIL (locked).
+
+==============================================================================
+D4. EFFECT AND COVERAGE BY geometry_source (spec 5 required diagnostic)
+  panel tiers: {'account': 9475, 'same_campaign': 6917, 'blended': 4963}
+
+  C2_X1both:
+    same_campaign  n= 336   effect   -25.85/lot    68.9% of selector
+    blended        n= 100   effect   +24.49/lot    20.5% of selector
+    account        n=  52   effect   +86.73/lot    10.7% of selector
+    cohort         n=   0   (no coverage)
+    unavailable    n=   0   (no coverage)
+
+  C1_X1all:
+    same_campaign  n= 438   effect   -20.37/lot    27.9% of selector
+    blended        n= 298   effect   +21.49/lot    19.0% of selector
+    account        n= 836   effect   +23.03/lot    53.2% of selector
+    cohort         n=   0   (no coverage)
+    unavailable    n=   0   (no coverage)
+
+  C3_X5:
+    same_campaign  n= 683   effect   +26.28/lot    57.7% of selector
+    blended        n= 367   effect    +8.29/lot    31.0% of selector
+    account        n= 133   effect   +35.09/lot    11.2% of selector
+    cohort         n=   0   (no coverage)
+    unavailable    n=   0   (no coverage)
+
+==============================================================================
+D5. SHRINKAGE SENSITIVITY k in {1,3,10} -- NON-CONFIRMATORY ROBUSTNESS ONLY (spec 5, 8)
+    k = 3 is the locked confirmatory value. k = 1 and k = 10 may change diagnostic
+    effects/coverage but cannot change the locked specification or verdict.
+  k= 1 [non-confirmatory] C2_X1both:  +20.96/lot (n= 744)  C1_X1all:  +15.82/lot (n=2230)  C3_X5:  +15.57/lot (n=1226)
+  k= 3 [          LOCKED] C2_X1both:   -3.54/lot (n= 488)  C1_X1all:  +10.65/lot (n=1572)  C3_X5:  +21.69/lot (n=1183)
+  k=10 [non-confirmatory] C2_X1both:  +16.45/lot (n= 228)  C1_X1all:  +14.42/lot (n= 734)  C3_X5:  +11.87/lot (n= 859)  
+
+==============================================================================
+D6. TRAIN (<=52) vs HOLDOUT (53-66) -- descriptive gap (spec 8)
+  selector      train n    train eff   eval n     eval eff          gap
+  C2_X1both         541       +2.23       488       -3.54     -5.77/lot
+  C1_X1all         2306      -10.75      1572      +10.65    +21.40/lot
+  C3_X5            1491      -24.40      1183      +21.69    +46.09/lot
+
+  P1 (TRAINING-ONLY DESCRIPTIVE; NOT VALIDATED; no holdout claim -- spec 2b): n=686  effect +44.43/lot
+  C4_X7: non-estimable (zero coverage); X7 unsupported, not refuted -- no comparison.
+
+==============================================================================
+D7. COVERAGE AND MDE (spec 8) -- MDE from <=52 variance + eval coverage only
+  selector      eval n  % eval  accts     MDE@80%
+  C2_X1both        488    2.29    105     229.11
+  C1_X1all        1572    7.36    185     110.71
+  C3_X5           1183    5.54    238     192.95
+  C4_X7              0    0.00      0   undefined   <- NON-ESTIMABLE (not zero effect)
+
+==============================================================================
+D8. HISTORICAL CROSS-CHECK: refit <=49, evaluate 50-66 (spec 7)
+    *** NON-CONFIRMATORY. Cannot and does not affect the locked C2 FAIL. ***
+loaded 17 campaign files <= 49; NOT read: [50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66]
+    refit on <=49: 21,842 rows | historical eval 50-66: 24,678 rows
+    C2_X1both    n=  537  effect   -23.57/lot   [historical / non-confirmatory]
+    C1_X1all     n= 1828  effect   +16.87/lot   [historical / non-confirmatory]
+    C3_X5        n= 1409  effect   +18.14/lot   [historical / non-confirmatory]
+
+==============================================================================
+D9. PRIOR-HISTORY COUNTS AND SHRINKAGE WEIGHTS (spec 5 publication requirement)
+    The confirmatory predictor does NOT emit these. This cell DIAGNOSES that gap;
+    it does NOT retroactively cure it. The confirmatory artefact remains frozen
+    and non-compliant on this point.
+    computed over ALL 21,355 evaluation rows (no sampling), k = 3
+    n_prior_stops_campaign   mean=   3.056  q10/25/50/75/90=[0.0, 0.0, 1.0, 4.0, 9.0]
+    n_prior_stops_account    mean=  35.684  q10/25/50/75/90=[13.0, 21.0, 32.0, 47.0, 61.0]
+    w_campaign               mean=   0.289  q10/25/50/75/90=[0.0, 0.0, 0.25, 0.571, 0.75]
+    w_account                mean=   0.897  q10/25/50/75/90=[0.812, 0.875, 0.914, 0.94, 0.953]
+    rows with zero same-campaign prior stops: 9,475 (44.4%)
+    rows with zero account prior stops      : 0 (0.0%)
+    geometry_source is emitted by the predictor and is reported in D4.
+
+==============================================================================
+D10. TRUNCATION-TEST COVERAGE OF P1'S openDateTime CLOCK (spec 1, 2c, 6)
+   * P1 prior_lot_mean uses the OPEN clock, per spec 2c. Correct; not in question.
+   * stage3_truncation_test truncates by the CLOSE clock, so it does not validly
+     exercise the open-clock path for targets with an unresolved prior row.
+   * training era pair counts: prior_still_open_at_t=2, equal_timestamp_excluded=8
+   * affected targets, prior closeDateTime == target openDateTime : 8
+   * affected targets, prior closeDateTime >  target openDateTime : 2
+   * UNION of distinct affected targets (same-account, same-campaign): 10
+       target idx=1396 account=D#1645625 campaign=33 open=2026-02-24 04:41:28+00:00 kind=>  selected_by_P1=False
+       target idx=1399 account=D#1645625 campaign=33 open=2026-02-25 03:26:26+00:00 kind=>  selected_by_P1=False
+       target idx=10344 account=D#1702399 campaign=37 open=2026-03-13 07:58:54+00:00 kind===  selected_by_P1=False
+       target idx=10425 account=D#1702400 campaign=44 open=2026-04-10 07:57:02+00:00 kind===  selected_by_P1=False
+       target idx=11942 account=D#1702439 campaign=38 open=2026-03-17 16:30:59+00:00 kind===  selected_by_P1=True
+       target idx=12393 account=D#1702451 campaign=41 open=2026-03-27 07:00:02+00:00 kind===  selected_by_P1=False
+       target idx=13127 account=D#1702467 campaign=44 open=2026-04-10 09:04:50+00:00 kind===  selected_by_P1=False
+       target idx=13555 account=D#1702481 campaign=44 open=2026-04-10 08:07:43+00:00 kind===  selected_by_P1=False
+       target idx=15941 account=D#1702533 campaign=47 open=2026-04-24 10:31:08+00:00 kind===  selected_by_P1=True
+       target idx=22978 account=D#1702711 campaign=48 open=2026-04-28 08:01:43+00:00 kind===  selected_by_P1=False
+   * affected targets SELECTED by P1: 2  -> [np.int64(11942), np.int64(15941)] -- P1 selection overlaps the untested path; reported as such.
+   * P1 and its result are UNCHANGED by this diagnostic.
+   * DISTINCTION: the unresolved PRIOR ROW is ineligible for close-clock quantities;
+     the CURRENT TARGET is NOT automatically excluded and may still be P1-selected.
+   * Disposition: test-coverage limitation only. No change to P1, the test, or results.
+
+==============================================================================
+D11. §6 DISCLOSURE -- §6 runtime column-allowlist assertion ABSENT (compliance gap)
+   * §6 requires TWO guards: truncation test AND a §6 runtime column-allowlist
+     assertion. The frozen confirmatory artefact implements only the first.
+   * BANNED_CURRENT is declared but never enforced at runtime.
+     declared banned current-trade fields: ['slPrice', 'tpPrice', 'closePrice', 'closeDateTime', 'durationSec', 'profit', 'netProfit', 'commission', 'swap', 'reverseProfit', 'pl_per_lot']
+   * STATUS: compliance / test-enforcement gap. NOT evidence that C2 leaked.
+     C2's locked FAIL is neither qualified nor reopened by this.
+   * Mitigating (not substituting): the current-row boundary is enforced structurally,
+     and the self-row mutation guard (200/200) probes it directly.
+   * REQUIRED: the final Stage 3 runnable model MUST implement the §6 runtime
+     column-allowlist assertion. Recorded as an outstanding obligation.
+
+==============================================================================
+STANDING RESULTS -- UNCHANGED BY ANYTHING ABOVE
+  C2 : FAIL (final, locked)
+  C1 : reported on its own construct terms; no verdict
+  C3 : directionally positive but unsupported
+  C4 : non-estimable; original X7 unsupported, not refuted
+  P1 : training-only descriptive; NOT validated
+  Holm family remains four members; the D3 sign test is excluded from it.
