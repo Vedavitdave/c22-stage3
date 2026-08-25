@@ -1,0 +1,86 @@
+{
+  "allowed_current_cols": [
+    "accountId",
+    "campaign",
+    "openDateTime",
+    "amount",
+    "side"
+  ],
+  "alpha": 0.05,
+  "artifact_sha256": "65f3dbbe1bd1c5411f57f1ac1426a4967209736759dd60e33f33889a0717be97",
+  "banned_current_cols": [
+    "slPrice",
+    "tpPrice",
+    "closePrice",
+    "closeDateTime",
+    "durationSec",
+    "profit",
+    "netProfit",
+    "commission",
+    "swap",
+    "reverseProfit",
+    "pl_per_lot"
+  ],
+  "campaign_sign_min": 9,
+  "cohort_prior": {
+    "ell_sl": -6.887146645131794,
+    "ell_tp": -6.221272333209646,
+    "p_sl": 0.455434134710908,
+    "p_tp": 0.5529505265249354
+  },
+  "decision_policy": "NO_ACTION",
+  "eval_campaigns": [
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66
+  ],
+  "fitted_on_campaigns_max": 52,
+  "floor_per_lot": 26.0,
+  "k_shrink": 3,
+  "m_min_support": 50,
+  "m_threshold": 1.5,
+  "model_version": "1.0.0",
+  "n_boot": 2000,
+  "presence_cut": 0.5,
+  "reason_code": "NO_SIGNAL_VALIDATED",
+  "seed": 42,
+  "spec_version": "C22_Stage3_Validation_Spec_LOCKED_v1.9",
+  "state_multiplier": {
+    "full": {
+      "loss|0|1-3": 0.7910295616717535,
+      "loss|0|11+": 0.9461358313818408,
+      "loss|0|4-10": 0.9592233009706944,
+      "loss|1|1-3": 0.8533109807208753,
+      "loss|1|11+": 0.9394723773852578,
+      "loss|1|4-10": 0.8672967274917727,
+      "nonloss|0|1-3": 0.96420454545454,
+      "nonloss|0|11+": 0.9513443670720386,
+      "nonloss|0|4-10": 0.9150135643971093,
+      "nonloss|1|1-3": 0.8587234354163895,
+      "nonloss|1|11+": 0.8277310924370438,
+      "nonloss|1|4-10": 0.8548005922217948
+    },
+    "global": 0.9156038891010986,
+    "pl": {
+      "loss": 0.9009195343743615,
+      "nonloss": 0.9323123283491402
+    },
+    "pl_dd": {
+      "loss|0": 0.9448123620310079,
+      "loss|1": 0.8684210526315852,
+      "nonloss|0": 0.942720763723197,
+      "nonloss|1": 0.8544152744629477
+    }
+  }
+}

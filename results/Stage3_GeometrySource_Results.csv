@@ -1,0 +1,16 @@
+selector,geometry_source,n,pct_of_selector,effect_per_lot
+C2_X1both,same_campaign,336,68.8525,-25.8512
+C2_X1both,blended,100,20.4918,24.49
+C2_X1both,account,52,10.6557,86.7308
+C2_X1both,cohort,0,0.0,
+C2_X1both,unavailable,0,0.0,
+C1_X1all,same_campaign,438,27.8626,-20.3676
+C1_X1all,blended,298,18.9567,21.4866
+C1_X1all,account,836,53.1807,23.0317
+C1_X1all,cohort,0,0.0,
+C1_X1all,unavailable,0,0.0,
+C3_X5,same_campaign,683,57.7346,26.2807
+C3_X5,blended,367,31.0228,8.2869
+C3_X5,account,133,11.2426,35.0902
+C3_X5,cohort,0,0.0,
+C3_X5,unavailable,0,0.0,

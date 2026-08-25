@@ -1,0 +1,5 @@
+selector,train_n,train_effect_per_lot,eval_n,eval_pct,eval_accounts,eval_effect_per_lot,in_out_gap,mde_per_lot_80pct,status
+C2_X1both,541,2.2292,488,2.2852,105,-3.5389,-5.7681,229.1137,estimated
+C1_X1all,2306,-10.7521,1572,7.3613,185,10.6466,21.3988,110.7059,estimated
+C3_X5,1491,-24.3969,1183,5.5397,238,21.6889,46.0859,192.9485,estimated
+C4_X7,0,,0,0.0,0,,,,NON-ESTIMABLE

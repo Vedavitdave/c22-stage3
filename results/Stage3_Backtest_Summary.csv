@@ -1,0 +1,9 @@
+strategy,era,n,pct_of_era,accounts,effect_per_lot,ci_low,ci_high,note
+baseline_do_nothing,53-66,0,0.0,0,0.0,0.0,0.0,acts on zero trades by construction
+baseline_fade_everything,<=52,25165,100.0,502,-6.6432,-20.0488,7.4251,descriptive baseline
+baseline_fade_everything,53-66,21355,100.0,499,-3.9043,-14.2116,6.2188,descriptive baseline
+FROZEN_POLICY_no_action,53-66,0,0.0,0,0.0,0.0,0.0,deployed policy; equals do-nothing by construction
+monitor_C2_X1both,53-66,488,2.2852,105,-3.5389,-66.8396,58.2017,monitoring selector; NOT the deployed policy
+monitor_C1_X1all,53-66,1572,7.3613,185,10.6466,-23.3078,44.8103,monitoring selector; NOT the deployed policy
+monitor_C3_X5,53-66,1183,5.5397,238,21.6889,-19.5981,66.9999,monitoring selector; NOT the deployed policy
+monitor_C4_X7,53-66,0,0.0,0,,,,NON-ESTIMABLE (zero coverage); effect/CI/p undefined
