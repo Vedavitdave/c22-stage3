@@ -1,0 +1,14 @@
+
+==============================================================================
+C22 STAGE 4 -- LOCKED ONE-LOOK WALK-FORWARD, CAMPAIGNS 67-82
+==============================================================================
+run started (UTC): 2026-09-09T03:45:25.270997+00:00
+python 3.10.12  pandas 2.3.3  numpy 2.2.6
+Campaigns 67-82 seal: INTACT
+
+The seal is INTACT. This script will not read campaigns 67-82.
+To open it, BOTH of the following are required:
+  1. set STAGE4_HOLDOUT_AUTHORIZED = True in stage4/code/seal.py
+  2. export C22_STAGE4_HOLDOUT_AUTHORIZED=VEDAVIT_AUTHORIZES_LOCKED_ONE_LOOK_RUN
+Neither on its own opens the seal. Do this only after Vedavit has
+locked the protocol and explicitly authorised the run.

@@ -1,0 +1,4 @@
+candidate,confirmatory,n_selected,n_all,coverage_all,accounts,effect_per_lot,ci_low,ci_high,p_value,campaigns_positive,n_campaigns,sign_test_p,aggregate_per_lot,verdict,significant,material,consistent,campaign_sign_required,meaning
+P4_GATE,False,5650,46520,0.12145313843508168,496,7.5665723997510845,-12.04656854746563,27.871715615076525,0.43728135932033985,19,34,0.6075913612730801,6.580356300569647,INDETERMINATE,False,True,False,22,"sizeable point estimate, neither significant nor consistent"
+P4_SCORE,False,5649,46520,0.1214316423043852,494,-1.2870305225572407,-20.46422371459296,15.443465152441885,0.8820589705147426,13,34,0.22948101302608848,1.6512937249882544,FAIL,False,False,False,22,null and below the materiality floor
+P4_COMBO,False,9443,46520,0.20298796216680998,500,5.807726923186481,-11.613153499385128,22.655281364739473,0.49725137431284355,18,34,0.8641662404406816,4.532889704757533,FAIL,False,False,False,22,null and below the materiality floor

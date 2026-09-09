@@ -6,3 +6,7 @@ __pycache__/
 .venv/
 venv/
 predictions.csv
+
+# Stage 4: never commit account-keyed prototype output or holdout material
+stage4/**/Stage4_Prototype_Dev_Scores*.csv
+stage4/**/*Holdout*Predictions*.csv

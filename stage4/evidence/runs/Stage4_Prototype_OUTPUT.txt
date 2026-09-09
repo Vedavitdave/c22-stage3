@@ -1,0 +1,109 @@
+
+==============================================================================
+C22 STAGE 4 -- RISK-DESK BREACH-RISK PROTOTYPE (development data only)
+==============================================================================
+run started (UTC): 2026-09-09T03:47:20.502304+00:00
+Campaigns 67-82 seal: INTACT
+
+==============================================================================
+1. HABIT GEOMETRY from the frozen Stage 3 reconstruction
+==============================================================================
+Reusing the audited Stage 3 predictor rather than rebuilding it: the same
+shrunken stop/target habits, estimated only from trades that had already
+CLOSED before the trade being scored opened.
+geometry_source: {'account': 18467, 'same_campaign': 15212, 'blended': 10429, 'cohort': 2412}
+
+==============================================================================
+2. FREEZE THE DECLARED CONSTANTS
+==============================================================================
+{
+  "size_threshold": 1.3,
+  "size_threshold_high": 2.5,
+  "no_stop_habit_cut": 0.5,
+  "wide_stop_ell_cut": -6.622089437624096,
+  "vol_cut": 0.0005573497274608489,
+  "score_cap": 100,
+  "tiers": [
+    [
+      70,
+      "CRITICAL"
+    ],
+    [
+      50,
+      "HIGH"
+    ],
+    [
+      25,
+      "ELEVATED"
+    ],
+    [
+      0,
+      "NORMAL"
+    ]
+  ]
+}
+
+==============================================================================
+3. SCORE EVERY DEVELOPMENT TRADE
+==============================================================================
+tier
+ABSTAIN      8165
+NORMAL      11567
+ELEVATED    14890
+HIGH         8408
+CRITICAL     3490
+
+confidence: {'HIGH': 24955, 'MEDIUM': 10765, 'NONE': 8165, 'LOW': 2635}
+
+==============================================================================
+4. TIER ORDER CHECK against the realised-equity breach PROXY
+==============================================================================
+The proxy is NOT the platform's breach event. It sees only realised
+close-to-close equity, so an intraday dip that recovered is invisible, and
+accounts that breach stop trading, truncating the panel. It is used here
+only to check that the declared tiers come out in the right order, and it
+fitted none of the weights.
+
+              n  proxy_breach_rate  mean_points
+tier                                           
+ABSTAIN    8165              43.67        13.93
+NORMAL    11567              31.38        10.19
+ELEVATED  14890              39.13        33.15
+HIGH       8408              51.33        56.14
+CRITICAL   3490              58.08        80.95
+
+tiers monotone in the proxy breach rate: True
+A monotone ordering means the declared weights rank risk sensibly. It is
+NOT a calibration and NOT a validation, and the tier is never reported as
+a probability.
+
+==============================================================================
+5. WORKED ALERTS -- what the desk would actually see
+==============================================================================
+  account ACCT-84B706E8  campaign 42  2026-03-31 14:28:40+00:00
+    tier CRITICAL (90 pts)  confidence LOW  support 1 closed trades
+    reasons: SIZE_ESCALATION|LOSS_STATE|NO_STOP_HABIT|WIDE_STOP_HABIT|IN_DRAWDOWN|VOL_SPIKE
+    action : Escalate now: review the account before the next ticket; consider reducing B-book exposure or routing subsequent fills.
+  account ACCT-84B706E8  campaign 42  2026-03-31 14:54:03+00:00
+    tier CRITICAL (70 pts)  confidence LOW  support 2 closed trades
+    reasons: SIZE_ESCALATION_HIGH|NO_STOP_HABIT|WIDE_STOP_HABIT|VOL_SPIKE
+    action : Escalate now: review the account before the next ticket; consider reducing B-book exposure or routing subsequent fills.
+  account ACCT-84B706E8  campaign 42  2026-03-31 15:01:49+00:00
+    tier HIGH (50 pts)  confidence HIGH  support 5 closed trades
+    reasons: LOSS_STATE|NO_STOP_HABIT|WIDE_STOP_HABIT|VOL_SPIKE
+    action : Watch actively today: put the account on the desk's live list.
+  account ACCT-84B706E8  campaign 43  2026-04-06 13:05:00+00:00
+    tier HIGH (65 pts)  confidence HIGH  support 3 closed trades
+    reasons: SIZE_ESCALATION|LOSS_STATE|NO_STOP_HABIT|WIDE_STOP_HABIT
+    action : Watch actively today: put the account on the desk's live list.
+  account ACCT-84B706E8  campaign 43  2026-04-06 13:08:30+00:00
+    tier HIGH (50 pts)  confidence HIGH  support 4 closed trades
+    reasons: SIZE_ESCALATION|NO_STOP_HABIT|WIDE_STOP_HABIT
+    action : Watch actively today: put the account on the desk's live list.
+
+identifier-free tier counts written (386 rows).
+
+==============================================================================
+6. SEAL CHECK
+==============================================================================
+Campaigns 67-82 outcome seal: INTACT

@@ -1,0 +1,76 @@
+
+==============================================================================
+C22 STAGE 4 -- DEVELOPMENT CANDIDATE COMPARISON (campaigns 33-66 only)
+==============================================================================
+run started (UTC)   : 2026-09-09T03:44:56.505500+00:00
+python 3.10.12  pandas 2.3.3  numpy 2.2.6
+Campaigns 67-82 seal: INTACT
+artifact sha256     : 7ea363282bf4e8165a0e9040c8308c9db0f59454777093847ae827aad7b2d8bb
+locked threshold    : size_ratio > 1.3
+DISCLOSURE: campaigns 53-66 were opened once in Stage 3. Everything below
+is development evidence. None of it is a validation.
+
+==============================================================================
+1. WALK-FORWARD ACROSS DEVELOPMENT CAMPAIGNS
+==============================================================================
+Each campaign is scored using only campaigns at or below it -- the same
+machinery that will run on 67-82, exercised where mistakes are still free.
+scored 46,520 trades across 34 campaigns
+walk-forward vs single-pass selection agreement: 46,520/46,520  IDENTICAL
+
+==============================================================================
+2. THE THREE PRE-DECLARED CANDIDATES
+==============================================================================
+--- P4_GATE  [exploratory/development]
+    n=5,650  coverage=12.15% of all trades  accounts=496
+    effect     = +7.57/lot   95% CI [-12.05, +27.87]   p = 0.4373
+    aggregate  = +6.58/lot  (sum reverseProfit / sum amount)
+    campaigns positive: 19/34   (sign-test p = 0.6076)
+    verdict    = INDETERMINATE -- sizeable point estimate, neither significant nor consistent  <-- PRIMARY (fixed in advance)
+--- P4_SCORE  [exploratory/development]
+    n=5,649  coverage=12.14% of all trades  accounts=494
+    effect     = -1.29/lot   95% CI [-20.46, +15.44]   p = 0.8821
+    aggregate  = +1.65/lot  (sum reverseProfit / sum amount)
+    campaigns positive: 13/34   (sign-test p = 0.2295)
+    verdict    = FAIL -- null and below the materiality floor
+--- P4_COMBO  [exploratory/development]
+    n=9,443  coverage=20.30% of all trades  accounts=500
+    effect     = +5.81/lot   95% CI [-11.61, +22.66]   p = 0.4973
+    aggregate  = +4.53/lot  (sum reverseProfit / sum amount)
+    campaigns positive: 18/34   (sign-test p = 0.8642)
+    verdict    = FAIL -- null and below the materiality floor
+
+The primary is P4_GATE regardless of the ordering above. A candidate that
+looks better on development data has not earned confirmatory status; it has
+only demonstrated that development data can be fitted.
+
+==============================================================================
+3. PRE-DECLARED SECONDARY READOUTS (development values)
+==============================================================================
+  primary   equal-weighted mean per-lot         +7.57/lot  95% CI [  -12.05,   +27.87]  SE  10.04
+  secondary aggregate sum(rP)/sum(amount)       +6.58/lot  95% CI [   -5.96,   +19.66]  SE   6.47
+  secondary winsorised at frozen 1/99 cuts     +10.00/lot  95% CI [   -7.10,   +27.67]  SE   8.70
+  frozen winsor cuts: [-2,762.8, 1,929.7]
+
+==============================================================================
+4. DOSE-RESPONSE ACROSS THE PRE-DECLARED ESCALATION BANDS
+==============================================================================
+Does fade value rise with how far the trader escalated? Bands come from
+the pre-declared threshold grid.
+
+      band    n  accounts  effect_per_lot  aggregate_per_lot
+(1.0, 1.3] 4130       483           -9.11              -3.20
+(1.3, 2.0] 3687       490           -4.68              -0.59
+(2.0, 2.5]  673       326           15.66              17.25
+     > 2.5 1290       435           38.35              17.99
+
+CAUTION: seven thresholds were inspected on this data. A nominal p near
+0.05 in any single band does not survive even a crude correction for that,
+and campaigns 53-66 were already opened in Stage 3. Treat the shape as a
+hypothesis for the holdout, never as evidence.
+
+==============================================================================
+5. SEAL CHECK
+==============================================================================
+campaigns read : [33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66]
+Campaigns 67-82 outcome seal: INTACT
