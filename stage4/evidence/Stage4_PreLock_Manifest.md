@@ -1,10 +1,10 @@
 # Stage 4 artefact manifest (pre-holdout)
 
-Generated 2026-09-09T03:48:10.284400+00:00.
+Generated 2026-09-09T03:50:33.501689+00:00 by `stage4/code/verify_manifest.py`.
 
 **Campaigns 67-82 outcome seal: INTACT.** No sealed row was read to produce any file listed here.
 
-SHA-256 of every Stage 4 artefact at the moment the protocol was declared ready for lock. Together with the model artifact's own internal hash this is what lets *the model we locked* and *the model that produced the holdout numbers* be shown to be the same object rather than asserted to be.
+SHA-256 of every Stage 4 artefact at the moment the protocol was declared ready for lock. Run `python stage4/code/verify_manifest.py --check` immediately before opening the seal, and again afterwards: together with the model artifact's own internal hash it is what lets *the model we locked* and *the model that produced the holdout numbers* be shown to be the same object rather than asserted to be.
 
 | file | bytes | sha256 |
 |---|---|---|
@@ -31,6 +31,7 @@ SHA-256 of every Stage 4 artefact at the moment the protocol was declared ready 
 | `stage4/code/tests/test_two_clocks.py` | 6,135 | `ac513f612bb05c74a7213ea79c751eef442018592214d2dceedcbb95d21ac696` |
 | `stage4/code/tests/test_walkforward.py` | 5,846 | `78d719937c6d13f01088cb8272994c0d68eabf939375900e74249a23420dc984` |
 | `stage4/code/validate.py` | 12,233 | `6b219d40e740a8fff17e6c03efef455b3fb76450d2209be45ab347f3c57f6acb` |
+| `stage4/code/verify_manifest.py` | 4,117 | `a52441745290701808dc2c5902dafc35b3a7868e37448cfe2e61de5e6ddf2708` |
 | `stage4/code/walkforward.py` | 7,176 | `5b58e2031ae77e63afb61bb5f7376f2fa2aa5d0fc37a24be3676126299b2bf9d` |
 | `stage4/evidence/Stage4_Calibration_Run_Metadata.json` | 542 | `1ea832704f9ab63a1b3765fc6b64327a8e248b8679593caf386c333771610c5f` |
 | `stage4/evidence/Stage4_Development_Candidates.csv` | 964 | `424c19c3884bb213dee45abd467150f79e307827c6e794fef91a0c3e2fb0954d` |
@@ -45,7 +46,7 @@ SHA-256 of every Stage 4 artefact at the moment the protocol was declared ready 
 | `stage4/evidence/runs/Stage4_Development_OUTPUT.txt` | 4,374 | `68f16ced9af52b6f08f0cda91c0850da42a1f97e0f7596d706d4196fd120dfd3` |
 | `stage4/evidence/runs/Stage4_Holdout_SEAL_REFUSAL.txt` | 722 | `8296b8f9ae68b549f9683b250136af047b289b802a9830a6d3b996b94479ecb6` |
 | `stage4/evidence/runs/Stage4_Prototype_OUTPUT.txt` | 4,779 | `d0fc11195a8dff56457ad2a1807aa6f4fe0a90d9758fd319162a65097bdd0762` |
-| `stage4/evidence/runs/Stage4_Test_Suite_OUTPUT.txt` | 12,594 | `422e4aa57db074b742834d2e405c9771f941043b94a0bc2956286e0c76733d3b` |
+| `stage4/evidence/runs/Stage4_Test_Suite_OUTPUT.txt` | 13,220 | `8b9eb388e13a82b3701f6839b37943cc568a5fadf975f4a369b149c8d3f69d77` |
 | `stage4/model/stage4_model_artifact.json` | 6,454 | `c3f6c50f1d087a91a6b3b1be909e420757422474e8304ec488c816c0332ed4f8` |
 | `stage4/notebooks/C22_Stage4_Development_and_Preflight.ipynb` | 24,370 | `55e065b285e11169debd881f706dd0a32c4762299ae8b7ff38529e6e1930b430` |
 | `stage4/notebooks/C22_Stage4_Development_and_Preflight_EXECUTED.ipynb` | 68,320 | `4ca9c282a06b5c1d4c1de88a0e057be5dabf513d2329620fc0ab904b50965e05` |
@@ -60,7 +61,7 @@ SHA-256 of every Stage 4 artefact at the moment the protocol was declared ready 
 | `stage4/trials/C22_Stage4_Trials_Log.csv` | 27,821 | `a2b468e3f0f5c6c70a7eaf8d5b258e560738a64798de071cd2c16ec81230814d` |
 | `stage4/trials/C22_Stage4_Trials_Log.md` | 8,096 | `9ad71f21b81af8902ecbdcb684ba5a53c12caab61e624f340bfa123f69fdc21b` |
 
-51 files.
+52 files.
 
 ## Frozen Stage 3 artefacts referenced but NOT modified
 
