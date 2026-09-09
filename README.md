@@ -55,9 +55,10 @@ notebooks/      confirmatory + diagnostics notebooks, clean and executed
   build/        the generator scripts that produced them (s3core.py, build_nb*.py, ...)
 results/        every regenerated number, plus Stage3_Validation_Results.md
 model/          model_artifact.json — frozen, fitted on campaigns <= 52 only
-stage1_2/       Stage 1/2 background: Research Bible, Stage 1 memo, Stage 2 briefs
-                (context only - superseded by Stage 3, and the source of the
-                pre-leakage-audit figures CONTEXT.md quotes)
+stage1_2/       Stage 1/2 background. FINDINGS.md distils every significant prior
+                result with its leakage verdict; stage2_submission/ is the curated
+                Stage 2 deliverable (code, wave grids, temporal holdout, dictionary).
+                Context only - superseded by Stage 3.
 trials/         47-row trials log (every hypothesis tried across Stages 1-3)
 brief/          the 3-page Stage 3 brief (docx + pdf)
 evidence/       run logs, manifests, dry-run log, the failed first holdout attempt, diffs

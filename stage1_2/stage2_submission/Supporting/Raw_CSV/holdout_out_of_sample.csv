@@ -1,0 +1,7 @@
+cell,half,n_in,n_out,per_lot_in_state,per_lot_out_state,gap,ci_lo,ci_hi,campaigns_positive,trades_selected,total_reverseProfit,fade_all_reverseProfit
+P1 sizing>=2.5x | prior loss,EARLY 33-49,628,581,48.5,-66.3,114.8,14.2,224.39,12/17,628,3825.78,-29879.8
+P1 sizing>=2.5x | prior loss,LATE 50-66,775,668,25.57,-39.84,65.41,-0.4,130.22,12/17,775,2712.75,-27967.57
+P5 no stop-loss  | prior loss,EARLY 33-49,4116,5804,34.03,-2.06,36.09,-1.23,72.91,13/17,4116,22609.73,-29879.8
+P5 no stop-loss  | prior loss,LATE 50-66,4636,5787,18.04,-14.6,32.64,7.15,58.96,13/17,4636,20067.36,-27967.57
+P7 re-entry<60s  | prior loss,EARLY 33-49,4064,2894,-2.32,-36.82,34.51,-6.4,77.87,11/17,4064,856.27,-29879.8
+P7 re-entry<60s  | prior loss,LATE 50-66,4550,3043,3.5,-19.87,23.36,-3.26,51.79,12/17,4550,-1058.73,-27967.57

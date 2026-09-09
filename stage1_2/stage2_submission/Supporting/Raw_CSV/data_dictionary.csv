@@ -1,0 +1,59 @@
+feature,layer,meaning,behaviour_captured,calculation,cold_start
+has_history,Availability,Whether any prior trade exists,Cold-start flag,1 if n_prior > 0,Always
+n_prior,Availability,Count of prior trades in this challenge,History-availability indicator,trade_seq,Always (0 allowed)
+prior_lot_mean,Behaviour,Mean lot size of prior closed trades,Trader's own sizing baseline,running mean of amount over prior trades,NaN if n_prior = 0
+size_ratio,Behaviour M1,Current lot as a multiple of the trader's own prior mean,Position management,amount / prior_lot_mean,NaN if n_prior = 0
+dir_flip,Behaviour M1/M3,Trade reverses direction vs the previous trade,Chasing the move that hurt (tested; null),side != previous side,NaN if no history
+has_sl,Behaviour M2,Whether a stop-loss price was set on the order,"Risk discipline; order-time, no leakage",1 if slPrice is present,Always
+has_tp,Behaviour M2,A take-profit price was set on the order,Upside discipline - CONFIRMED (W4),tpPrice is present,Always
+prior_no_sl_rate,Behaviour M2,Share of prior trades placed without a stop,Discipline baseline,1 - (running mean of has_sl over prior trades),NaN if n_prior = 0
+prior_gap_median,Behaviour M3,Median re-entry gap over prior trades,Tempo baseline,expanding median of prior reentry_gap_s,NaN until 2 priors
+reentry_gap_s,Behaviour M3,Seconds from the previous close to this open,Decision tempo / deliberation,openDateTime minus previous closeDateTime,NaN if n_prior = 0
+tempo_ratio,Behaviour M3,Current gap relative to the trader's own norm,Tempo acceleration,reentry_gap_s / prior_gap_median,NaN until 2 priors
+entries_in_idea,Behaviour M4,Prior entries already belonging to the current idea,Escalation of commitment,"cumulative count within (challenge, idea_id)",Always (0 allowed)
+idea_id,Behaviour M4,Trade-idea index using C22's 3-minute same-side rule,Trade concentration,new idea when side changes or gap > 180s,Always
+full_plan,Behaviour M5,Both stop and target set,Plan completeness,both present,Always
+risk_frac_of_room,Behaviour M5,Risk as a share of remaining drawdown room,Risk of ruin (tested; null),risk_usd / (equity_at_open - 4800),NaN if no stop or no room
+risk_pct_equity,Behaviour M5,Dollars at risk as a share of account equity,Position risk sizing,risk_usd / equity_at_open,NaN if no stop set
+risk_usd,Behaviour M5,Dollars at risk if the stop is hit,Position risk,sl_dist x 100 oz x amount,NaN if no stop set
+rr_ratio,Behaviour M5,Reward distance divided by risk distance,Plan quality,tp_dist / sl_dist,NaN unless both set
+sl_dist,Behaviour M5,Distance from entry to the stop,Plan geometry,|openPrice - slPrice|,NaN if no stop set
+sl_dist_vs_own,Behaviour M5,Stop distance relative to the trader's own prior median,Plan drift,sl_dist / expanding median of prior sl_dist,NaN until 1 prior stop
+tp_dist,Behaviour M5,Distance from entry to the target,Plan geometry,|tpPrice - openPrice|,NaN if no target set
+escalation_after_loss,Feature F2,Size escalation conditional on a preceding loss,Revenge / recovery-chasing,size_ratio where prior_loss = 1,NaN if no history or prior trade won
+risk_of_ruin,Feature W6,One stop-out would breach the 4% wall,Risk of ruin (tested; null),risk_frac_of_room >= 1,NaN if no stop set
+rr_adverse,Feature X1,Stop is further than the target,Miscalibrated plan - CONFIRMED,rr_ratio < 1,NaN unless both set
+rr_extreme,Feature X2,Reward is less than half the risk,Severe miscalibration - CONFIRMED,rr_ratio < 0.5,NaN unless both set
+no_plan,Feature X3,Neither stop nor target set,Absence of a plan (weak - poor campaign consistency),no slPrice and no tpPrice,Always
+tp_only,Feature X4,Objective set but no protection,Asymmetric plan (tested; null),"tpPrice set, slPrice absent",Always
+sl_only,Feature X5,Protection set but no objective,Asymmetric plan - CONFIRMED,"slPrice set, tpPrice absent",Always
+risk_gt_1pct,Feature X6,Risking >=1% of the account on one trade,Position risk - STRONGEST CONFIRMED SIGNAL,risk_pct_equity >= 0.01,NaN if no stop set
+sl_widened,Feature X7,Stop placed >=1.5x wider than the trader's own norm,Plan degradation - CONFIRMED,sl_dist_vs_own >= 1.5,NaN until 1 prior stop
+tp_round,Feature X8,Target sits on a round 10-dollar level,Heuristic planning (tested; null),tpPrice mod 10 within 0.51,NaN if no target
+against_trend,Market control,Whether the trade opposes the prior 15-minute drift,Confound control,sign(mkt_ret_15m) vs trade direction,NaN if mkt_ret_15m missing
+mkt_px,Market control,Market price at the moment this trade opened,Confound control (Gate 0),as-of lookup on a price path pooled from all 502 accounts' fills,NaN before the first pooled fill
+mkt_ret_15m,Market control,Pooled market return over the prior 15 minutes,Confound control (Gate 0),(price now - price 15m ago)/price 15m ago,NaN early in a campaign
+mkt_ret_30m,Market control,Pooled market return over the prior 30 minutes,Confound control (Gate 0),(price now - price 30m ago)/price 30m ago,NaN early in a campaign
+mkt_ret_5m,Market control,Pooled market return over the prior 5 minutes,Confound control (Gate 0),(price now - price 5m ago)/price 5m ago,NaN early in a campaign
+mkt_vol_15m,Market control,"Realised volatility of the pooled path, prior 15 min",Confound control,rolling std of pooled returns,NaN early in a campaign
+trade_dir,Market control,Trade direction as +1 (buy) or -1 (sell),Used to align trades with market drift,+1 if side is BUY else -1,Always
+with_trend,Market control,Whether direction agrees with the prior 15-minute drift,Confound control,sign(mkt_ret_15m) x trade_dir,NaN if mkt_ret_15m missing
+dist_to_breach_pct,State,Room left before the 4% drawdown wall,Proximity to elimination,(equity_at_open - 4800)/5000,Always
+dist_to_target_pct,State,Distance still to climb to the 8% target,Goal pressure,(5400 - equity_at_open)/5000,Always
+equity_at_open,State,Account equity when the order was placed,Challenge pressure,"$5,000 + cumulative netProfit of prior CLOSED trades in the same challenge",Always (from trade 1)
+hour_utc,State,UTC hour of entry,Session effects,hour of openDateTime,Always
+in_drawdown,State,Whether equity is below the starting balance,Loss position,1 if equity_at_open < 5000,Always
+mins_since_first_entry,State,Minutes since this trader's first entry in the challenge,Time pressure in a 1-day format,openDateTime minus the challenge's first open,Always
+pnl_pct,State,"Profit/loss vs the $5,000 start, as a fraction",Challenge pressure,(equity_at_open - 5000)/5000,Always
+prior_netProfit,State,Net P&L of the immediately preceding trade,Outcome state,netProfit shifted by one within the challenge,NaN if n_prior = 0
+realised_pnl_before,State,Profit or loss banked before this trade opened,Running challenge result,cumulative netProfit of prior closed trades in the challenge,Always (0 at trade 1)
+trade_number,State,Ordinal position of this trade in the challenge,Experience within challenge,trade_seq + 1,Always
+prior_loss,State S1a,Whether the immediately preceding trade lost,Outcome state - the dominant conditioner,1 if prior_netProfit < 0,NaN if n_prior = 0
+prior_loss_streak,State S1b,Consecutive losses ending at the previous trade,Accumulated tilt (tested; null),run length of losses before this trade,0 at trade 1
+prior_loss_large,State S1c,Previous loss was >=2x the trader's own norm,Loss intensity (tested; null),prior_loss_rel >= 2,NaN unless prior trade lost
+prior_loss_rel,State S1c,Size of the previous loss relative to the trader's own prior average |P&L|,Loss intensity (tested; null),|prior_netProfit| / expanding mean of prior |netProfit|,NaN if no history or prior trade won
+prior_manual_loss,State S1d,Previous loss was closed manually (capitulation),Loss kind (tested; null),prior loss that was not a stop-out,NaN unless prior trade lost
+prior_stopout,State S1d,Previous loss was an involuntary stop-out,Loss kind (tested; null),prior closePrice within $0.50 of prior slPrice,NaN unless prior trade lost
+near_target,State S2c,Within 2% of the +8% pass threshold,Proximity to success (tested; null),dist_to_target_pct < 0.02,Always
+late_in_challenge,State S3,Past the median elapsed time (77 min),End-of-window urgency (tested; null),mins_since_first_entry > 76.7,Always
+pl_per_lot,TARGET (not a feature),reverseProfit per lot - the quantity every test measures,This is what we predict; never used as an input,reverseProfit / amount; already net of the $7/lot cost,NaN if amount is 0

@@ -129,6 +129,13 @@ immediately preceding trade lost. From the Stage 1/2 Research Bible
 $89.31, CI [$36.19, $144.00], excludes zero. **But the +$35.83 cell's own CI is
 [-$4.04, +$73.90] and includes zero.**
 
+**The effect is decaying, and the power calculation must use the decayed figure.**
+Stage 2's own temporal holdout (`stage1_2/FINDINGS.md`) splits P1 across halves:
+gap **+114.80** on campaigns 33-49, **+65.41** on 50-66 with the interval crossing zero
+at [-0.40, 130.22]. Stage 3's leakage-safe training-only re-estimation continued the
+drift at **+44.43**. Sizing Stage 4 off the headline +87.98 would repeat Stage 3's
+mistake; plan against **+44 to +65/lot**.
+
 **Why this survived the leakage audit while X1 did not:** the size-escalation gate uses only
 `amount` (entry-time) and the prior trade's resolved outcome. It touches **no close-time SL/TP
 geometry**, which is exactly what invalidated 8 of the 9 Stage 2 signals.

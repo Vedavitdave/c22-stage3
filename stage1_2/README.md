@@ -2,6 +2,10 @@
 
 Context only. **Everything here predates the leakage audit and is superseded by Stage 3.**
 
+**[`FINDINGS.md`](FINDINGS.md) is the distilled version — read that first.** It carries every
+significant Stage 1/2 result with the leakage verdict attached to each, and the temporal-holdout
+table that should drive the Stage 4 power calculation.
+
 | File | What it is |
 |---|---|
 | `C22_Research_Bible_v1.md` | The full Stage 1/2 research programme: the behaviour-in-state thesis, the loss-state cells, and the feature catalogue |
@@ -29,4 +33,10 @@ Stage 3 re-estimated P1 leakage-safely on training campaigns only: **+$44.43/lot
 CI [-16.83, +103.15]** — descriptive, outside the confirmatory family, **not validated**,
 and therefore still clean to pre-register.
 
-The Stage 2 submission zip is not included here; it lives in the C22 Documents folder.
+`stage2_submission/` is the curated Stage 2 deliverable as submitted: the pipeline code, the four
+pre-registered wave grids, the temporal-holdout results, the data dictionary and the feature table.
+The scratch working directory (`c22_stage2/`, with its caches and repeated grid runs) is
+deliberately **not** included - only the finished artefacts.
+
+Note `stage2_submission/Code/test_leakage.py`: it passed, and it still missed the close-time leak.
+`FINDINGS.md` explains why.
