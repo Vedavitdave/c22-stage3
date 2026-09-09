@@ -4,7 +4,7 @@ Leakage-safe validation of trade-fade signals on the C22 client trade panel.
 Campaigns 33–66, 46,520 trades, 502 accounts.
 
 **Status: Stage 3 complete and submitted. Result was a reported negative.
-Stage 4 has not started.**
+Stage 4 setup is underway; Campaigns 67–82 outcomes remain sealed.**
 
 > This repository is a retrospective import, created 2026-09-09, of work carried out
 > 2026-07 → 2026-08-26. Commits are grouped logically and dated from the artefacts'
@@ -38,16 +38,21 @@ Two reasons, in order:
 1. **A working base for Stage 4.** Everything Stage 4 must not silently re-litigate —
    the locked spec, the frozen model artifact, the one-time holdout evidence — is here
    under version control instead of scattered across a Documents folder.
-2. **Cross-model continuity.** Read **[`CONTEXT.md`](CONTEXT.md) first** if you are an
-   assistant picking this up cold. It states what is locked, what the result actually
-   means, and what may and may not be reopened.
+2. **Cross-model continuity.** Read **[`STAGE4_HANDOFF.md`](STAGE4_HANDOFF.md) first**,
+   followed by **[`CONTEXT.md`](CONTEXT.md)**, if you are picking this up cold. The Stage 4
+   handoff records the new programme requirements, C22 feedback, sealed-data boundary,
+   and next steps; `CONTEXT.md` preserves the detailed Stage 3 record.
 
 ---
 
 ## Layout
 
 ```
-CONTEXT.md      START HERE for anyone (human or model) resuming this work
+STAGE4_HANDOFF.md  START HERE for Stage 4, including the sealed-data rules
+AGENTS.md          automatic repository instructions for assistants
+CLAUDE.md           Claude-specific repository and handoff instructions
+STAGE4_WORKLOG.md   chronological Claude/Codex handoff and run record
+CONTEXT.md         detailed Stage 3 continuity and locked definitions
 spec/           the locked validation spec, v1.0 -> v1.9, plus predictor methodology v0.1
 code/           the shipped pipeline: model.py, run_model.py, reproduce_stage3.py,
                 loader.py, config.py, tests/ (45 tests)
