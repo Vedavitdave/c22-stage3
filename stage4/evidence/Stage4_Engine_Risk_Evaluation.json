@@ -1,0 +1,17 @@
+{
+  "abstention_rate": 0.1755159071367154,
+  "confidence_distribution": {
+    "HIGH": 24955,
+    "MEDIUM": 10765,
+    "NONE": 8165,
+    "LOW": 2635
+  },
+  "ordering": "REPRODUCES",
+  "live_tier_rates": {
+    "NORMAL": 31.38,
+    "ELEVATED": 39.13,
+    "HIGH": 51.33,
+    "CRITICAL": 58.08
+  },
+  "note": "Breach label is a REALISED-EQUITY PROXY, not the platform's breach event. Tiers are operational bands, never calibrated probabilities. No parameter was changed on the basis of anything reported here."
+}

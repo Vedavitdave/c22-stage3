@@ -37,9 +37,12 @@ import s4loader                     # noqa: E402
 import seal                         # noqa: E402
 import strategy                     # noqa: E402
 from features import build_entry_features, eligibility_audit  # noqa: E402
-from s4config import (ALLOWED_CURRENT_COLS, MATERIALITY_FLOOR_PER_LOT,
-                      SIZE_RATIO_THRESHOLD, STAGE2_LOSS_STATE_AFTER_LOSS_PER_LOT)  # noqa: E402
-from validate import account_clustered_boot, boot_pvalue, per_campaign, sign_test, theta  # noqa: E402
+from s4config import (ALLOWED_CURRENT_COLS, ECONOMIC_HURDLE_PER_LOT,
+                      PRIMARY_ESTIMAND_FORMULA, SIZE_RATIO_THRESHOLD,
+                      STAGE2_LOSS_STATE_AFTER_LOSS_PER_LOT)  # noqa: E402
+from validate import (account_clustered_boot, boot_pvalue, cluster_boot_statistic,
+                      per_campaign, sign_test, stat_equal_weighted, theta,
+                      theta_equal_weighted)  # noqa: E402
 
 
 def banner(t):
@@ -110,11 +113,14 @@ def main(argv=None) -> int:
     print(f"market vol cut  : {art['market_vol_cut']:.8f}")
 
     banner("6. PRE-HOLDOUT POWER -- MDE at 80% power, before any outcome is opened")
+    print(f"PRIMARY ESTIMAND: {PRIMARY_ESTIMAND_FORMULA}")
+    print(f"HURDLE: exactly {ECONOMIC_HURDLE_PER_LOT}. The $7/lot is already inside")
+    print("reverseProfit and is never subtracted or required again.\n")
     print("MDE = the smallest true edge this design would detect at least 80% of the")
     print("time. Stage 3's primary test had MDE = $229.11/lot while looking for an")
     print("effect near $36/lot, which is why it could not have succeeded.\n")
     rows = []
-    for t in [1.2, 1.25, 1.3, 1.4, 1.5]:
+    for t in [1.2, 1.25, 1.3, 1.4, 1.5, 2.0, 2.5]:
         m = strategy.gate_mask(feats, t).to_numpy()
         r = power.mde_row(f"size_ratio > {t}", panel, m, n_boot=a.n_boot,
                           hypothesised_effect=STAGE2_LOSS_STATE_AFTER_LOSS_PER_LOT)
@@ -123,9 +129,9 @@ def main(argv=None) -> int:
         rows.append(r)
     pw = pd.DataFrame(rows)
     cols = ["threshold", "is_locked", "dev_n_selected", "dev_coverage_all",
-            "proj_holdout_trades", "proj_holdout_accounts", "sd_account_per_lot",
-            "se_projected", "mde_per_lot_80pct_methodA", "mde_per_lot_80pct_methodB",
-            "power_at_hypothesised_A", "power_at_hypothesised_B"]
+            "proj_holdout_trades", "proj_holdout_accounts", "se_projected",
+            "mde_per_lot_80pct_methodB", "mde_per_lot_80pct_equal_weighted",
+            "mde_per_lot_80pct_methodA", "power_at_hypothesised_B"]
     print(pw[cols].to_string(index=False, float_format=lambda x: f"{x:,.3f}"))
     pw.drop(columns=[c for c in pw.columns if isinstance(pw[c].iloc[0], tuple)],
             errors="ignore").to_csv(out / "Stage4_Power_and_Coverage.csv", index=False)
@@ -136,14 +142,28 @@ def main(argv=None) -> int:
           f"{locked.proj_holdout_trades_range[0]:,}-{locked.proj_holdout_trades_range[1]:,})")
     print(f"  expected accounts         : ~{locked.proj_holdout_accounts} "
           f"({locked.proj_holdout_accounts_range[0]}-{locked.proj_holdout_accounts_range[1]})")
+    print(f"  MDE, PRIMARY lot-weighted : ${locked.mde_per_lot_80pct_methodB:,.2f}/lot "
+          f"({229.11/locked.mde_per_lot_80pct_methodB:.1f}x better than Stage 3's $229.11)")
+    print(f"  MDE, equal-weighted (v1.0): ${locked.mde_per_lot_80pct_equal_weighted:,.2f}/lot "
+          f"-- what protocol v1.0 projected before C22's lot-weighting ruling")
     print(f"  MDE, Stage 3's method     : ${locked.mde_per_lot_80pct_methodA:,.2f}/lot "
-          f"(Stage 3 C2 was $229.11 -- "
-          f"{229.11/locked.mde_per_lot_80pct_methodA:.1f}x better)")
-    print(f"  MDE, inference-matched    : ${locked.mde_per_lot_80pct_methodB:,.2f}/lot "
-          f"({229.11/locked.mde_per_lot_80pct_methodB:.1f}x better than Stage 3)")
+          f"(quoted for continuity only; it is the SE of a different estimator)")
     print(f"  power at the hypothesised ${STAGE2_LOSS_STATE_AFTER_LOSS_PER_LOT}/lot: "
-          f"{locked.power_at_hypothesised_B:.1%} (inference-matched), "
-          f"{locked.power_at_hypothesised_A:.1%} (Stage 3's method)")
+          f"{locked.power_at_hypothesised_B:.1%}")
+    print()
+    print("  MDE AT THE LOW-COVERAGE ALTERNATIVES C22 ASKED ABOUT:")
+    for t in (2.0, 2.5):
+        r = pw[pw.threshold == t]
+        if len(r):
+            r = r.iloc[0]
+            print(f"    tau={t} ({100*r.dev_coverage_all:.2f}% coverage): "
+                  f"MDE ${r.mde_per_lot_80pct_methodB:,.2f}/lot, "
+                  f"power {r.power_at_hypothesised_B:.1%} -- "
+                  f"{'adequate' if r.power_at_hypothesised_B >= 0.8 else 'NOT adequate'}")
+    better = locked.mde_per_lot_80pct_equal_weighted - locked.mde_per_lot_80pct_methodB
+    print(f"\n  The lot-weighted MDE is ${better:,.2f}/lot BELOW the equal-weighted "
+          f"projection\n  in protocol v1.0. A Stage 2-sized edge (~$36/lot) is now "
+          f"detectable reliably\n  at ~12% coverage, and is NOT at 3-4% coverage.")
 
     banner("7. DEVELOPMENT READOUT -- campaigns 33-66, NOT a validation")
     print("Reported because a candidate set with the failures removed is not a")
@@ -154,12 +174,13 @@ def main(argv=None) -> int:
         m = strategy.gate_mask(feats, t).to_numpy()
         sel = panel[m]
         th, lo, hi, boot = account_clustered_boot(sel, n_boot=a.n_boot)
+        eq, _, _, _ = cluster_boot_statistic(sel, stat_equal_weighted, n_boot=a.n_boot)
         pc = per_campaign(sel, sorted(panel.campaign.unique()))
         k, n, sp = sign_test(pc.effect_per_lot)
         dev_rows.append(dict(threshold=t, n=len(sel), coverage=len(sel)/len(panel),
-                             effect_per_lot=th, ci_low=lo, ci_high=hi,
+                             lot_weighted_per_lot=th, ci_low=lo, ci_high=hi,
                              p_value=boot_pvalue(th, boot),
-                             aggregate_per_lot=sel.reverseProfit.sum()/sel.amount.sum(),
+                             equal_weighted_per_lot=eq,
                              campaigns_positive=k, n_campaigns=n, sign_p=sp,
                              is_locked=(t == tau)))
     dev = pd.DataFrame(dev_rows)
@@ -167,7 +188,7 @@ def main(argv=None) -> int:
     dev.to_csv(out / "Stage4_Development_Readout.csv", index=False)
     L = dev[dev.is_locked].iloc[0]
     print(f"\nPLAIN READING at the locked threshold: on development data the gate is "
-          f"{L.effect_per_lot:+.2f}/lot with a 95% interval of "
+          f"{L.lot_weighted_per_lot:+.2f}/lot lot-weighted, 95% interval "
           f"[{L.ci_low:+.2f}, {L.ci_high:+.2f}] -- an interval that spans zero.")
     print("The development data does NOT show an edge. Stage 4 is a genuine test of a")
     print("hypothesis C22 nominated, not a confirmation of something already seen.")

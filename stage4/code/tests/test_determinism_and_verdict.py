@@ -15,10 +15,12 @@ import market as mkt
 import strategy
 from features import build_entry_features
 from s4config import (ALLOWED_CURRENT_COLS, CAMPAIGN_SIGN_MIN, COVERAGE_BAND,
-                      MATERIALITY_FLOOR_PER_LOT, SIZE_RATIO_GRID, SIZE_RATIO_THRESHOLD)
+                      COVERAGE_BAND_IS_A_HARD_FILTER, ECONOMIC_HURDLE_PER_LOT,
+                      PRIMARY_ESTIMAND, SIZE_RATIO_GRID, SIZE_RATIO_THRESHOLD)
 from synth import make_bars, make_panel
-from validate import (account_clustered_boot, boot_pvalue, cluster_boot_statistic,
-                      stat_aggregate_per_lot, stat_mean_per_lot, theta, verdict)
+from validate import (account_clustered_boot, boot_pvalue, boot_pvalue_one_sided,
+                      cluster_boot_statistic, stat_equal_weighted, stat_lot_weighted,
+                      theta, theta_equal_weighted, verdict, weighted_slope)
 
 
 @pytest.fixture(scope="module")
@@ -119,11 +121,12 @@ def test_coverage_below_the_declared_minimum_issues_no_verdict():
 @pytest.mark.parametrize("p,eff,signs,expected", [
     (0.01,  40.0, 12, "PASS"),
     (0.01,  40.0,  5, "INCONSISTENT"),
-    (0.01,   2.0, 12, "SIGNIFICANT-BUT-IMMATERIAL"),
+    (0.01, -40.0, 12, "SIGNIFICANT-NEGATIVE"),
+    (0.01, -40.0,  5, "SIGNIFICANT-NEGATIVE"),
     (0.40,  40.0, 12, "PARTIAL"),
     (0.40,  40.0,  5, "INDETERMINATE"),
-    (0.40,   2.0,  5, "FAIL"),
     (0.40,  -5.0, 12, "FAIL"),
+    (0.40,  -5.0,  5, "FAIL"),
 ])
 def test_the_verdict_table_is_exactly_as_declared(p, eff, signs, expected):
     assert verdict(2000, 0.12, eff, p, signs, 16)["verdict"] == expected
@@ -135,10 +138,16 @@ def test_the_campaign_consistency_requirement_scales_with_the_number_of_campaign
     assert verdict(2000, 0.12, 40.0, 0.40, 22, 34)["campaign_sign_required"] == 22
 
 
-def test_the_materiality_floor_is_above_the_zero_hurdle_and_declared():
-    assert MATERIALITY_FLOOR_PER_LOT == 7.00
-    r = verdict(2000, 0.12, 6.99, 0.001, 16, 16)
-    assert r["verdict"] == "SIGNIFICANT-BUT-IMMATERIAL"
+def test_the_hurdle_is_exactly_zero_and_there_is_no_materiality_floor():
+    """C22's ruling of 9 Sep 2026: no second $7. Break-even is zero, full stop."""
+    assert ECONOMIC_HURDLE_PER_LOT == 0.0
+    # A tiny positive effect clears the hurdle. Under v1.0 it would have been
+    # branded SIGNIFICANT-BUT-IMMATERIAL by the $7 floor that no longer exists.
+    assert verdict(2000, 0.12, 0.01, 0.001, 16, 16)["verdict"] == "PASS"
+    assert verdict(2000, 0.12, -0.01, 0.001, 16, 16)["verdict"] == "SIGNIFICANT-NEGATIVE"
+    import s4config, validate
+    assert not hasattr(s4config, "MATERIALITY_FLOOR_PER_LOT")
+    assert "SIGNIFICANT-BUT-IMMATERIAL" not in validate.VERDICT_MEANINGS
 
 
 def test_the_bootstrap_p_value_can_never_be_exactly_zero():
@@ -147,16 +156,72 @@ def test_the_bootstrap_p_value_can_never_be_exactly_zero():
 
 
 def test_the_seven_dollar_cost_is_never_subtracted_twice(built):
-    """reverseProfit is already net. theta must equal the raw per-lot mean."""
+    """reverseProfit is already net. theta must be the raw ratio, unadjusted."""
     panel, feats, _ = built
     sel = panel[strategy.gate_mask(feats, SIZE_RATIO_THRESHOLD).to_numpy()]
-    assert np.isclose(theta(sel), (sel.reverseProfit / sel.amount).mean())
+    assert np.isclose(theta(sel), sel.reverseProfit.sum() / sel.amount.sum())
 
 
-def test_primary_and_aggregate_estimands_are_different_statistics(built):
+def test_the_primary_estimand_is_lot_weighted(built):
+    """C22's ruling: sum(rP)/sum(amount), not the equal-weighted mean."""
     panel, feats, _ = built
+    assert PRIMARY_ESTIMAND == "lot_weighted_per_lot"
     sel = panel[strategy.gate_mask(feats, SIZE_RATIO_THRESHOLD).to_numpy()]
     rp, am = sel.reverseProfit.to_numpy(), sel.amount.to_numpy()
-    assert not np.isclose(stat_mean_per_lot(rp, am), stat_aggregate_per_lot(rp, am))
-    th, lo, hi, boot = cluster_boot_statistic(sel, stat_aggregate_per_lot, n_boot=100)
+    assert np.isclose(theta(sel), stat_lot_weighted(rp, am))
+    assert not np.isclose(stat_lot_weighted(rp, am), stat_equal_weighted(rp, am))
+    th, lo, hi, boot = cluster_boot_statistic(sel, stat_lot_weighted, n_boot=100)
     assert lo <= th <= hi
+
+
+def test_lot_weighting_can_reverse_the_sign_of_the_equal_weighted_answer():
+    """The whole reason C22 changed the estimand, stated as a property.
+
+    A 10-lot ticket earning +$20/lot and a 1-lot ticket losing $100/lot. The book
+    made money; the equal-weighted average of the two per-lot figures says it lost.
+    Only the lot-weighted number describes C22's P&L.
+    """
+    d = pd.DataFrame(dict(accountId=["a", "b"], reverseProfit=[200.0, -100.0],
+                          amount=[10.0, 1.0]))
+    assert np.isclose(theta(d), 100.0 / 11.0)          # +9.09/lot: the book gained
+    assert np.isclose(theta_equal_weighted(d), -40.0)  # -40.00/lot: the average lost
+    assert theta(d) > 0 > theta_equal_weighted(d)
+
+
+def test_the_weighted_mean_of_y_is_the_primary_estimand():
+    """With w = amount, ybar_w = sum(rP)/sum(amount). The slope decomposes the
+    same business quantity rather than measuring a different one."""
+    rp = np.array([10.0, -4.0, 7.5]); am = np.array([1.0, 0.5, 2.0])
+    y = rp / am
+    assert np.isclose((am * y).sum() / am.sum(), rp.sum() / am.sum())
+
+
+def test_the_weighted_slope_recovers_a_known_line():
+    """y = 3 + 5x exactly -> slope 5, whatever the weights."""
+    x = np.array([0.0, 1.0, 2.0, 3.0])
+    am = np.array([1.0, 4.0, 0.5, 2.0])
+    y = 3.0 + 5.0 * x
+    rp = y * am
+    assert np.isclose(weighted_slope(rp, am, x), 5.0)
+
+
+def test_the_one_sided_p_value_is_directional_and_roughly_half_the_two_sided():
+    """Direction is pre-declared, so only the positive tail counts.
+
+    With draws centred on the estimate, the one-sided p keeps one tail and the
+    two-sided p keeps both, so the first should be about half the second.
+    """
+    boot = np.random.default_rng(0).normal(1.5, 1.0, 20000)
+    one = boot_pvalue_one_sided(1.5, boot)
+    two = boot_pvalue(1.5, boot)
+    assert one < two
+    assert 0.4 < one / two < 0.6
+    # a negative estimate must NOT look significant in the positive direction
+    boot_neg = np.random.default_rng(1).normal(-1.5, 1.0, 20000)
+    assert boot_pvalue_one_sided(-1.5, boot_neg) > 0.5
+
+
+def test_the_coverage_band_is_no_longer_a_hard_filter():
+    """C22 clarified 10-15% was a target, not a requirement."""
+    assert COVERAGE_BAND_IS_A_HARD_FILTER is False
+    assert COVERAGE_BAND == (0.10, 0.15)

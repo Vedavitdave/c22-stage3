@@ -1,4 +1,4 @@
-threshold,n_selected,coverage_all_trades,coverage_history_eligible,in_c22_band,abs_distance_to_target,decimals,selected
+threshold,n_selected,coverage_all_trades,coverage_history_eligible,in_c22_target_band,abs_distance_to_target,decimals,selected
 1.0,9780,0.2102321582115219,0.254986312084474,False,0.08523215821152191,0,False
 1.1,7801,0.16769131556319863,0.20338938860643985,False,0.042691315563198634,1,False
 1.2,6599,0.14185296646603612,0.1720505801068961,True,0.016852966466036123,1,False

@@ -41,8 +41,9 @@ import strategy                       # noqa: E402
 import walkforward as wf              # noqa: E402
 from features import build_entry_features, eligibility_audit   # noqa: E402
 from s4config import ALLOWED_CURRENT_COLS, HOLDOUT_CAMPAIGNS   # noqa: E402
-from validate import (cluster_boot_statistic, dose_response, make_stat_winsorised,
-                      stat_aggregate_per_lot, stat_mean_per_lot)   # noqa: E402
+from validate import (cluster_boot_statistic, concentration_check, escalation_tiers,
+                      secondary_slope_test, stat_equal_weighted,
+                      stat_lot_weighted)   # noqa: E402
 
 
 def banner(t):
@@ -76,8 +77,8 @@ def main(argv=None) -> int:
     print(f"artifact sha256 : {art['artifact_sha256']}")
     print(f"locked rule     : {art['primary_candidate']} -- prior_loss == 1 AND "
           f"size_ratio > {art['size_ratio_threshold']}")
-    print(f"estimand        : {art['estimand']}, hurdle {art['hurdle_per_lot']}")
-    print(f"materiality     : ${art['materiality_floor_per_lot']}/lot")
+    print(f"PRIMARY estimand: {art['primary_estimand_formula']}")
+    print(f"hurdle          : exactly {art['hurdle_per_lot']} -- {art['hurdle_note']}")
     print(f"campaign signs  : >= {art['campaign_sign_min']} of {len(HOLDOUT_CAMPAIGNS)}")
     print(f"family size     : {art['confirmatory_family_size']} (one confirmatory test; "
           f"Holm at family size 1 is an uncorrected alpha = {art['alpha']})")
@@ -121,36 +122,65 @@ def main(argv=None) -> int:
                                             float_format=lambda x: f"{x:,.2f}"))
         res["per_campaign"].to_csv(out / "Stage4_Holdout_PerCampaign.csv", index=False)
 
-    banner("5. PRE-DECLARED SECONDARY READOUTS (cannot change the primary verdict)")
+    banner("5. THE ONE PRE-REGISTERED SECONDARY TEST (one-sided, positive)")
     sel = scored[scored["sel_P4_GATE"].astype(bool)]
     sec = []
-    if len(sel):
-        for name, fn in [
-            ("aggregate sum(rP)/sum(amount)", stat_aggregate_per_lot),
-            ("winsorised at frozen dev 1/99 cuts",
-             make_stat_winsorised(art["winsor_cut_low"], art["winsor_cut_high"])),
-        ]:
-            th, lo, hi, boot = cluster_boot_statistic(sel, fn, n_boot=a.n_boot)
-            print(f"  {name:38s} {th:+8.2f}/lot  95% CI [{lo:+8.2f}, {hi:+8.2f}]")
-            sec.append(dict(readout=name, value=th, ci_low=lo, ci_high=hi))
-        print("\n  dose-response across the pre-declared escalation bands:")
-        dr = dose_response(hold, build_entry_features(hold[ALLOWED_CURRENT_COLS], panel),
-                           art["dose_response_edges"])
-        print(dr.to_string(index=False, float_format=lambda x: f"{x:,.2f}"))
-        dr.to_csv(out / "Stage4_Holdout_DoseResponse.csv", index=False)
+    hold_feats = build_entry_features(hold[ALLOWED_CURRENT_COLS], panel)
+    slope = None
+    if len(sel) and art["secondary_slope_test"].get("retained"):
+        slope = secondary_slope_test(sel, scored.loc[sel.index, "size_ratio"],
+                                     n_boot=a.n_boot)
+        print(f"  slope      : {slope['slope_per_log_unit']:+.2f} $/lot per unit of "
+              f"log(size_ratio)")
+        print(f"  95% CI     : [{slope['ci_low']:+.2f}, {slope['ci_high']:+.2f}]  "
+              f"one-sided 95% lower bound {slope['one_sided_lower_95']:+.2f}")
+        print(f"  one-sided p: {slope['p_value_one_sided']:.4f}  "
+              f"-> {'SUPPORTED' if slope['supported'] else 'NOT supported'}")
+    elif not art["secondary_slope_test"].get("retained"):
+        print("  DROPPED before the seal opened by the pre-registered concentration check.")
 
-    banner("6. EXPLORATORY CANDIDATES (never confirmatory)")
+    banner("6. DESCRIPTIVE ESCALATION TIERS (no verdict; cannot replace the primary)")
+    if len(sel):
+        tiers = escalation_tiers(hold, hold_feats["size_ratio"],
+                                 hold_feats["prior_loss"], n_boot=a.n_boot)
+        print(tiers.to_string(index=False, float_format=lambda x: f"{x:,.2f}"))
+        tiers.to_csv(out / "Stage4_Holdout_Escalation_Tiers.csv", index=False)
+
+    banner("7. AFTER-A-WIN ESCALATION -- registered DO-NOT-FADE, descriptive only")
+    aw = hold[((hold_feats["size_ratio"] > art["size_ratio_threshold"])
+               & (hold_feats["prior_loss"] == 0)).fillna(False).to_numpy()]
+    if len(aw) and aw["accountId"].nunique() >= 2:
+        th, lo, hi, _ = cluster_boot_statistic(aw, stat_lot_weighted, n_boot=a.n_boot)
+        print(f"  n={len(aw):,}  accounts={aw['accountId'].nunique()}  "
+              f"lot-weighted {th:+.2f}/lot  95% CI [{lo:+.2f}, {hi:+.2f}]")
+        sec.append(dict(readout="after-win escalation (do-not-fade)", value=th,
+                        ci_low=lo, ci_high=hi))
+    print("  Descriptive. No confirmatory profit test and no verdict attaches.")
+
+    banner("8. STAGE 3 COMPARABILITY READOUT (carries no verdict)")
+    if len(sel):
+        eq, elo, ehi, _ = cluster_boot_statistic(sel, stat_equal_weighted,
+                                                 n_boot=a.n_boot)
+        print(f"  equal-trade-weighted mean per-lot {eq:+.2f}/lot  "
+              f"95% CI [{elo:+.2f}, {ehi:+.2f}]")
+        sec.append(dict(readout="equal-weighted (Stage 3 comparability)", value=eq,
+                        ci_low=elo, ci_high=ehi))
+
+    banner("9. EXPLORATORY CANDIDATES (never confirmatory)")
     for cand in ["P4_SCORE", "P4_COMBO"]:
         print(wf.format_result(wf.evaluate(scored, cand, HOLDOUT_CAMPAIGNS,
                                            n_boot=a.n_boot, confirmatory=False)))
 
-    banner("7. RESULT RECORD")
+    banner("10. RESULT RECORD")
     record = {k: v for k, v in res.items() if k != "per_campaign"}
     record.update(run_utc=datetime.now(timezone.utc).isoformat(),
                   artifact_sha256=art["artifact_sha256"],
                   python=platform.python_version(), pandas=pd.__version__,
                   numpy=np.__version__, secondary=sec, coverage_report=rep,
-                  eligibility_audit=audit, seal="AUTHORIZED OPEN")
+                  eligibility_audit=audit, seal="AUTHORIZED OPEN",
+                  secondary_slope=({k: (float(v) if isinstance(v, (np.floating, np.integer))
+                                        else v) for k, v in slope.items()}
+                                   if slope else None))
     (out / "Stage4_Holdout_Result.json").write_text(json.dumps(record, indent=2, default=str))
     print(json.dumps({k: record[k] for k in
                       ["candidate", "n_selected", "coverage_all", "accounts",

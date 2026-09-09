@@ -1,8 +1,12 @@
-# C22 veNTUre Stage 4 — loss-state size gate and risk-desk prototype
+# C22 veNTUre Stage 4 — the C22 Behavioural Risk and Fade Decision Engine
 
-**Campaigns 67–82 outcome seal: INTACT.** Nothing in this folder has read a row of the
-Stage 4 evidence. The seal is closed in source and stays closed until Vedavit locks the
-protocol and explicitly authorises the run.
+**Campaigns 67–82 outcome seal: INTACT** — no outcome, summary, effect or statistic from them
+has been viewed, retained, or used in any design decision. (One technical containment incident
+is disclosed in protocol v1.1 §11: the frozen Stage 3 loader read those files into memory once,
+with no analytical exposure. It is not accurate to say they were never loaded.) The seal is
+closed in source and stays closed until Vedavit locks the protocol and authorises the run.
+
+**Stage 5 has been removed. Stage 4 is the final competition submission.**
 
 ---
 
@@ -10,12 +14,23 @@ protocol and explicitly authorises the run.
 
 | Read this | For |
 |---|---|
-| [`spec/C22_Stage4_Protocol_READY_FOR_LOCK_v1.0.md`](spec/C22_Stage4_Protocol_READY_FOR_LOCK_v1.0.md) | the whole protocol: rule, threshold, power, walk-forward, verdict table, safety |
+| [`spec/C22_Stage4_Protocol_READY_FOR_LOCK_v1.1.md`](spec/C22_Stage4_Protocol_READY_FOR_LOCK_v1.1.md) | **the current protocol** — rule, estimand, power, secondary test, walk-forward, verdict table, the unified engine, safety |
+| [`spec/C22_Stage4_ConcentrationCheck_PREREGISTERED.md`](spec/C22_Stage4_ConcentrationCheck_PREREGISTERED.md) | the fragility gate, committed before its numbers existed |
+| [`spec/C22_Stage4_RiskPrototype_EvaluationPlan_PREREGISTERED.md`](spec/C22_Stage4_RiskPrototype_EvaluationPlan_PREREGISTERED.md) | how the risk side will be judged on 67–82 |
+| [`spec/C22_Stage4_Protocol_READY_FOR_LOCK_v1.0.md`](spec/C22_Stage4_Protocol_READY_FOR_LOCK_v1.0.md) | superseded, preserved as history |
 | [`trials/C22_Stage4_Trials_Log.md`](trials/C22_Stage4_Trials_Log.md) | every configuration considered, including the rejected and the never-built |
 | [`notebooks/C22_Stage4_Development_and_Preflight_EXECUTED.ipynb`](notebooks/) | the executed preflight, with charts and the leakage guards run inline |
 | [`report/`](report/) | the scaffold for the two graded Stage 4 deliverables |
 
 ---
+
+## The two deliverables
+
+1. **A written report** — the Stage 1→4 journey, models explored, final validation,
+   limitations, recommendations. Scaffold in [`report/`](report/).
+2. **A runnable prototype** — the **C22 Behavioural Risk and Fade Decision Engine**:
+   `python stage4/prototype/run_engine.py`. It produces one reason-coded decision row per
+   trade and runs end to end today.
 
 ## The rule, in one sentence
 
@@ -25,34 +40,49 @@ protocol and explicitly authorises the run.
 
 12.15% of all development trades; 14.73% of the history-eligible ones.
 
+**Primary estimand: lot-weighted** `Σ reverseProfit / Σ amount` — the dollars per lot C22's
+book actually earns. **Hurdle exactly zero**: the $7/lot is already inside `reverseProfit`
+and is never subtracted or required again.
+
+## The engine's fixed action matrix
+
+| fade signal | risk tier | action | dev share |
+|---|---|---|---|
+| none | NORMAL / ELEVATED | NO_ACTION | 56.24% |
+| none | HIGH / CRITICAL | MONITOR_ACCOUNT | 14.06% |
+| candidate | NORMAL / ELEVATED | STANDARD_FADE_CANDIDATE | 0.63% |
+| candidate | HIGH / CRITICAL | PRIORITY_FADE_CANDIDATE | 8.74% |
+| >2.5× escalation | HIGH / CRITICAL | STRONGEST_ALERT | 2.77% |
+| insufficient history | any | ABSTAIN_FROM_AUTOMATION | 17.55% |
+
+The risk tier **cannot change the primary fade verdict** and the engine emits **no profit
+statistic** — both enforced in code and tested. Read honestly: the risk score and the fade
+gate share inputs, so PRIORITY is common and STANDARD rare, and PRIORITY is not an
+independent second opinion. The row carrying genuinely new information is **MONITOR_ACCOUNT**.
+
 ## What changed from Stage 3, and why
 
-| | Stage 3 | Stage 4 |
+| | Stage 3 | Stage 4 v1.1 |
 |---|---|---|
 | Signal | reconstructed SL/TP habit geometry (X1) | loss-state size escalation — the signal C22 named |
+| Estimand | equal-trade-weighted mean per-lot | **lot-weighted `Σ rP / Σ amount`** |
 | Coverage | 2.29% (488 trades, **105 accounts**) | 12.15% (~2,471 trades, **~461 accounts**) |
-| MDE @80% | **$229.11/lot** | **$41.79/lot** inference-matched ($69.19 on Stage 3's method) |
-| Power at $36/lot | ~7% | **~67%** |
-| Confirmatory family | four tests, Holm | **one** test |
+| MDE @80% | **$229.11/lot** | **$27.81/lot** — 8.2× better |
+| Power at $36/lot | ~7% | **~95%** |
+| Confirmatory family | four tests, Holm | one primary + one pre-registered secondary |
 | Allow-list assertion | declared, never executed | **executed on every call**, 11 parametrised tests |
-| Deliverables | validation only | validation **plus** a risk-desk prototype |
-
-Everything else — the estimand, the zero hurdle, the account-clustered bootstrap at
-B = 2,000 seed 42, the two clocks, the NON-ESTIMABLE contract, the one-look discipline — is
-carried over unchanged, because C22 said that part was right.
+| Deliverable | validation only | validation **plus** a runnable decision engine |
 
 ## The honest headline before the run
 
-**Development data does not show an edge at the locked threshold** (+7.57/lot, 95% CI
-[−10.34, +27.42]). It does show fade value rising monotonically with escalation, and being
-*negative* in the band the locked rule mostly fires in. That shape is pre-registered as a
-secondary readout so the holdout can answer it, rather than being discovered afterwards.
+**Development data does not show an edge at the locked threshold** (+6.58/lot lot-weighted,
+95% CI [−5.96, +19.66]). The **strongest** thing in the development data is on the side we are
+not testing: fading escalation after a **win** lost **$17.56/lot** with an interval excluding
+zero. C22 registered that as a do-not-fade result and directed no confirmatory test, so it
+gets none.
 
-Stage 4 is therefore a genuine test of a hypothesis C22 nominated — not a confirmation of
-something already seen. A well-powered, properly-run null on that hypothesis is a legitimate
-and useful result.
-
----
+Stage 4 is therefore a genuine test of the hypothesis C22 nominated — and, at 95% power
+against a $36/lot effect, a null result here would be informative rather than empty.
 
 ## Layout
 
@@ -61,10 +91,11 @@ spec/        the protocol, ready for lock
 trials/      38-row trials log (csv + md)
 code/        seal, loader, features, strategies, walk-forward, validation, power,
              the three run scripts, and the sealed holdout runner
-code/tests/  116 tests: leakage, two clocks, seal and scope, determinism and verdict,
-             walk-forward, prototype, and equivalence with the audited Stage 3 code
+code/tests/  166 tests: leakage, two clocks, seal and scope, determinism and verdict,
+             walk-forward, v1.1 estimand and secondary test, the decision engine and its
+             action matrix, the prototype, and equivalence with the audited Stage 3 code
 notebooks/   the development and preflight notebook, clean and executed, plus its generator
-prototype/   the risk-desk breach-risk score and its runner
+prototype/   the unified decision engine, the breach-risk score, and their runners
 model/       the frozen, hashed Stage 4 model artifact
 evidence/    complete unedited run output, manifests, and the sealed-data inventory
 report/      scaffold for the written report and the strategy/prototype deliverable
@@ -87,7 +118,10 @@ python stage4/code/run_development.py  --trades-dir "$DEV" --market-file "$M1" \
 python stage4/prototype/run_prototype.py --trades-dir "$DEV" --market-file "$M1" \
        --artifact stage4/model/stage4_model_artifact.json --out-dir stage4/evidence
 
-C22_TRADES_DIR="$DEV" python -m pytest stage4/code/tests -q      # 116 tests
+python stage4/prototype/run_engine.py --trades-dir "$DEV" --market-file "$M1" \
+       --artifact stage4/model/stage4_model_artifact.json --out-dir stage4/evidence
+
+C22_TRADES_DIR="$DEV" python -m pytest stage4/code/tests -q      # 166 tests
 ```
 
 `stage4/code/run_holdout.py` is the one-look run. It exits with status 2 and reads nothing

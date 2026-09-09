@@ -1,23 +1,33 @@
-"""The locked Stage 4 estimand, uncertainty, and verdict machinery.
+"""The locked Stage 4 estimand, uncertainty, secondary test and verdict machinery.
 
-Inherited unchanged from Stage 3 spec v1.9 section 8, because that protocol is
-what C22 called the template to copy. The only deliberate changes are recorded
-in the Stage 4 protocol: the confirmatory family is size ONE (so Holm at family
-size 1 is identical to an uncorrected alpha), the campaign-consistency
-requirement is restated for 16 campaigns, and the economic anchor is the Stage 4
-materiality floor rather than Stage 3's $26 X1-attenuation anchor.
+WHAT CHANGED IN v1.1, AND WHY
+-----------------------------
+C22 ruled on 9 September 2026 that the primary business estimand is LOT-WEIGHTED:
 
-ESTIMAND, IN PLAIN LANGUAGE
+    theta = sum(reverseProfit over selected) / sum(amount over selected)
+
+Protocol v1.0 made the equal-trade-weighted mean primary, inherited from Stage 3.
+That choice gave a 0.02-lot ticket exactly as much say as a 0.63-lot ticket, while
+the small ticket's per-lot figure is roughly thirty times noisier (measured on
+development data). It is the right estimand for asking "does this BEHAVIOUR carry
+signal" and the wrong one for asking "what does C22's book earn". C22 asked the
+second question, so the second question is now primary. The equal-weighted mean
+survives as a labelled secondary comparability readout against Stage 3 and
+carries no verdict.
+
+THE HURDLE IS EXACTLY ZERO
 --------------------------
-For the set of trades the rule selects, take each trade's fade profit per lot
-(`reverseProfit / amount`) and average them with EQUAL weight. Equal weighting
-is deliberate: a size-weighted average would let a handful of huge tickets
-decide the answer, and the rule already selects unusually large tickets.
+`reverseProfit` is C22's reverse-side P&L already net of the master spread, C22's
+execution spread and C22's commission. Break-even IS zero. The $7/lot is inside
+the number: it is never subtracted again, and the additional $7/lot materiality
+floor proposed in v1.0 has been removed everywhere by C22's ruling.
 
-`reverseProfit` is C22's own reverse-side P&L and is ALREADY net of the master
-spread, C22's execution spread and C22's commission (C22 glossary). The
-break-even hurdle is therefore EXACTLY ZERO. The $7/lot cost is inside the
-number and must never be subtracted a second time.
+THE ONE PRE-REGISTERED SECONDARY TEST
+-------------------------------------
+Within the locked gate, does per-lot reverse profit RISE with escalation?
+Weighted least-squares slope of y = reverseProfit/amount on x = log(size_ratio),
+lot weights, account-clustered bootstrap, ONE-SIDED positive direction. Retained
+only if the pre-registered concentration check passes.
 """
 from __future__ import annotations
 
@@ -25,8 +35,13 @@ import numpy as np
 import pandas as pd
 
 from s4config import (ALPHA, CAMPAIGN_SIGN_MIN, CAMPAIGN_SIGN_PROPORTION,
-                      MATERIALITY_FLOOR_PER_LOT, MIN_COVERAGE_FOR_VERDICT, N_BOOT, SEED)
+                      ECONOMIC_HURDLE_PER_LOT, ESCALATION_TIERS,
+                      MIN_COVERAGE_FOR_VERDICT, N_BOOT, SECONDARY_SLOPE_ALPHA, SEED)
 
+
+# ---------------------------------------------------------------------------
+# 1. The estimands
+# ---------------------------------------------------------------------------
 
 def per_lot(df: pd.DataFrame) -> pd.Series:
     """reverseProfit per lot. Already net of the $7/lot -- NEVER subtract it again."""
@@ -34,39 +49,97 @@ def per_lot(df: pd.DataFrame) -> pd.Series:
 
 
 def theta(df_sel: pd.DataFrame) -> float:
-    """The locked estimand: equal-weighted mean of per-trade reverseProfit/amount."""
+    """PRIMARY: lot-weighted per-lot reverse profit = sum(rP) / sum(amount).
+
+    The dollars per lot C22's book actually earns on the selected trades. A big
+    ticket moves it more than a small one, which is the point: this is a P&L
+    number, not a behavioural average.
+    """
+    d = df_sel.dropna(subset=["reverseProfit", "amount"])
+    tot = d["amount"].sum()
+    return float(d["reverseProfit"].sum() / tot) if tot else float("nan")
+
+
+def theta_equal_weighted(df_sel: pd.DataFrame) -> float:
+    """SECONDARY, comparability only: the Stage 3 equal-trade-weighted mean per-lot.
+
+    Reported so Stage 4 can be read against Stage 3's published figures. It
+    carries no verdict.
+    """
     v = per_lot(df_sel).dropna()
     return float(v.mean()) if len(v) else float("nan")
 
 
-def account_clustered_boot(df_sel: pd.DataFrame, n_boot: int = N_BOOT, seed: int = SEED):
-    """Percentile bootstrap clustered by ACCOUNT (whole accounts are resampled).
+def stat_lot_weighted(rp: np.ndarray, am: np.ndarray) -> float:
+    """PRIMARY estimand as an array statistic (for the bootstrap)."""
+    tot = am.sum()
+    return float(rp.sum() / tot) if tot else float("nan")
 
-    Trades from one account are not independent -- one trader's habits generate
-    many rows -- so resampling individual trades would understate uncertainty.
-    Resampling accounts keeps each trader's whole block together.
 
-    Returns (theta_hat, ci_low, ci_high, boot_draws).
+def stat_equal_weighted(rp: np.ndarray, am: np.ndarray) -> float:
+    """Stage 3 comparability estimand as an array statistic."""
+    return float(np.mean(rp / am))
+
+
+# ---------------------------------------------------------------------------
+# 2. Account-clustered uncertainty
+# ---------------------------------------------------------------------------
+
+def cluster_boot_statistic(df_sel: pd.DataFrame, fn, n_boot: int = N_BOOT,
+                           seed: int = SEED, extra: dict | None = None):
+    """Account-clustered bootstrap for any statistic of the selected trades.
+
+    Accounts (people) are resampled WHOLE and their rows pooled. One trader
+    generates many correlated trades, so resampling individual trades would
+    understate uncertainty; the effective sample size is the number of accounts,
+    not the number of trades.
+
+    `fn(rp, am, **extra_arrays) -> float`. `extra` supplies further per-row arrays
+    (the slope test needs x = log(size_ratio)), sliced with the same indices so
+    every array stays row-aligned through the resample.
+
+    Returns (point_estimate, ci_low, ci_high, boot_draws).
     """
-    d = df_sel.assign(_pl=per_lot(df_sel)).dropna(subset=["_pl"])
+    cols = ["reverseProfit", "amount"] + list((extra or {}).keys())
+    d = df_sel.dropna(subset=[c for c in cols if c in df_sel.columns])
+    if extra:
+        keep = np.ones(len(df_sel), bool)
+        for name, arr in extra.items():
+            keep &= np.isfinite(np.asarray(arr, float))
+        keep &= np.isfinite(df_sel["reverseProfit"].to_numpy(float))
+        keep &= np.isfinite(df_sel["amount"].to_numpy(float))
+        d = df_sel[keep]
+        extra = {k: np.asarray(v, float)[keep] for k, v in extra.items()}
     if d["accountId"].nunique() < 2:
         return float("nan"), float("nan"), float("nan"), np.array([])
-    groups = [g["_pl"].to_numpy() for _, g in d.groupby("accountId", sort=True)]
+
+    codes, uniq = pd.factorize(d["accountId"].to_numpy())
+    idx_by_account = [np.where(codes == a)[0] for a in range(len(uniq))]
+    rp = d["reverseProfit"].to_numpy(float)
+    am = d["amount"].to_numpy(float)
     rng = np.random.default_rng(seed)
-    A = len(groups)
+    A = len(idx_by_account)
     boot = np.empty(n_boot)
     for b in range(n_boot):
         pick = rng.integers(0, A, A)
-        boot[b] = np.concatenate([groups[j] for j in pick]).mean()
+        ii = np.concatenate([idx_by_account[j] for j in pick])
+        kw = {k: v[ii] for k, v in (extra or {}).items()}
+        boot[b] = fn(rp[ii], am[ii], **kw)
     lo, hi = np.percentile(boot, [2.5, 97.5])
-    return float(d["_pl"].mean()), float(lo), float(hi), boot
+    kw0 = dict(extra or {})
+    return float(fn(rp, am, **kw0)), float(lo), float(hi), boot
+
+
+def account_clustered_boot(df_sel: pd.DataFrame, n_boot: int = N_BOOT, seed: int = SEED):
+    """The primary estimand with account-clustered percentile CI."""
+    return cluster_boot_statistic(df_sel, stat_lot_weighted, n_boot=n_boot, seed=seed)
 
 
 def boot_pvalue(theta_hat: float, boot: np.ndarray) -> float:
     """Two-sided, null-centred bootstrap p-value (Stage 3 spec v1.9 section 8).
 
-    Re-centre the bootstrap draws on zero, then ask how often a re-centred draw
-    is at least as far from zero as the observed estimate.
+    Re-centre the draws on zero, then ask how often a re-centred draw lands at
+    least as far from zero as the observed estimate.
         p = (1 + #{ |theta*_b - theta_hat| >= |theta_hat| }) / (B + 1)
     The +1 in both places keeps p strictly positive: with B resamples you can
     never honestly report p = 0.
@@ -77,13 +150,134 @@ def boot_pvalue(theta_hat: float, boot: np.ndarray) -> float:
     return (1 + extreme) / (boot.size + 1)
 
 
+def boot_pvalue_one_sided(stat_hat: float, boot: np.ndarray) -> float:
+    """One-sided (positive-direction) null-centred bootstrap p-value.
+
+    H0: the statistic is <= 0.  H1: it is > 0.
+        p = (1 + #{ beta*_b - beta_hat >= beta_hat }) / (B + 1)
+    the one-sided analogue of the two-sided construction above. Used only for the
+    single pre-registered secondary slope test, where C22 specified the direction
+    in advance -- which is the only thing that makes a one-sided test honest.
+    """
+    if boot.size == 0 or not np.isfinite(stat_hat):
+        return float("nan")
+    extreme = int(np.sum((boot - stat_hat) >= stat_hat))
+    return (1 + extreme) / (boot.size + 1)
+
+
+# ---------------------------------------------------------------------------
+# 3. The ONE pre-registered secondary test: does fade value rise with escalation?
+# ---------------------------------------------------------------------------
+
+def weighted_slope(rp: np.ndarray, am: np.ndarray, x: np.ndarray) -> float:
+    """Weighted least-squares slope of y = rP/amount on x, with lot weights w = amount.
+
+        xbar_w = sum(w*x)/sum(w)
+        ybar_w = sum(w*y)/sum(w)
+        beta   = sum(w*(x-xbar_w)*(y-ybar_w)) / sum(w*(x-xbar_w)^2)
+
+    Note that with w = amount, ybar_w = sum(amount * rP/amount)/sum(amount)
+    = sum(rP)/sum(amount) -- the weighted mean of y IS the primary estimand. The
+    slope is therefore a decomposition of the same business quantity, not a
+    different one measured on a different scale.
+
+    Units: dollars per lot per unit of log(size_ratio). A slope of +40 means a
+    trader escalating e-fold (about 2.7x) further is worth roughly $40/lot more
+    to fade than one at the gate's edge.
+    """
+    y = rp / am
+    w = am
+    sw = w.sum()
+    if sw <= 0:
+        return float("nan")
+    xb = float((w * x).sum() / sw)
+    yb = float((w * y).sum() / sw)
+    dx = x - xb
+    den = float((w * dx * dx).sum())
+    if den <= 0:
+        return float("nan")
+    return float((w * dx * (y - yb)).sum() / den)
+
+
+def secondary_slope_test(df_sel: pd.DataFrame, size_ratio: pd.Series,
+                         n_boot: int = N_BOOT, seed: int = SEED,
+                         alpha: float = SECONDARY_SLOPE_ALPHA) -> dict:
+    """The single pre-registered secondary confirmatory test.
+
+    x = log(size_ratio), y = reverseProfit/amount, weights = amount,
+    account-clustered bootstrap, ONE-SIDED positive-direction hypothesis.
+    """
+    x = np.log(pd.to_numeric(size_ratio, errors="coerce").where(lambda v: v > 0))
+    beta, lo, hi, boot = cluster_boot_statistic(
+        df_sel, weighted_slope, n_boot=n_boot, seed=seed, extra={"x": x.to_numpy(float)})
+    p = boot_pvalue_one_sided(beta, boot)
+    lower_95 = float(np.percentile(boot, 5)) if boot.size else float("nan")
+    return dict(
+        statistic="weighted least-squares slope of reverseProfit/amount on "
+                  "log(size_ratio), lot weights",
+        slope_per_log_unit=beta, ci_low=lo, ci_high=hi,
+        one_sided_lower_95=lower_95, p_value_one_sided=p, alpha=alpha,
+        n=int(df_sel.shape[0]),
+        accounts=int(df_sel["accountId"].nunique()) if len(df_sel) else 0,
+        supported=bool(np.isfinite(p) and p < alpha),
+        direction="positive (pre-declared)",
+    )
+
+
+def escalation_tiers(panel: pd.DataFrame, size_ratio: pd.Series,
+                     prior_loss: pd.Series, tiers=ESCALATION_TIERS,
+                     n_boot: int = N_BOOT, seed: int = SEED) -> pd.DataFrame:
+    """DESCRIPTIVE tier table with confidence intervals. No verdict attaches.
+
+    C22 was explicit: the tier table receives no independent PASS/FAIL and cannot
+    replace the primary result. It exists so a risk desk can see the shape of the
+    relationship rather than only its slope coefficient.
+    """
+    sr = pd.to_numeric(size_ratio, errors="coerce")
+    loss = (prior_loss == 1).fillna(False)
+    rows = []
+    for lo_cut, hi_cut in tiers:
+        m = (loss & (sr > lo_cut) & (sr <= hi_cut)).fillna(False).to_numpy()
+        sub = panel[m]
+        label = f"{lo_cut}x-{hi_cut}x" if np.isfinite(hi_cut) else f">{lo_cut}x"
+        if len(sub) < 2 or sub["accountId"].nunique() < 2:
+            rows.append(dict(tier=label, n=len(sub), accounts=int(sub["accountId"].nunique()),
+                             lot_weighted_per_lot=np.nan, ci_low=np.nan, ci_high=np.nan,
+                             equal_weighted_per_lot=np.nan, note="too few accounts to estimate"))
+            continue
+        th, cl, ch, _ = cluster_boot_statistic(sub, stat_lot_weighted,
+                                               n_boot=n_boot, seed=seed)
+        rows.append(dict(tier=label, n=len(sub), accounts=int(sub["accountId"].nunique()),
+                         lot_weighted_per_lot=th, ci_low=cl, ci_high=ch,
+                         equal_weighted_per_lot=theta_equal_weighted(sub),
+                         note="descriptive; no verdict"))
+    return pd.DataFrame(rows)
+
+
+# ---------------------------------------------------------------------------
+# 4. Per-campaign reporting and the concentration check
+# ---------------------------------------------------------------------------
+
 def per_campaign(df_sel: pd.DataFrame, campaigns) -> pd.DataFrame:
+    """Per-campaign lot-weighted effect and its contribution to the pooled result.
+
+    `contribution` is that campaign's reverseProfit divided by the WHOLE selected
+    set's lots, so the contributions sum exactly to the pooled statistic. That is
+    what makes "how much of the answer came from this campaign" a well-posed
+    question instead of a rhetorical one.
+    """
+    total_lots = df_sel["amount"].sum()
     rows = []
     for c in campaigns:
         sub = df_sel[df_sel["campaign"] == c]
-        rows.append(dict(campaign=int(c), n=len(sub),
-                         accounts=sub["accountId"].nunique() if len(sub) else 0,
-                         effect_per_lot=theta(sub) if len(sub) else np.nan))
+        rows.append(dict(
+            campaign=int(c), n=len(sub),
+            accounts=int(sub["accountId"].nunique()) if len(sub) else 0,
+            lots=float(sub["amount"].sum()),
+            effect_per_lot=theta(sub) if len(sub) else np.nan,
+            contribution_per_lot=(float(sub["reverseProfit"].sum() / total_lots)
+                                  if total_lots else np.nan),
+        ))
     return pd.DataFrame(rows)
 
 
@@ -96,13 +290,66 @@ def sign_test(effects: pd.Series) -> tuple[int, int, float]:
     return k, n, p
 
 
+def concentration_check(df_sel: pd.DataFrame, campaigns, n_boot: int = N_BOOT,
+                        seed: int = SEED) -> dict:
+    """The check pre-registered in stage4/spec/C22_Stage4_ConcentrationCheck_PREREGISTERED.md.
+
+    Drop the confirmatory secondary slope if EITHER
+      (a) removing the three largest CONTRIBUTING campaigns takes the pooled
+          lot-weighted result to zero or below; or
+      (b) the pooled result is positive and the top two campaigns alone account
+          for >= 50% of it.
+    The positive-campaign count is REPORTED but is deliberately not a trigger.
+
+    The rule was fixed and committed before any of these numbers existed.
+    """
+    pc = per_campaign(df_sel, campaigns)
+    pooled, lo, hi, _ = cluster_boot_statistic(df_sel, stat_lot_weighted,
+                                               n_boot=n_boot, seed=seed)
+    ranked = pc.dropna(subset=["contribution_per_lot"]).sort_values(
+        "contribution_per_lot", ascending=False)
+    top3 = [int(c) for c in ranked["campaign"].head(3)]
+    top2 = top3[:2]
+    kept = df_sel[~df_sel["campaign"].isin(top3)]
+    if len(kept) and kept["accountId"].nunique() >= 2:
+        p3, p3lo, p3hi, _ = cluster_boot_statistic(kept, stat_lot_weighted,
+                                                   n_boot=n_boot, seed=seed)
+    else:
+        p3, p3lo, p3hi = theta(kept) if len(kept) else np.nan, np.nan, np.nan
+
+    top2_contrib = float(ranked["contribution_per_lot"].head(2).sum())
+    share_top2 = (top2_contrib / pooled) if (np.isfinite(pooled) and pooled > 0) else np.nan
+    k_pos, n_camp, sign_p = sign_test(pc["effect_per_lot"])
+
+    trigger_a = bool(np.isfinite(p3) and p3 <= 0)
+    trigger_b = bool(np.isfinite(share_top2) and share_top2 >= 0.50)
+    drop = trigger_a or trigger_b
+    return dict(
+        pooled_per_lot=pooled, pooled_ci=(lo, hi),
+        n=len(df_sel), accounts=int(df_sel["accountId"].nunique()),
+        campaigns_with_trades=n_camp, campaigns_positive=k_pos, sign_test_p=sign_p,
+        top3_campaigns=top3, top2_campaigns=top2,
+        top2_contribution_per_lot=top2_contrib, share_top2=share_top2,
+        drop3_per_lot=p3, drop3_ci=(p3lo, p3hi),
+        trigger_a_disappearance=trigger_a, trigger_b_concentration=trigger_b,
+        decision="DROP the confirmatory secondary slope" if drop
+                 else "RETAIN the confirmatory secondary slope",
+        drop=drop, per_campaign=pc,
+    )
+
+
+# ---------------------------------------------------------------------------
+# 5. The verdict table
+# ---------------------------------------------------------------------------
+
 VERDICT_MEANINGS = {
-    "PASS": "significant, materially sized, and consistent across campaigns",
-    "INCONSISTENT": "significant and material, but not campaign-robust",
-    "SIGNIFICANT-BUT-IMMATERIAL": "detectable but below the declared materiality floor",
-    "PARTIAL": "sizeable and consistent but not statistically significant (underpowered)",
-    "INDETERMINATE": "sizeable point estimate, neither significant nor consistent",
-    "FAIL": "null and below the materiality floor",
+    "PASS": "significant, positive, and consistent across campaigns",
+    "INCONSISTENT": "significant and positive, but not campaign-robust",
+    "SIGNIFICANT-NEGATIVE": "significantly NEGATIVE: fading these trades loses money. "
+                            "An actionable finding in its own right -- do not fade.",
+    "PARTIAL": "positive and consistent but not statistically significant (underpowered)",
+    "INDETERMINATE": "positive point estimate, neither significant nor consistent",
+    "FAIL": "no positive effect at this design's power",
     "NON-ESTIMABLE": "zero coverage: effect, CI and p are UNDEFINED -- not zero, not null",
     "UNDERPOWERED-BY-COVERAGE": "coverage fell below the declared minimum; no verdict is issued",
 }
@@ -110,152 +357,49 @@ VERDICT_MEANINGS = {
 
 def verdict(n_selected: int, coverage: float, theta_hat: float, p_value: float,
             campaigns_positive: int, n_campaigns: int,
-            floor: float = MATERIALITY_FLOOR_PER_LOT,
+            hurdle: float = ECONOMIC_HURDLE_PER_LOT,
             alpha: float = ALPHA, sign_min: int | None = None,
             min_coverage: float = MIN_COVERAGE_FOR_VERDICT) -> dict:
-    """Apply the pre-declared Stage 4 verdict table.
+    """Apply the pre-declared Stage 4 v1.1 verdict table.
+
+    Axes:
+      S  significant   -- two-sided bootstrap p < alpha
+      E  above hurdle  -- theta_hat > 0. The hurdle is EXACTLY ZERO: reverseProfit
+                          already nets C22's spreads and commission, and v1.0's
+                          extra $7/lot floor was removed by C22's ruling.
+      C  consistent    -- positive in at least the declared share of campaigns
 
     Zero coverage NEVER becomes a FAIL. Stage 3 established this contract: a
     selector that fires on nothing has an UNDEFINED effect, not a zero one, and
     calling that a failure would misreport "we could not test it" as "we tested
     it and it does not work".
     """
-    # The campaign-consistency requirement is a PROPORTION, so it means the same
-    # thing on the 16-campaign holdout (11) as on the 34-campaign development era
-    # (22). A fixed count would be trivially satisfied on the longer era.
     if sign_min is None:
         sign_min = int(np.ceil(CAMPAIGN_SIGN_PROPORTION * n_campaigns))
     if n_selected == 0:
-        return dict(verdict="NON-ESTIMABLE", significant=None, material=None,
+        return dict(verdict="NON-ESTIMABLE", significant=None, above_hurdle=None,
                     consistent=None, meaning=VERDICT_MEANINGS["NON-ESTIMABLE"])
     if coverage < min_coverage:
-        return dict(verdict="UNDERPOWERED-BY-COVERAGE", significant=None, material=None,
-                    consistent=None, meaning=VERDICT_MEANINGS["UNDERPOWERED-BY-COVERAGE"])
+        return dict(verdict="UNDERPOWERED-BY-COVERAGE", significant=None,
+                    above_hurdle=None, consistent=None,
+                    meaning=VERDICT_MEANINGS["UNDERPOWERED-BY-COVERAGE"])
 
-    S = bool(np.isfinite(p_value) and p_value < alpha)     # statistically significant
-    M = bool(np.isfinite(theta_hat) and theta_hat >= floor)  # materially sized
-    C = bool(campaigns_positive >= sign_min)                # campaign-consistent
+    S = bool(np.isfinite(p_value) and p_value < alpha)
+    E = bool(np.isfinite(theta_hat) and theta_hat > hurdle)
+    C = bool(campaigns_positive >= sign_min)
 
-    if S and M and C:
+    if S and E and C:
         v = "PASS"
-    elif S and M and not C:
+    elif S and E and not C:
         v = "INCONSISTENT"
-    elif S and not M:
-        v = "SIGNIFICANT-BUT-IMMATERIAL"
-    elif not S and M and C:
+    elif S and not E:
+        v = "SIGNIFICANT-NEGATIVE"
+    elif not S and E and C:
         v = "PARTIAL"
-    elif not S and M and not C:
+    elif not S and E and not C:
         v = "INDETERMINATE"
     else:
         v = "FAIL"
-    return dict(verdict=v, significant=S, material=M, consistent=C,
-                campaign_sign_required=int(sign_min), meaning=VERDICT_MEANINGS[v])
-
-
-# ---------------------------------------------------------------------------
-# Pre-declared SECONDARY readouts.
-#
-# These are declared before the seal is opened and reported alongside the
-# primary. None of them can change the primary verdict: swapping in whichever
-# secondary looks best after seeing the holdout would be the same error that
-# produced the original Stage 2 headline.
-# ---------------------------------------------------------------------------
-
-def aggregate_per_lot(df_sel: pd.DataFrame) -> float:
-    """SECONDARY: sum(reverseProfit) / sum(amount) -- the dollars C22 actually earns.
-
-    The primary estimand weights every trade equally, which is the right choice
-    for testing whether a BEHAVIOUR carries signal. It is the wrong choice for
-    sizing a book: a 0.02-lot ticket and a 0.63-lot ticket count the same, even
-    though the small one's per-lot figure is roughly thirty times noisier
-    (measured on development data). This aggregate is what the desk's P&L would
-    look like, and it is materially better powered for that reason.
-    """
-    d = df_sel.dropna(subset=["reverseProfit", "amount"])
-    tot = d["amount"].sum()
-    return float(d["reverseProfit"].sum() / tot) if tot else float("nan")
-
-
-def winsorised_theta(df_sel: pd.DataFrame, lo_cut: float, hi_cut: float) -> float:
-    """SECONDARY: the primary estimand with per-lot values clipped at FROZEN cuts.
-
-    Answers one question: is the headline being decided by a handful of extreme
-    tickets? The cuts are the 1st and 99th percentiles of the DEVELOPMENT
-    selected distribution and are frozen in the model artifact, so they carry no
-    holdout information.
-    """
-    v = per_lot(df_sel).dropna()
-    return float(v.clip(lo_cut, hi_cut).mean()) if len(v) else float("nan")
-
-
-def cluster_boot_statistic(df_sel: pd.DataFrame, fn, n_boot: int = N_BOOT,
-                           seed: int = SEED):
-    """Account-clustered bootstrap for any statistic of (reverseProfit, amount).
-
-    `fn(reverse_profit_array, amount_array) -> float`. Accounts are resampled
-    whole and their rows pooled, exactly as in `account_clustered_boot`; working
-    on index arrays rather than reassembling DataFrames keeps 2,000 resamples to
-    a couple of seconds instead of several minutes.
-    """
-    d = df_sel.dropna(subset=["reverseProfit", "amount"])
-    if d["accountId"].nunique() < 2:
-        return float("nan"), float("nan"), float("nan"), np.array([])
-    codes, uniq = pd.factorize(d["accountId"].to_numpy())
-    idx_by_account = [np.where(codes == a)[0] for a in range(len(uniq))]
-    rp = d["reverseProfit"].to_numpy(float)
-    am = d["amount"].to_numpy(float)
-    rng = np.random.default_rng(seed)
-    A = len(idx_by_account)
-    boot = np.empty(n_boot)
-    for b in range(n_boot):
-        pick = rng.integers(0, A, A)
-        ii = np.concatenate([idx_by_account[j] for j in pick])
-        boot[b] = fn(rp[ii], am[ii])
-    lo, hi = np.percentile(boot, [2.5, 97.5])
-    return float(fn(rp, am)), float(lo), float(hi), boot
-
-
-def stat_mean_per_lot(rp: np.ndarray, am: np.ndarray) -> float:
-    """PRIMARY estimand as an array statistic."""
-    return float(np.mean(rp / am))
-
-
-def stat_aggregate_per_lot(rp: np.ndarray, am: np.ndarray) -> float:
-    """SECONDARY: the desk's actual dollars per lot."""
-    return float(rp.sum() / am.sum())
-
-
-def make_stat_winsorised(lo_cut: float, hi_cut: float):
-    """SECONDARY: primary estimand clipped at the frozen development cuts."""
-    def _f(rp: np.ndarray, am: np.ndarray) -> float:
-        return float(np.mean(np.clip(rp / am, lo_cut, hi_cut)))
-    return _f
-
-
-def dose_response(panel: pd.DataFrame, feats: pd.DataFrame, edges) -> pd.DataFrame:
-    """SECONDARY: fade value by escalation band, inside the loss state.
-
-    The primary rule is a switch: above the threshold, fade. This asks the more
-    informative question -- does the fade value RISE with how far the trader
-    escalated? A rule that only works far above its own threshold is a different
-    finding from a rule that works at the threshold, and C22 needs to know which
-    one it has. Bands come from the pre-declared threshold grid, so no new
-    cut-point is invented after seeing anything.
-    """
-    rows = []
-    sr = feats["size_ratio"]
-    loss = feats["prior_loss"] == 1
-    for lo, hi in zip(edges[:-1], edges[1:]):
-        m = (loss & (sr > lo) & (sr <= hi)).fillna(False)
-        sub = panel[m.to_numpy()]
-        rows.append(dict(band=f"({lo}, {hi}]", n=len(sub),
-                         accounts=int(sub["accountId"].nunique()) if len(sub) else 0,
-                         effect_per_lot=theta(sub) if len(sub) else np.nan,
-                         aggregate_per_lot=aggregate_per_lot(sub) if len(sub) else np.nan))
-    m = (loss & (sr > edges[-1])).fillna(False)
-    sub = panel[m.to_numpy()]
-    rows.append(dict(band=f"> {edges[-1]}", n=len(sub),
-                     accounts=int(sub["accountId"].nunique()) if len(sub) else 0,
-                     effect_per_lot=theta(sub) if len(sub) else np.nan,
-                     aggregate_per_lot=aggregate_per_lot(sub) if len(sub) else np.nan))
-    return pd.DataFrame(rows)
+    return dict(verdict=v, significant=S, above_hurdle=E, consistent=C,
+                campaign_sign_required=int(sign_min), hurdle=hurdle,
+                meaning=VERDICT_MEANINGS[v])

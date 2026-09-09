@@ -26,12 +26,18 @@ trades from the same few accounts buys much less than it looks like it does.
 TWO SE ESTIMATES, BOTH REPORTED
 -------------------------------
   method_A  the Stage 3 method: SD of account-level mean per-lot, divided by
-            sqrt(number of accounts). Reported so the Stage 4 figure is
-            directly comparable with Stage 3's $229.11/lot.
+            sqrt(number of accounts). Reported ONLY so the Stage 4 figure can be
+            read against Stage 3's published $229.11/lot. It is the standard
+            error of a DIFFERENT (account-equal-weighted) estimator and is not
+            the number to act on.
   method_B  the standard error of the account-clustered bootstrap actually used
-            for inference, rescaled from the development account count to the
-            projected holdout account count by sqrt(A_dev / A_holdout).
-            This matches the procedure that will produce the real p-value.
+            for inference on the PRIMARY LOT-WEIGHTED estimand. This is the one
+            that matches the procedure that will produce the real p-value, and
+            the one quoted as the projected MDE.
+
+  Since v1.1 the primary estimand is lot-weighted, so method_B bootstraps
+  sum(rP)/sum(amount). The equal-weighted MDE is also reported, labelled, for
+  continuity with protocol v1.0.
 
 NO HOLDOUT OUTCOME ENTERS ANY OF THIS. Variance comes from campaigns 33-66;
 the projected holdout account and trade counts come from 16-campaign windows
@@ -44,7 +50,8 @@ import pandas as pd
 from scipy.stats import norm
 
 from s4config import N_BOOT, SEED
-from validate import account_clustered_boot, per_lot
+from validate import (account_clustered_boot, cluster_boot_statistic, per_lot,
+                      stat_equal_weighted, stat_lot_weighted)
 
 
 def account_level_sd(df_sel: pd.DataFrame) -> tuple[float, int]:
@@ -80,8 +87,13 @@ def window_scan(panel: pd.DataFrame, selected_mask: np.ndarray, window: int = 16
         w = sel[(sel["campaign"] >= start) & (sel["campaign"] < start + window)]
         sd, n_acc = account_level_sd(w)
         th, cl, ch, boot = account_clustered_boot(w, n_boot=n_boot, seed=seed)
+        _, _, _, boot_eq = cluster_boot_statistic(w, stat_equal_weighted,
+                                                  n_boot=n_boot, seed=seed)
         rows.append(dict(start=start, end=start + window - 1, n=len(w), accounts=n_acc,
-                         sd_account=sd, se_boot=float(np.std(boot, ddof=1)) if boot.size else np.nan,
+                         lots=float(w["amount"].sum()), sd_account=sd,
+                         se_boot=float(np.std(boot, ddof=1)) if boot.size else np.nan,
+                         se_boot_equal_weighted=(float(np.std(boot_eq, ddof=1))
+                                                 if boot_eq.size else np.nan),
                          effect=th))
     return pd.DataFrame(rows)
 
@@ -97,12 +109,14 @@ def project_holdout_scale(panel: pd.DataFrame, selected_mask: np.ndarray,
     a_med, a_lo, a_hi = med("accounts")
     s_med, s_lo, s_hi = med("sd_account")
     e_med, e_lo, e_hi = med("se_boot")
+    q_med, _, _ = med("se_boot_equal_weighted")
     return dict(
         windows=len(w),
         trades_median=int(t_med), trades_min=int(t_lo), trades_max=int(t_hi),
         accounts_median=int(a_med), accounts_min=int(a_lo), accounts_max=int(a_hi),
         sd_account_median=s_med, sd_account_min=s_lo, sd_account_max=s_hi,
         se_boot_median=e_med, se_boot_min=e_lo, se_boot_max=e_hi,
+        se_boot_equal_weighted_median=q_med,
         window_table=w,
     )
 
@@ -141,7 +155,7 @@ def mde_row(label: str, panel: pd.DataFrame, selected_mask: np.ndarray,
     A = sc["accounts_median"]
     z = norm.ppf(1 - alpha / 2) + norm.ppf(power_target)
     mde_A = mde(sc["sd_account_median"], A, alpha, power_target)
-    se_B = sc["se_boot_median"]
+    se_B = sc["se_boot_median"]          # PRIMARY: lot-weighted bootstrap SE
     mde_B = float(z * se_B) if np.isfinite(se_B) else float("nan")
 
     n_sel = int(selected_mask.sum())
@@ -160,6 +174,8 @@ def mde_row(label: str, panel: pd.DataFrame, selected_mask: np.ndarray,
         se_projected_range=(sc["se_boot_min"], sc["se_boot_max"]),
         mde_per_lot_80pct_methodA=mde_A,
         mde_per_lot_80pct_methodB=mde_B,
+        mde_per_lot_80pct_equal_weighted=float(z * sc["se_boot_equal_weighted_median"])
+        if np.isfinite(sc["se_boot_equal_weighted_median"]) else float("nan"),
         power_at_hypothesised_A=achieved_power(hypothesised_effect,
                                                sc["sd_account_median"] / np.sqrt(A), alpha),
         power_at_hypothesised_B=achieved_power(hypothesised_effect, se_B, alpha),

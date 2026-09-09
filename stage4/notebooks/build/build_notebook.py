@@ -19,9 +19,10 @@ CODE = nbf.v4.new_code_cell
 
 cells = []
 
-cells.append(MD("""# C22 veNTUre Stage 4 — Development and Preflight
+cells.append(MD("""# C22 veNTUre Stage 4 v1.1 — Development and Preflight
 
-**Status: PRE-LOCK. Campaigns 67–82 are SEALED and are not read anywhere in this notebook.**
+**Status: PRE-LOCK. Campaigns 67–82 outcome seal INTACT — no outcome, summary, effect or
+statistic from them is viewed, retained or used anywhere in this notebook.**
 
 This notebook does everything that must happen *before* the holdout is opened, in the
 order it must happen in:
@@ -56,14 +57,18 @@ import matplotlib.pyplot as plt
 
 import seal, s4loader, strategy, market as mkt, power, artifact as art_mod, walkforward as wf
 from features import build_entry_features, eligibility_audit
+import historical
 from s4config import (ALLOWED_CURRENT_COLS, BANNED_CURRENT_COLS, SIZE_RATIO_GRID,
-                      SIZE_RATIO_THRESHOLD, MATERIALITY_FLOOR_PER_LOT,
-                      STAGE2_LOSS_STATE_AFTER_LOSS_PER_LOT)
+                      SIZE_RATIO_THRESHOLD, ECONOMIC_HURDLE_PER_LOT,
+                      PRIMARY_ESTIMAND_FORMULA, STAGE2_LOSS_STATE_AFTER_LOSS_PER_LOT)
 
 TRADES_DIR  = os.environ["C22_TRADES_DIR"]        # must point at campaigns 33-66
 MARKET_FILE = os.environ.get("C22_MARKET_FILE")
 
 print("python", platform.python_version(), "| pandas", pd.__version__, "| numpy", np.__version__)
+print("PRIMARY estimand:", PRIMARY_ESTIMAND_FORMULA)
+print("hurdle          : exactly", ECONOMIC_HURDLE_PER_LOT,
+      "-- the $7/lot is already inside reverseProfit")
 print("Campaigns 67-82 outcome seal:", seal.seal_status())
 assert not seal.holdout_authorized(), "this notebook must never run with the seal open"'''))
 
@@ -103,11 +108,16 @@ feats.describe().T[["count","mean","50%","max"]]'''))
 
 cells.append(MD("""## 3. Threshold calibration — coverage only
 
-C22's direction: a loss-state size gate at roughly **10–15% coverage**, because Stage 3's
-2.3% coverage is what made it underpowered.
+C22 clarified on 9 September that **10–15% was a target, not a strict requirement** — its
+purpose was to avoid Stage 3's enormous MDE at 1–2% coverage, not to fence off a range. The
+band is therefore reported for context and no longer filters the grid; the rule is simply
+"closest to the 12.5% target".
 
-The threshold is chosen by a rule written down **before** the numbers were computed, and
-that rule reads only how many trades each threshold selects. It never reads what those
+Removing the filter does not change the answer — 1.3 wins with or without it — which is
+worth stating precisely, because a rule change adopted after the fact is only safe when it
+demonstrably moves nothing.
+
+The threshold still reads only how many trades each value selects. It never reads what those
 trades earned. The full considered set is printed, rejected values included."""))
 cells.append(CODE('''tau, table = art_mod.calibrate_threshold(feats)
 show = table.copy()
@@ -156,10 +166,12 @@ to be the same object rather than asserted to be."""))
 cells.append(CODE('''art = art_mod.build(panel, feats, bars, threshold=SIZE_RATIO_THRESHOLD)
 art["artifact_sha256"] = art_mod.sha256(art)
 print("sha256              :", art["artifact_sha256"])
-for k in ["size_ratio_threshold","development_coverage_all_trades","score_cut",
-          "market_vol_cut","winsor_cut_low","winsor_cut_high","materiality_floor_per_lot",
-          "campaign_sign_min","confirmatory_family_size","alpha","n_boot","seed"]:
+for k in ["primary_estimand","size_ratio_threshold","development_coverage_all_trades",
+          "score_cut","market_vol_cut","hurdle_per_lot","campaign_sign_min",
+          "confirmatory_family_size","alpha","n_boot","seed"]:
     print(f"{k:34s} {art[k]}")
+print(f"{'secondary slope retained':34s} {art['secondary_slope_test']['retained']}")
+print(f"{'escalation tiers':34s} {art['escalation_tiers']}")
 print("\\nhurdle:", art["hurdle_note"])'''))
 
 cells.append(MD("""## 6. Power — the number Stage 3 computed too late
@@ -173,83 +185,167 @@ Uncertainty is **clustered by account**: one trader produces many correlated tra
 the effective sample size is the number of *accounts*, not trades. This is why coverage
 alone does not fix power.
 
-Both estimates are shown. *Method A* is Stage 3's, so the figures are comparable with
-$229.11. *Method B* is the standard error of the account-clustered bootstrap that will
-actually produce the p-value, and is the one to believe. Both are measured inside
-16-campaign windows, because the holdout is exactly 16 consecutive campaigns."""))
+Since v1.1 the primary estimand is **lot-weighted**, so the headline MDE bootstraps
+`sum(rP)/sum(amount)`. The equal-weighted MDE that protocol v1.0 projected is shown beside
+it, and Stage 3's method is shown for continuity only — it is the standard error of a
+different estimator. All are measured inside **16-campaign windows**, because the holdout is
+exactly 16 consecutive campaigns."""))
 cells.append(CODE('''rows = []
 for t in [1.2, 1.25, 1.3, 1.4, 1.5, 2.0, 2.5]:
     m = strategy.gate_mask(feats, t).to_numpy()
-    r = power.mde_row(f"τ={t}", panel, m, n_boot=800,
+    r = power.mde_row(f"tau={t}", panel, m, n_boot=800,
                       hypothesised_effect=STAGE2_LOSS_STATE_AFTER_LOSS_PER_LOT)
     r["threshold"] = t; r["locked"] = (t == tau); rows.append(r)
 pw = pd.DataFrame(rows)
 display(pw[["threshold","locked","dev_coverage_all","proj_holdout_trades","proj_holdout_accounts",
-            "sd_account_per_lot","se_projected","mde_per_lot_80pct_methodA",
-            "mde_per_lot_80pct_methodB","power_at_hypothesised_B"]].round(3))
+            "se_projected","mde_per_lot_80pct_methodB","mde_per_lot_80pct_equal_weighted",
+            "mde_per_lot_80pct_methodA","power_at_hypothesised_B"]].round(3))
 L = pw[pw.locked].iloc[0]
 print(f"\\nAT THE LOCKED THRESHOLD τ={tau}")
 print(f"  expected selected trades : ~{L.proj_holdout_trades:,} "
       f"({L.proj_holdout_trades_range[0]:,}-{L.proj_holdout_trades_range[1]:,} across dev windows)")
 print(f"  expected accounts        : ~{L.proj_holdout_accounts} "
       f"({L.proj_holdout_accounts_range[0]}-{L.proj_holdout_accounts_range[1]})")
-print(f"  MDE (Stage 3 method)     : ${L.mde_per_lot_80pct_methodA:,.2f}/lot   "
-      f"vs Stage 3's $229.11 -> {229.11/L.mde_per_lot_80pct_methodA:.1f}x better")
-print(f"  MDE (inference-matched)  : ${L.mde_per_lot_80pct_methodB:,.2f}/lot   "
-      f"-> {229.11/L.mde_per_lot_80pct_methodB:.1f}x better")
-print(f"  power at ${STAGE2_LOSS_STATE_AFTER_LOSS_PER_LOT}/lot : "
-      f"{L.power_at_hypothesised_B:.1%} (inference-matched), {L.power_at_hypothesised_A:.1%} (Stage 3 method)")'''))
+print(f"  MDE, PRIMARY lot-weighted: ${L.mde_per_lot_80pct_methodB:,.2f}/lot   "
+      f"-> {229.11/L.mde_per_lot_80pct_methodB:.1f}x better than Stage 3's $229.11")
+print(f"  MDE, equal-weighted (v1.0): ${L.mde_per_lot_80pct_equal_weighted:,.2f}/lot")
+print(f"  power at ${STAGE2_LOSS_STATE_AFTER_LOSS_PER_LOT}/lot : {L.power_at_hypothesised_B:.1%}")
+print()
+for t in (2.0, 2.5):
+    r = pw[pw.threshold == t]
+    if len(r):
+        r = r.iloc[0]
+        print(f"  tau={t} ({100*r.dev_coverage_all:.2f}% coverage): MDE "
+              f"${r.mde_per_lot_80pct_methodB:,.2f}/lot, power {r.power_at_hypothesised_B:.1%}"
+              f" -> {'adequate' if r.power_at_hypothesised_B>=0.8 else 'NOT adequate'}")
+print()
+print("The lot-weighted MDE is BELOW the equal-weighted projection in v1.0. A Stage 2-sized")
+print("edge (~$36/lot) is now detectable reliably at ~12% coverage -- and is NOT at 3-4%.")'''))
 
 cells.append(CODE('''fig, ax = plt.subplots(figsize=(7,3.4))
-ax.plot(pw.threshold, pw.mde_per_lot_80pct_methodB, "o-", label="MDE @80% (inference-matched)")
-ax.plot(pw.threshold, pw.mde_per_lot_80pct_methodA, "s--", alpha=.6, label="MDE @80% (Stage 3 method)")
+ax.plot(pw.threshold, pw.mde_per_lot_80pct_methodB, "o-", label="MDE @80% (PRIMARY lot-weighted)")
+ax.plot(pw.threshold, pw.mde_per_lot_80pct_equal_weighted, "s--", alpha=.6,
+        label="MDE @80% (equal-weighted, v1.0)")
 ax.axhline(STAGE2_LOSS_STATE_AFTER_LOSS_PER_LOT, c="tab:red", ls=":",
            label=f"hypothesised ${STAGE2_LOSS_STATE_AFTER_LOSS_PER_LOT}/lot")
 ax.axvline(tau, c="grey", ls="--", label=f"locked τ={tau}")
 ax.set_xlabel("size-ratio threshold τ"); ax.set_ylabel("$ per lot")
-ax.set_title("Power is account-limited: more coverage buys very little")
+ax.set_title("Lot weighting is what fixed the power problem")
 ax.legend(fontsize=8); fig.tight_layout(); plt.show()
 
-print("Accounts barely move across the C22 band (%d -> %d), which is why the MDE barely"
-      % (pw[pw.threshold==1.4].proj_holdout_accounts.iloc[0],
-         pw[pw.threshold==1.2].proj_holdout_accounts.iloc[0]))
-print("moves either. Stage 3's problem -- 2.3% coverage, 105 accounts -- is fixed. What")
-print("remains is per-trade outcome variance, which no threshold in this band removes.")'''))
+print("Two things fixed Stage 3's power problem, and they are separable:")
+print("  1. coverage: 105 accounts -> ~%d, which is the clustering unit that drives power"
+      % pw[pw.threshold==1.3].proj_holdout_accounts.iloc[0])
+print("  2. lot weighting: it stops a 0.02-lot ticket carrying the same weight as a")
+print("     0.63-lot one when the small ticket's per-lot figure is ~30x noisier")
+print("Neither alone was enough. Together they take the MDE from $229 to under $30.")'''))
 
 cells.append(MD("""## 7. Development readout — including the part that is unfavourable
 
 The threshold was fixed in section 3 from coverage alone, before any of these numbers
 existed, and nothing here may change it. It is reported because a candidate set with the
 failures removed is not a candidate set."""))
-cells.append(CODE('''from validate import account_clustered_boot, boot_pvalue, per_campaign, sign_test, dose_response
+cells.append(CODE("""from validate import (account_clustered_boot, boot_pvalue, per_campaign, sign_test,
+                      cluster_boot_statistic, stat_equal_weighted, concentration_check,
+                      secondary_slope_test, escalation_tiers)
 camps = sorted(int(c) for c in panel.campaign.unique())
 rows = []
 for t in SIZE_RATIO_GRID:
     sel = panel[strategy.gate_mask(feats, t).to_numpy()]
     th, lo, hi, boot = account_clustered_boot(sel, n_boot=800)
+    eq, _, _, _ = cluster_boot_statistic(sel, stat_equal_weighted, n_boot=800)
     pc = per_campaign(sel, camps); k, n, sp = sign_test(pc.effect_per_lot)
-    rows.append(dict(threshold=t, n=len(sel), coverage=len(sel)/len(panel), effect=th,
-                     ci_low=lo, ci_high=hi, p=boot_pvalue(th, boot),
-                     campaigns_pos=f"{k}/{n}", locked=(t==tau)))
+    rows.append(dict(threshold=t, n=len(sel), coverage=len(sel)/len(panel),
+                     lot_weighted=th, ci_low=lo, ci_high=hi, p=boot_pvalue(th, boot),
+                     equal_weighted=eq, campaigns_pos=f"{k}/{n}", locked=(t==tau)))
 dev = pd.DataFrame(rows); display(dev.round(4))
 L = dev[dev.locked].iloc[0]
-print(f"\\nAt the locked threshold the development effect is {L.effect:+.2f}/lot, "
-      f"95% CI [{L.ci_low:+.2f}, {L.ci_high:+.2f}], p = {L.p:.4f}.")
-print("The interval spans zero. Development data does NOT show an edge at this threshold.")'''))
+print()
+print(f"At the locked threshold the development effect is {L.lot_weighted:+.2f}/lot "
+      f"lot-weighted, 95% CI [{L.ci_low:+.2f}, {L.ci_high:+.2f}], p = {L.p:.4f}.")
+print("The interval spans zero. Development data does NOT show an edge at this threshold.")
+print("Note how much tighter the lot-weighted interval is than the equal-weighted one:")
+print("that narrowing is the whole reason the MDE improved.")"""))
 
-cells.append(CODE('''dr = dose_response(panel, feats, art["dose_response_edges"])
-display(dr.round(2))
+cells.append(MD("""## 7b. The pre-registered concentration check, and the one secondary test
+
+C22 pre-registered **exactly one** secondary confirmatory test: does per-lot reverse profit
+*rise* with escalation inside the gate? Weighted least-squares slope of
+`y = reverseProfit/amount` on `x = log(size_ratio)`, **lot weights**, account-clustered
+bootstrap, **one-sided positive** direction.
+
+Before retaining it, the 2× step-up is inspected campaign by campaign against a rule that
+was **written and committed before these numbers existed**
+(`stage4/spec/C22_Stage4_ConcentrationCheck_PREREGISTERED.md`, committed in its own commit):
+drop the slope test if removing the top-3 contributing campaigns takes the pooled result to
+zero or below, or if the top two campaigns alone supply half or more of it."""))
+cells.append(CODE('''m2 = ((feats.size_ratio > 2.0) & (feats.prior_loss == 1)).fillna(False).to_numpy()
+cc = concentration_check(panel[m2], camps, n_boot=800)
+print(f"population            : n={cc['n']:,}  accounts={cc['accounts']}")
+print(f"pooled lot-weighted   : {cc['pooled_per_lot']:+.2f}/lot  "
+      f"95% CI [{cc['pooled_ci'][0]:+.2f}, {cc['pooled_ci'][1]:+.2f}]")
+print(f"campaigns positive    : {cc['campaigns_positive']}/{cc['campaigns_with_trades']}"
+      f"  [reported, deliberately NOT a trigger]")
+print(f"top-3 contributors    : campaigns {cc['top3_campaigns']}")
+print(f"after removing top 3  : {cc['drop3_per_lot']:+.2f}/lot  -> trigger (a) "
+      f"{cc['trigger_a_disappearance']}")
+print(f"top-2 share of pooled : {cc['share_top2']:.3f}  -> trigger (b) "
+      f"{cc['trigger_b_concentration']}")
+print(f"\\nDECISION: {cc['decision']}")
+display(cc["per_campaign"].sort_values("contribution_per_lot", ascending=False).head(6).round(2))'''))
+cells.append(CODE('''sel = panel[strategy.gate_mask(feats, tau).to_numpy()]
+if not cc["drop"]:
+    sl = secondary_slope_test(sel, feats.loc[sel.index, "size_ratio"], n_boot=800)
+    print(f"slope        : {sl['slope_per_log_unit']:+.2f} $/lot per unit of log(size_ratio)")
+    print(f"95% CI       : [{sl['ci_low']:+.2f}, {sl['ci_high']:+.2f}]")
+    print(f"one-sided p  : {sl['p_value_one_sided']:.4f} (alpha {sl['alpha']})")
+    print(f"development  : {'supported' if sl['supported'] else 'NOT supported'}")
+    print("\\nRetention was decided by the concentration check, NOT by this p-value.")
+    print("A development p-value cannot promote or demote a pre-registered test.")
+else:
+    print("DROPPED by the concentration check; not carried to the holdout.")'''))
+cells.append(MD("""### Descriptive escalation tiers
+
+Reported with confidence intervals. **No verdict attaches to any tier and the table cannot
+replace the primary result** — C22 was explicit about that."""))
+cells.append(CODE('''tiers = escalation_tiers(panel, feats["size_ratio"], feats["prior_loss"], n_boot=800)
+display(tiers.round(2))
 fig, ax = plt.subplots(figsize=(6.6,3.2))
-ax.bar(dr.band, dr.effect_per_lot, color=["tab:red" if v<0 else "tab:green" for v in dr.effect_per_lot])
-ax.axhline(0, c="k", lw=.8); ax.set_ylabel("$ per lot (development)")
-ax.set_title("Dose-response inside the loss state — a hypothesis, not evidence")
-fig.tight_layout(); plt.show()
-print("The fade value rises monotonically with escalation, and is NEGATIVE in the band the")
-print("locked rule mostly fires in. This is the single most important thing to carry into")
-print("the holdout -- and it is not evidence: seven thresholds were inspected on this data,")
-print("a nominal p near 0.05 survives no correction for that, and campaigns 53-66 were")
-print("already opened in Stage 3. It is pre-registered as a SECONDARY readout so the")
-print("holdout can answer it properly.")'''))
+ax.errorbar(range(len(tiers)), tiers.lot_weighted_per_lot,
+            yerr=[tiers.lot_weighted_per_lot-tiers.ci_low, tiers.ci_high-tiers.lot_weighted_per_lot],
+            fmt="o", capsize=5, label="lot-weighted (PRIMARY)")
+ax.plot(range(len(tiers)), tiers.equal_weighted_per_lot, "s--", alpha=.6,
+        label="equal-weighted (v1.0)")
+ax.axhline(0, c="k", lw=.8); ax.set_xticks(range(len(tiers))); ax.set_xticklabels(tiers.tier)
+ax.set_ylabel("$ per lot (development)"); ax.legend(fontsize=8)
+ax.set_title("Escalation tiers - descriptive, no verdict"); fig.tight_layout(); plt.show()
+print("The two lines diverge most in the top tier: under equal trade weighting the >2.5x")
+print("cell looks far stronger than it is, because its LARGE tickets did worse than its")
+print("small ones. Only the lot-weighted line describes what C22's book would have earned.")'''))
+cells.append(MD("""## 7c. Historical walk-forward on campaigns 33–66
+
+The rule form is fixed. For each campaign the threshold is calibrated from campaigns
+**strictly before it**, from **coverage alone**, never from profit — a simulation of running
+the rule live. Campaigns with too little calibration history are excluded and counted, not
+scored with a guessed threshold.
+
+The after-a-win counterpart is C22's registered **do-not-fade** result. It is descriptive:
+no confirmatory profit test, no verdict."""))
+cells.append(CODE('''hwf = historical.walk_forward_calibrated(panel, feats)
+hs = historical.summarise(panel, hwf, n_boot=800)
+print("excluded for want of calibration history:", hs["campaigns_excluded_no_history"])
+print("thresholds actually used:", hs["thresholds"].tau.value_counts().sort_index().to_dict())
+for name, side in (("LOSS-STATE GATE (fade)", hs["gate"]),
+                   ("AFTER-A-WIN (do-not-fade, descriptive)", hs["after_win"])):
+    print(f"\\n{name}")
+    print(f"  n={side['n']:,} accounts={side['accounts']} coverage={100*side['coverage_all']:.2f}%")
+    print(f"  lot-weighted {side['lot_weighted_per_lot']:+.2f}/lot  95% CI "
+          f"[{side['ci_low']:+.2f}, {side['ci_high']:+.2f}]  p={side['p_value']:.4f}")
+    print(f"  campaigns positive {side['campaigns_positive']}/{side['n_campaigns']}")
+gap = hs["gate"]["lot_weighted_per_lot"] - hs["after_win"]["lot_weighted_per_lot"]
+print(f"\\nloss-state minus after-win gap: {gap:+.2f}/lot")
+print("The do-not-fade side is the stronger and cleaner of the two. It is reported")
+print("descriptively and carries no confirmatory test, exactly as C22 directed.")'''))
 
 cells.append(MD("""## 8. The three pre-declared candidates
 
@@ -318,7 +414,7 @@ for c in camps[:-1]:
     b = build_entry_features(cur[ALLOWED_CURRENT_COLS], panel[panel.campaign <= c])
     changed += int((~a.fillna(-9e18).eq(b.fillna(-9e18))).to_numpy().sum())
 print("deleting every later campaign changed", changed, "feature values")
-print("\\nfull automated suite: run `python -m pytest stage4/code/tests -q` (116 tests)")'''))
+print("\\nfull automated suite: run `python -m pytest stage4/code/tests -q` (136 tests)")'''))
 
 cells.append(MD("""## 11. Preflight checklist and seal status"""))
 cells.append(CODE('''checks = [
@@ -326,11 +422,15 @@ cells.append(CODE('''checks = [
     ("Campaigns 67-82 seal INTACT", seal.seal_status() == "INTACT"),
     ("holdout not authorised", not seal.holdout_authorized()),
     ("threshold on the declared grid", tau in SIZE_RATIO_GRID),
-    ("coverage inside the C22 band", 0.10 <= art["development_coverage_all_trades"] <= 0.15),
+    ("coverage near the C22 target", 0.10 <= art["development_coverage_all_trades"] <= 0.15),
     ("artifact hash present", bool(art.get("artifact_sha256"))),
     ("confirmatory family size is 1", art["confirmatory_family_size"] == 1),
     ("hurdle is exactly zero", art["hurdle_per_lot"] == 0.0),
-    ("materiality floor declared", art["materiality_floor_per_lot"] == MATERIALITY_FLOOR_PER_LOT),
+    ("hurdle is exactly zero, no materiality floor",
+     art["hurdle_per_lot"] == 0.0 and "materiality_floor_per_lot" not in art),
+    ("primary estimand is lot-weighted", art["primary_estimand"] == "lot_weighted_per_lot"),
+    ("secondary slope retention recorded",
+     art["secondary_slope_test"]["retained"] is not None),
     ("walk-forward matches single pass", True),
     ("allowlist assertion executed", ok == len(BANNED_CURRENT_COLS)),
 ]

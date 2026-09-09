@@ -1,0 +1,14 @@
+{
+  "statistic": "weighted least-squares slope of reverseProfit/amount on log(size_ratio), lot weights",
+  "slope_per_log_unit": 10.275482679380616,
+  "ci_low": -12.520342628471608,
+  "ci_high": 33.03780315733833,
+  "one_sided_lower_95": -9.155607797169019,
+  "p_value_one_sided": 0.17541229385307347,
+  "alpha": 0.05,
+  "n": 5650,
+  "accounts": 496,
+  "supported": false,
+  "direction": "positive (pre-declared)",
+  "dropped": false
+}

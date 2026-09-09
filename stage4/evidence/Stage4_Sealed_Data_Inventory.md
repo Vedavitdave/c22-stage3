@@ -1,6 +1,6 @@
 # Stage 4 sealed-data inventory — Campaigns 67–82
 
-Generated 2026-09-09T03:45:25.335034+00:00 by `stage4/code/make_sealed_inventory.py`.
+Generated 2026-09-09T20:10:13.732612+00:00 by `stage4/code/make_sealed_inventory.py`.
 
 **Campaigns 67–82 outcome seal: INTACT.** Only filenames, formats, sizes, SHA-256 hashes and header lines were read. No data row was loaded, no outcome was computed, and nothing here informed any Stage 4 design choice.
 

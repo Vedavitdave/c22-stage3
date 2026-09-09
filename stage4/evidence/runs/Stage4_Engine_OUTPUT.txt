@@ -1,0 +1,100 @@
+
+==============================================================================
+C22 BEHAVIOURAL RISK AND FADE DECISION ENGINE (development data only)
+==============================================================================
+run started (UTC): 2026-09-09T20:10:04.888831+00:00
+Campaigns 67-82 seal: INTACT
+artifact sha256 : c2db51e173aa01b5d4cb47c157bffad6f53c8a41b0df966b844d2b7c6323fca6
+locked gate     : prior_loss == 1 AND size_ratio > 1.3
+
+==============================================================================
+1. THE UNIFIED DECISION
+==============================================================================
+scored 46,520 trades
+fade-eligible          : 5,650 (12.15%)
+abstaining             : 8,165 (17.55%)
+
+The engine reports the LOCKED gate and cannot alter it: fade-eligible count
+here (5,650) equals the confirmatory selection (5,650).
+
+==============================================================================
+2. THE FIXED ACTION MATRIX, AS IT POPULATED
+==============================================================================
+     recommended_action  n_trades  share_pct
+              NO_ACTION     26165      56.24
+ABSTAIN_FROM_AUTOMATION      8165      17.55
+        MONITOR_ACCOUNT      6540      14.06
+PRIORITY_FADE_CANDIDATE      4068       8.74
+        STRONGEST_ALERT      1290       2.77
+STANDARD_FADE_CANDIDATE       292       0.63
+
+risk tier x fade eligibility:
+fade_eligible  False  True 
+risk_tier                  
+ABSTAIN         8165      0
+CRITICAL         458   3032
+ELEVATED       14598    292
+HIGH            6082   2326
+NORMAL         11567      0
+
+==============================================================================
+3. PRE-REGISTERED RISK-PROTOTYPE EVALUATION (development dry run)
+==============================================================================
+The same report that will run on campaigns 67-82, exercised here where
+mistakes are still free. Plan: stage4/spec/C22_Stage4_RiskPrototype_EvaluationPlan_PREREGISTERED.md
+
+           n_trades  proxy_breach_rate  mean_points  median_history  share_pct
+risk_tier                                                                     
+ABSTAIN        8165              43.67        13.93            0.00      17.55
+NORMAL        11567              31.38        10.19            5.00      24.86
+ELEVATED      14890              39.13        33.15            5.00      32.01
+HIGH           8408              51.33        56.14            5.00      18.07
+CRITICAL       3490              58.08        80.95            4.00       7.50
+
+abstention rate      : 17.55%
+confidence coverage  : {'HIGH': 24955, 'MEDIUM': 10765, 'NONE': 8165, 'LOW': 2635}
+live-tier proxy rates: {'NORMAL': np.float64(31.38), 'ELEVATED': np.float64(39.13), 'HIGH': np.float64(51.33), 'CRITICAL': np.float64(58.08)}
+ORDERING CHECK       : REPRODUCES
+
+Breach label is a REALISED-EQUITY PROXY, not the platform's breach event. Tiers are operational bands, never calibrated probabilities. No parameter was changed on the basis of anything reported here.
+
+==============================================================================
+4. WORKED DECISIONS -- what a desk sees (account ids masked)
+==============================================================================
+
+  [STRONGEST_ALERT]  1,290 trades
+    account ACCT-84B706E8  campaign 62  2026-06-19 15:54:31+00:00
+    fade_eligible=True  escalation=5.85x (>2.5x)  risk=CRITICAL (75 pts)  confidence=HIGH
+    reasons: FADE_GATE|ESCALATION_>2.5x|SIZE_ESCALATION_HIGH|LOSS_STATE|LOSS_STREAK|NO_STOP_HABIT
+    action : Extreme size escalation on an elevated-risk account. Strongest alert: review before the next ticket.
+
+  [PRIORITY_FADE_CANDIDATE]  4,068 trades
+    account ACCT-84B706E8  campaign 42  2026-03-31 14:28:40+00:00
+    fade_eligible=True  escalation=2.00x (1.3x-2.0x)  risk=CRITICAL (90 pts)  confidence=LOW
+    reasons: FADE_GATE|ESCALATION_1.3x-2.0x|SIZE_ESCALATION|LOSS_STATE|NO_STOP_HABIT|WIDE_STOP_HABIT|IN_DRAWDOWN|VOL_SPIKE
+    action : Fade candidate on an elevated-risk account. Prioritise it and put the account's exposure in front of a human.
+
+  [STANDARD_FADE_CANDIDATE]  292 trades
+    account ACCT-6ED1C5EB  campaign 48  2026-04-28 06:59:07+00:00
+    fade_eligible=True  escalation=2.29x (2.0x-2.5x)  risk=ELEVATED (40 pts)  confidence=HIGH
+    reasons: FADE_GATE|ESCALATION_2.0x-2.5x|SIZE_ESCALATION|LOSS_STATE
+    action : Fade candidate. Route through the normal fade process.
+
+  [MONITOR_ACCOUNT]  6,540 trades
+    account ACCT-84B706E8  campaign 42  2026-03-31 14:54:03+00:00
+    fade_eligible=False  escalation=6.67x (>2.5x)  risk=CRITICAL (70 pts)  confidence=LOW
+    reasons: SIZE_ESCALATION_HIGH|NO_STOP_HABIT|WIDE_STOP_HABIT|VOL_SPIKE
+    action : No fade signal, but the account is behaving like one that breaches. Put it on the monitoring list.
+
+  [ABSTAIN_FROM_AUTOMATION]  8,165 trades
+    account ACCT-84B706E8  campaign 33  2026-02-24 12:01:08+00:00
+    fade_eligible=False  escalation=undefined (UNKNOWN)  risk=ABSTAIN (15 pts)  confidence=NONE
+    reasons: 
+    action : Not enough resolved history to score this account. Abstain from automation and treat as UNKNOWN, never as safe.
+
+identifier-free per-campaign decision counts written (338 rows).
+
+==============================================================================
+5. SEAL CHECK
+==============================================================================
+Campaigns 67-82 outcome seal: INTACT

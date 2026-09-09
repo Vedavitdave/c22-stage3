@@ -1,0 +1,32 @@
+{
+  "pooled_per_lot": 17.741804419213004,
+  "pooled_ci": [
+    -3.0561325721707218,
+    38.79715579358737
+  ],
+  "n": 1963,
+  "accounts": 459,
+  "campaigns_with_trades": 34,
+  "campaigns_positive": 21,
+  "sign_test_p": 0.22948101302608848,
+  "top3_campaigns": [
+    60,
+    37,
+    35
+  ],
+  "top2_campaigns": [
+    60,
+    37
+  ],
+  "top2_contribution_per_lot": 7.016159254930336,
+  "share_top2": 0.39545917028216016,
+  "drop3_per_lot": 8.809120638805851,
+  "drop3_ci": [
+    -12.534656096559514,
+    30.42397507635109
+  ],
+  "trigger_a_disappearance": false,
+  "trigger_b_concentration": false,
+  "decision": "RETAIN the confirmatory secondary slope",
+  "drop": false
+}

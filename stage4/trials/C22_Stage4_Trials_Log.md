@@ -148,3 +148,72 @@ the exact error that produced the Stage 2 headline.
 | S4-GOV-02 | campaign consistency | **≥11 of 16** | Stage 3's *proportion* (9/14) carried over and rounded up: `ceil(9/14 × 16) = 11` |
 | S4-GOV-03 | minimum coverage for a verdict | **5%** | below it the approved design did not materialise; zero coverage is NON-ESTIMABLE, never FAIL |
 | S4-GOV-04 | User Data (Traders) folder | **excluded** | no documented modelling need; carries direct identifiers; inventoried by hash only |
+
+---
+---
+
+# v1.1 — C22's rulings of 9 September 2026
+
+The v1.0 history above is **preserved unchanged**. Nothing in it was deleted or rewritten:
+where a v1.0 decision was superseded, the superseding row says so and the original stays put.
+That is the whole point of a trials log.
+
+52 rows total in the CSV — 38 from v1.0, 14 added here.
+
+## The order of work in this revision, which is again the control
+
+1. **The concentration check was written and committed in its own commit** (`d16b166`) with
+   its own sha256, **before any of its numbers existed**.
+2. The estimand was switched to lot-weighted and the $7 floor removed — governance changes,
+   no data read.
+3. The concentration check ran. It **passed**, so the secondary slope test was retained.
+4. The slope test, tiers, historical walk-forward and MDE were computed.
+5. The risk-prototype evaluation plan was written and hashed **before** its dry run.
+
+Steps 3–5 could not have changed steps 1–2, because steps 1–2 were committed before them.
+
+## S4-V11-* — the fourteen new rows
+
+| id | decision | outcome |
+|---|---|---|
+| `S4-V11-EST` | primary estimand → **lot-weighted** `Σ rP / Σ amount` | MDE $41.79 → **$27.81**; power 67% → **95%** |
+| `S4-V11-EQW` | equal-weighted mean | superseded as primary; **retained** as comparability, no verdict |
+| `S4-V11-FLOOR` | $7.00/lot materiality floor | **removed everywhere**; hurdle exactly zero; `SIGNIFICANT-BUT-IMMATERIAL` deleted, `SIGNIFICANT-NEGATIVE` added |
+| `S4-V11-BAND` | 10–15% coverage band | demoted to a reported target; **τ = 1.3 unchanged either way** |
+| `S4-V11-SLOPE` | the one pre-registered secondary test | **retained**; dev slope +10.28, one-sided p = 0.180, not supported on development |
+| `S4-V11-CONC` | pre-registered concentration check | **PASSED** — drop-3 +8.81/lot, top-2 share 0.395, neither trigger fired |
+| `S4-V11-TIERS` | descriptive tiers | no verdict; **exposed the estimand artefact** in the >2.5× cell |
+| `S4-V11-HWF` | 33–66 historical walk-forward | +2.62/lot; τ = 1.25 in 30 of 31 campaigns — a stability finding |
+| `S4-V11-TAU` | final Campaign 67+ threshold | **τ = 1.3 confirmed** on all of 33–66 |
+| `S4-V11-WIN` | after-a-win escalation | **registered do-not-fade**: −$17.56/lot, CI [−31.40, −3.47], descriptive only |
+| `S4-V11-ENGINE` | unified decision engine | **adopted** as the runnable deliverable |
+| `S4-V11-RISKEVAL` | risk-prototype evaluation plan | **pre-registered**, hashed, no parameter may move on its result |
+| `S4-V11-SEAL` | seal language | **corrected** — containment incident disclosed, analytical seal held |
+| `S4-V11-MDE` | power recomputation | 12.15% → $27.81 (95% power); 4.22% → $47.97 (55%); 2.77% → $62.87 (36%) |
+
+## Three things in this revision worth reading twice
+
+**1. The estimand ruling did more for power than any threshold could.** At identical coverage
+and identical accounts, changing how the trades are weighted took the MDE from $41.79 to
+$27.81. No value in C22's coverage band came close to buying that.
+
+**2. The >2.5× tier was never as strong as v1.0 made it look.** +38.35/lot equal-weighted,
++17.99/lot lot-weighted. Its large tickets did worse than its small ones, so over half of that
+cell's apparent strength was the estimand rather than the trades. Protocol v1.0 leaned on that
+cell in its dose-response argument; v1.1 does not, and says why.
+
+**3. The strongest signal in the development data is on the side we are not testing.** Fading
+escalation after a **win** lost $17.56/lot with an interval excluding zero. C22 registered it
+as a do-not-fade result and directed no confirmatory test, so it gets none. It is reported,
+labelled descriptive, and left alone — which is the correct handling and also the frustrating
+one.
+
+## What was NOT done, and why
+
+| not done | why |
+|---|---|
+| moving τ to 2.0 or 2.5 where development looks better | outcome-driven selection, and MDE there is $48–63/lot with 36–55% power — Stage 3's mistake repeated |
+| a confirmatory test for the after-a-win result | C22 directed descriptive treatment only; adding one after seeing −$17.56/lot would be exactly the error this protocol exists to prevent |
+| any further risk/fade combination search | C22 directed none in this revision |
+| retuning a risk weight | the weights are declared, not fitted, and stay that way even if the holdout ordering fails |
+| a calibrated breach probability | no valid breach label exists — only a realised-equity proxy |
