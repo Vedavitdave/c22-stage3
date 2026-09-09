@@ -115,8 +115,8 @@ confirmatory claim is actually made.
 leak-safe conditioning signal in the cohort".**
 
 **The loss-state gate.** The same behaviour reverses sign depending on whether the trader's
-immediately preceding trade lost. From the Stage 1/2 Research Bible (`C22_Research_Bible_v1.md`,
-which lives in the C22 Documents folder, **not in this repo**), on campaigns 33-66:
+immediately preceding trade lost. From the Stage 1/2 Research Bible
+(`stage1_2/C22_Research_Bible_v1.md`), on campaigns 33-66:
 
 | Behaviour | After a loss | After a win | Gap |
 |---|---|---|---|
