@@ -1,8 +1,10 @@
 # Stage 4 artefact manifest (pre-holdout)
 
-Generated 2026-09-09T20:11:42.169934+00:00 by `stage4/code/verify_manifest.py`.
+Generated 2026-09-09T20:20:20.855547+00:00 by `stage4/code/verify_manifest.py`.
 
 **Campaigns 67-82 outcome seal: INTACT.** No sealed row was read to produce any file listed here.
+
+Hashes are of the WORKING-TREE bytes as git stores them. `.gitattributes` normalises `*.csv` to LF on commit, so a CSV written with CRLF hashes differently before and after its first commit -- regenerate the manifest after committing, not before. (This bit us once on the trials log; the content was byte-identical modulo line endings.)
 
 SHA-256 of every Stage 4 artefact at the moment the protocol was declared ready for lock. Run `python stage4/code/verify_manifest.py --check` immediately before opening the seal, and again afterwards: together with the model artifact's own internal hash it is what lets *the model we locked* and *the model that produced the holdout numbers* be shown to be the same object rather than asserted to be.
 
@@ -34,7 +36,7 @@ SHA-256 of every Stage 4 artefact at the moment the protocol was declared ready 
 | `stage4/code/tests/test_v11_estimand_and_secondary.py` | 9,767 | `8a5496e30152747594b7bc1c8604bf555258ea8efc02b21edd28f83a8df6ef7e` |
 | `stage4/code/tests/test_walkforward.py` | 5,846 | `78d719937c6d13f01088cb8272994c0d68eabf939375900e74249a23420dc984` |
 | `stage4/code/validate.py` | 18,793 | `3fa09d2e3bc7a8d2c9c85f4ae6b2edd259f14d1307e31a492b8b2c85228cd981` |
-| `stage4/code/verify_manifest.py` | 4,117 | `a52441745290701808dc2c5902dafc35b3a7868e37448cfe2e61de5e6ddf2708` |
+| `stage4/code/verify_manifest.py` | 4,518 | `80f873b8c2213169c759df40949b5d692d6863456611326775c8fcc7f086b627` |
 | `stage4/code/walkforward.py` | 7,796 | `79378e9d48117a4af5b14c9612816115aaa7a5343192a78e08bd54ae5c4167f7` |
 | `stage4/evidence/Stage4_Calibration_Run_Metadata.json` | 542 | `cfc3645ae25903535df408f3bef50dc01d9641290875dd2f111afdf331a91147` |
 | `stage4/evidence/Stage4_Concentration_Check.csv` | 2,122 | `3b20c85d5f11a2c5906919e30608132c39d6b9f2fb0b3d64e87aa138637c0746` |
@@ -78,7 +80,7 @@ SHA-256 of every Stage 4 artefact at the moment the protocol was declared ready 
 | `stage4/spec/C22_Stage4_Protocol_READY_FOR_LOCK_v1.0.md` | 27,885 | `cc62f0130d403c5593fb52ba884720f8fd6e0aa9ef346e4371d2564fa972a4ad` |
 | `stage4/spec/C22_Stage4_Protocol_READY_FOR_LOCK_v1.1.md` | 33,809 | `9a51ad403f4b830401b38c756d622702255f4172c1bc08e25aa30b93e96b9808` |
 | `stage4/spec/C22_Stage4_RiskPrototype_EvaluationPlan_PREREGISTERED.md` | 4,416 | `3fd3ca38dd66f1de12621e894eec0f591a105b1a1bd0003a23e85e42bcd9d558` |
-| `stage4/trials/C22_Stage4_Trials_Log.csv` | 40,037 | `f427d93de4d4f1c7e370b1770064e3970e829dab2d8f88b1e2376abf9e816de6` |
+| `stage4/trials/C22_Stage4_Trials_Log.csv` | 39,984 | `7c02f1019e1f1564b69ab8452d9efa79857db5423113aabb7ba38bec8fb62625` |
 | `stage4/trials/C22_Stage4_Trials_Log.md` | 12,609 | `2fa9485c9daff83fba558645e5c3770f392cb90902eb739f488cf1780ef1c17d` |
 
 72 files.

@@ -43,6 +43,11 @@ def write() -> int:
          f"`stage4/code/verify_manifest.py`.", "",
          "**Campaigns 67-82 outcome seal: INTACT.** No sealed row was read to produce "
          "any file listed here.", "",
+         "Hashes are of the WORKING-TREE bytes as git stores them. `.gitattributes` "
+         "normalises `*.csv` to LF on commit, so a CSV written with CRLF hashes "
+         "differently before and after its first commit -- regenerate the manifest after "
+         "committing, not before. (This bit us once on the trials log; the content was "
+         "byte-identical modulo line endings.)", "",
          "SHA-256 of every Stage 4 artefact at the moment the protocol was declared ready "
          "for lock. Run `python stage4/code/verify_manifest.py --check` immediately before "
          "opening the seal, and again afterwards: together with the model artifact's own "
