@@ -68,15 +68,40 @@ primary test, whose eval coverage was only **2.29%** (488 trades). The C2 interv
 C4/X7 is **non-estimable, not refuted** — zero coverage means effect, CI and p are
 *undefined*, not zero. Never report it as a null.
 
-## 4. Open items carried into Stage 4
+## 4. Stage 3 feedback (verbatim, as received)
 
-1. **Stage 3 feedback (external).** Feedback was received and has not yet been worked
-   through. The one item captured so far: *"actually run the runtime allow-list assertion in
-   the confirmatory notebook."* Note the nuance already documented in
-   `results/Stage3_Validation_Results.md` §Compliance: the **frozen confirmatory notebook**
-   declared but never executed that assertion, while the **shipped `code/` model does execute
-   it and is covered by tests**. It is a test-enforcement gap in the evidence artefact, not
-   evidence that C2 leaked. **The full feedback text is not yet in this repo — add it.**
+> - Your locked-spec, one-look protocol is the template. Everyone should copy it.
+> - The Stage 2 loss-state finding (same behaviour is +36/lot after a loss, -52 after a win)
+>   is the cleanest leak-safe conditioning signal in the cohort.
+> - The Stage 3 primary test failed because it couldn't pass: 2.3% coverage, MDE of $229/lot.
+> - Re-scope to the loss-state size gate at 10-15% coverage. Compute the MDE first.
+>   Keep everything else about the protocol.
+> - Turn the habit-geometry reconstruction into a breach score. Those shrunken SL/TP habits
+>   are exactly what a risk desk wants.
+> - Actually run the runtime allow-list assertion in the confirmatory notebook.
+>   It was declared and never executed.
+
+**How to read this.** The protocol is endorsed and is to be carried into Stage 4 unchanged -
+the failure was one of *design power*, not of method. Nothing in section 2 is reopened by this
+feedback.
+
+**Number reconciliation.** The feedback's "+36 / -52" is the Research Bible's
+**+$35.83 after a loss vs -$52.15 after a win** (n = 1,403 / 1,249). See section 6.
+
+**Feedback item 6 - the allow-list assertion.** Precise status, already documented in
+`results/Stage3_Validation_Results.md` section Compliance: the **frozen confirmatory notebook**
+declared the runtime column-allowlist assertion but never executed it; the **shipped `code/`
+model does execute it and is covered by tests**. So this is a test-enforcement gap in the
+*evidence artefact*, not evidence that C2 leaked - and the fix for Stage 4 is to make the
+confirmatory notebook itself run the assertion, so that the guard is exercised where the
+confirmatory claim is actually made.
+
+## 5. Open items carried into Stage 4
+
+1. **Act on the Stage 3 feedback (section 4).** Three concrete asks: re-scope to the
+   loss-state size gate at 10-15% coverage with the MDE computed *first*; build the breach
+   score out of the shrunken SL/TP habits; and make the confirmatory notebook actually
+   execute the runtime allow-list assertion.
 2. **Known test-coverage limitation.** The truncation guard truncates by the *close* clock, so
    it does not validly exercise P1's *open* clock. 10 training targets affected, 2 of them
    P1-selected. P1's result is unchanged. Disclosed, not fixed.
@@ -84,7 +109,10 @@ C4/X7 is **non-estimable, not refuted** — zero coverage means effect, CI and p
    counts or shrinkage weights. Diagnosed post-hoc, deliberately not retro-fitted.
    The shipped model emits all of them.
 
-## 5. The most promising Stage 4 direction
+## 6. The most promising Stage 4 direction
+
+**Corroborated by the Stage 3 feedback (section 4), which names this as "the cleanest
+leak-safe conditioning signal in the cohort".**
 
 **The loss-state gate.** The same behaviour reverses sign depending on whether the trader's
 immediately preceding trade lost. From the Stage 1/2 Research Bible (`C22_Research_Bible_v1.md`,
@@ -126,7 +154,7 @@ vs 46,520 here); they are a reason to test, not a result. Promoting any of it wi
 pre-registration and a fresh holdout would repeat the exact error that produced the original
 X1 headline.
 
-## 6. Working rules that produced this result
+## 7. Working rules that produced this result
 
 Keep these for Stage 4 — they are why Stage 3 is defensible:
 
@@ -137,7 +165,7 @@ Keep these for Stage 4 — they are why Stage 3 is defensible:
 - Never silently change a scientific definition. Version the spec (this is why there are ten).
 - Report non-estimable as non-estimable.
 
-## 7. Data and confidentiality
+## 8. Data and confidentiality
 
 `data/trades/` contains C22's proprietary client trade files, and
 `results/Stage3_Model_Predictions.csv` is keyed by **real client account IDs**
