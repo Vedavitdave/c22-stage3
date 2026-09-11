@@ -41,9 +41,9 @@ import seal
 import strategy
 from features import build_entry_features, build_history
 from s4config import ALLOWED_CURRENT_COLS, N_BOOT, SEED
-from validate import (account_clustered_boot, boot_pvalue, cluster_boot_statistic,
-                      per_campaign, per_lot, sign_test, stat_equal_weighted, theta,
-                      theta_equal_weighted, verdict)
+from validate import (account_clustered_boot, boot_pvalue, campaign_positivity,
+                      cluster_boot_statistic, per_campaign, per_lot, sign_test,
+                      stat_equal_weighted, theta, theta_equal_weighted, verdict)
 
 
 def score_campaign(panel: pd.DataFrame, campaign: int, artifact: dict,
@@ -98,13 +98,16 @@ def evaluate(scored: pd.DataFrame, candidate: str, campaigns,
              confirmatory: bool = False) -> dict:
     """Apply the locked PRIMARY estimand and inference to one candidate's selection.
 
-    Primary = lot-weighted per-lot reverse profit, sum(rP)/sum(amount): the dollars
-    per lot C22's book actually earns. The Stage 3 equal-trade-weighted mean is
-    computed alongside for comparability and carries no verdict.
+    Primary = lot-weighted per-lot reverse profit, sum(rP)/sum(amount).
 
-    `confirmatory=True` only for the primary rule on the holdout; every other call
-    is development or exploratory and is labelled as such in the output.
+    THE CAMPAIGN DENOMINATOR IS THE LIST PASSED IN, ALWAYS.
+    Every campaign in `campaigns` appears in the per-campaign table, including one
+    that selects zero trades, and a campaign with no selected trades counts as NOT
+    POSITIVE. It is never dropped. When `confirmatory=True` the denominator and the
+    required count are additionally pinned to the locked 16 and 11 by
+    `verdict(official=True)`, which raises rather than adapts if they disagree.
     """
+    campaigns = [int(c) for c in campaigns]
     col = f"sel_{candidate}"
     sel = scored[scored[col].astype(bool)]
     n = len(sel)
@@ -112,23 +115,27 @@ def evaluate(scored: pd.DataFrame, candidate: str, campaigns,
                n_all=len(scored), coverage_all=n / len(scored) if len(scored) else np.nan,
                accounts=int(sel["accountId"].nunique()) if n else 0,
                lots=float(sel["amount"].sum()) if n else 0.0)
+    # The per-campaign table spans the FULL campaign list either way, so a
+    # zero-selection campaign is visible rather than absent.
+    pc = per_campaign(sel, campaigns)
+    pos = campaign_positivity(pc, len(campaigns))
     if n == 0:
         res.update(effect_per_lot=np.nan, ci_low=np.nan, ci_high=np.nan, p_value=np.nan,
-                   equal_weighted_per_lot=np.nan, campaigns_positive=0,
-                   n_campaigns=len(list(campaigns)), sign_test_p=np.nan,
-                   per_campaign=pd.DataFrame(),
-                   **verdict(0, 0.0, np.nan, np.nan, 0, len(list(campaigns))))
+                   equal_weighted_per_lot=np.nan, per_campaign=pc, **pos,
+                   n_campaigns=len(campaigns), sign_test_p=pos["sign_test_p_on_estimable"],
+                   **verdict(0, 0.0, np.nan, np.nan, pos["campaigns_positive"],
+                             len(campaigns), official=confirmatory))
         return res
     th, lo, hi, boot = account_clustered_boot(sel, n_boot=n_boot, seed=seed)
     p = boot_pvalue(th, boot)
     eq, eqlo, eqhi, _ = cluster_boot_statistic(sel, stat_equal_weighted,
                                                n_boot=n_boot, seed=seed)
-    pc = per_campaign(sel, campaigns)
-    k, ncamp, sp = sign_test(pc["effect_per_lot"])
     res.update(effect_per_lot=th, ci_low=lo, ci_high=hi, p_value=p,
                equal_weighted_per_lot=eq, equal_weighted_ci=(eqlo, eqhi),
-               campaigns_positive=k, n_campaigns=ncamp, sign_test_p=sp, per_campaign=pc,
-               **verdict(n, res["coverage_all"], th, p, k, ncamp))
+               per_campaign=pc, **pos, n_campaigns=len(campaigns),
+               sign_test_p=pos["sign_test_p_on_estimable"],
+               **verdict(n, res["coverage_all"], th, p, pos["campaigns_positive"],
+                         len(campaigns), official=confirmatory))
     return res
 
 
@@ -149,8 +156,12 @@ def format_result(res: dict) -> str:
         f"[{res['ci_low']:+.2f}, {res['ci_high']:+.2f}]   p = {res['p_value']:.4f}",
         f"    (Stage 3 equal-weighted, comparability only) "
         f"{res['equal_weighted_per_lot']:+.2f}/lot",
-        f"    campaigns positive: {res['campaigns_positive']}/{res['n_campaigns']}"
-        f"   (sign-test p = {res['sign_test_p']:.4f})",
+        f"    campaigns positive: {res['campaigns_positive']}/"
+        f"{res['n_campaigns_official']}   (required "
+        f"{res.get('campaign_sign_required','-')}; estimable in "
+        f"{res['campaigns_with_estimate']}, zero-selection in "
+        f"{res['campaigns_zero_selection']}; sign-test p on estimable = "
+        f"{res['sign_test_p_on_estimable']:.4f})",
         f"    verdict    = {res['verdict']} -- {res['meaning']}",
     ]
     return "\n".join(lines)

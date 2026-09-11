@@ -1,0 +1,57 @@
+===============================================================================
+C22 STAGE 4 v1.3 -- PRE-LOCK VERIFICATION SWEEP
+2026-09-11T08:57:04Z
+Python 3.10.12 | pandas 2.3.3 | numpy 2.2.6 | scipy 1.15.3
+Campaigns 33-66 ONLY. The seal is closed throughout.
+Reproduce: python stage4/code/prelock_verification.py --trades-dir "$DEV" --out <this file>
+===============================================================================
+
+### 1. Stage 4 test suite (development view)
+........................................................................ [ 33%]
+........................................................................ [ 66%]
+...........................s............................................ [ 99%]
+.                                                                        [100%]
+216 passed, 1 skipped in 10.84s
+
+### 2. Stage 4 test suite (shared folder) -- not requested this run
+
+### 3. FROZEN Stage 3 test suite
+.............................................                            [100%]
+45 passed in 5.43s
+
+### 4. Locked-run compliance and leakage guard groups
+........................................................................ [ 74%]
+................s........                                                [100%]
+96 passed, 1 skipped in 3.15s
+
+### 5. Source checks on the locked runner
+  encoded as 21 tests in stage4/code/tests/test_locked_run_compliance.py
+......................                                                   [100%]
+22 passed in 1.08s
+  all runner source checks PASS
+
+### 6. Banned-field / allow-list proof on development data
+  allow-list assertion fired on 11/11 banned current-trade fields (including one synthetic column absent from the panel)
+  scrambling reverseProfit (the TARGET) changed the selection on 0 of 46,520 trades
+  scrambling every outcome field that is NOT a declared history input (closePrice, durationSec, profit, commission, swap, reverseProfit) changed the selection on 0 of 46,520
+  scrambling the DECLARED history inputs (slPrice, tpPrice, closeDateTime, netProfit) changed the selection on 5477 of 46,520 -- this is expected and required: the rule fades after a prior closed LOSS, so prior netProfit IS the rule's basis. A pipeline unmoved by it would not be implementing the rule. CORRECTION: the first v1.3 sweep reported 0 for 'every banned field', which was wrong; the guarantee holds for non-inputs and the target, not for the history layer.
+
+### 6b. Row-order / determinism, stated precisely
+  shuffle WITHOUT the canonical re-sort -> selection differences: 2
+  shuffle + canonical re-sort      -> selection differences: 0
+  repeat-run byte-identical: True
+  DISCLOSED: 13 rows sit exactly on the 1.3 threshold and the gate is a strict '>'. prior_lot_mean is a mean, and floating-point summation is order-dependent in the last bit, so permuting WITHOUT the canonical sort moves 2 of 46,520 by one ULP. The loader always applies the sort, so the run is deterministic. NOT fixed -- widening the comparison would change the locked selection set after the threshold was fixed, which is the post-hoc adjustment this protocol exists to prevent.
+
+### 7. Manifest
+  NOT checked here, on purpose: this output file is itself a manifest entry, so a
+  check run from inside the sweep can never pass -- it would be hashing a file that
+  does not finish being written until the sweep ends. The manifest is regenerated
+  AFTER this sweep and committed with it. The check that matters is the one run
+  immediately before the seal opens, and again immediately after:
+      python stage4/code/verify_manifest.py --check
+
+### 8. Seal state at the end of this sweep
+  STAGE4_HOLDOUT_AUTHORIZED = False
+  holdout_authorized()      = False
+  Campaigns 67-82 outcome seal: INTACT
+===============================================================================

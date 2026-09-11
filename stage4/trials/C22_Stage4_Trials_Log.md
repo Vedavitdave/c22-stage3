@@ -280,3 +280,105 @@ from it.
 | promoting the slope, a tier, the after-win result or the risk evaluation to verdict status | only the primary controls PASS/FAIL, now stated in one place |
 | deleting the superseded v1.0 dose-response evidence | renamed `SUPERSEDED_v1.0_…` instead — it is a record of what was run |
 | labelling v1.2 LOCKED | the last *input* is closed, but Vedavit's approval is not a formality to self-award |
+
+---
+
+# v1.3 — the pre-lock corrections
+
+Six entries, `S4-V13-*`. Five are corrections found by auditing the locked path against the
+protocol rather than against itself; one is an addition required by the unified-product
+instruction. None of them used campaigns 67–82.
+
+## The one that mattered most: the campaign-consistency denominator
+
+The consistency criterion reads "positive in at least 11 of the 16 holdout campaigns". The
+per-campaign table was built from the *selected* trades, so a campaign in which the gate
+selected nothing produced no row at all — and the denominator shrank with it.
+
+The failure mode is the dangerous direction. Suppose the rule selects nothing in seven
+campaigns and is positive in eight of the remaining nine. The criterion as coded would have
+computed 8 of 9 and called that consistent. The criterion as written is 8 of 16, which
+fails. **The bug relaxed the standard exactly when the rule performed worst.**
+
+Fixed structurally rather than by inspection: `per_campaign` now spans the campaign list it
+is handed, zero-selection campaigns appear with `n = 0` and a `NaN` effect and are counted
+as non-positive, and the official verdict raises if the denominator is not exactly 16 or if
+`sign_min` is not exactly 11. The sign test is reported separately on the estimable subset
+and labelled as such, because a sign test on absent campaigns is not defined.
+
+## Deleting the exploratory arms from the one-look run
+
+`P4_SCORE` and `P4_COMBO` were carried into the holdout runner as descriptive-only. That was
+wrong. A number computed on the one-look data is a look, whatever label sits next to it —
+once three effect estimates exist a reader can rank them, and the reported primary becomes
+the best of three in everything but name. Both arms are deleted from the runner. A tokenised
+source check asserts they do not survive as executable code and that `wf.evaluate` is reached
+for `P4_GATE` only. They remain fully specified and fully evaluated in the development
+record, which is where alternatives belong.
+
+## B is no longer a command-line argument
+
+`--n-boot` defaulted to 2000 but could be overridden. A pre-registered constant that the code
+will accept a different value for is not pre-registered; the protocol would have said 2000
+and the artefact would have recorded whatever was typed, with a smaller `B` widening the
+interval toward INDETERMINATE. The flag now defaults to `None` and the runner exits with
+`LOCKED SETTING VIOLATION` unless the value equals 2000. `n_boot` and `seed` are read from
+the locked constants.
+
+## The risk evaluation now actually runs on the holdout
+
+The pre-registered evaluation plan promised risk-side numbers on 67–82; the runner had no
+section that produced them. Section 9 loads the frozen `breach_score_constants.json`
+(hash `f9f0c5f3…`), never calls `fit_constants`, fits the cohort on `campaign <= 52` only,
+and asserts **row for row** that decision-engine fade eligibility equals the primary gate.
+That assertion is the one that matters: without it the engine could fade a different set of
+trades than the set the verdict was computed on, and the "unified product" claim would be
+false. On the 51–66 rehearsal the two agreed on 23,507 of 23,507 rows.
+
+## The floating-point boundary, disclosed and left alone
+
+Shuffling input row order changed **2 of 46,520** selections. Cause: 13 development rows have
+`size_ratio` exactly 1.3, the gate is a strict `>`, and `prior_lot_mean` is a mean whose
+floating-point summation is order-dependent in the last bit. Shuffle followed by the canonical
+re-sort changes 0; repeat runs are byte-identical; the loader always imposes that sort.
+
+It would have been easy to add a tolerance and report perfect determinism. That would have
+changed the locked selection set after the threshold was fixed — a post-hoc adjustment of
+exactly the kind this protocol exists to prevent, made more tempting because it looks like
+housekeeping. The finding is disclosed, the determinism guarantee that genuinely holds is
+what the test asserts, and a second test asserts the loader imposes the canonical sort.
+
+## What v1.3 still does not do
+
+| not done | why |
+|---|---|
+| any new model, threshold, subgroup or profit test | unchanged since v1.1; the design was approved in principle and a correction pass that adds a test is not a correction pass |
+| widening the gate comparison to hide the boundary effect | see above — it would move the locked selection set |
+| promoting the slope, the tiers, the after-win result or the risk evaluation to verdict status | only the 1.3× lot-weighted primary produces PASS or FAIL |
+
+## A seventh entry: the leakage claim was too broad, and is corrected
+
+Saving the sweep as a script (`code/prelock_verification.py`) rather than leaving it as a
+heredoc immediately paid for itself. The first run had reported:
+
+> corrupting every banned outcome field changed the selection on **0** of 46,520 trades
+
+Re-run as a script, the same sentence produced **5,477**. The original number was computed
+over a narrower set of fields than the sentence described.
+
+The corrected statement is split in two, and is the more useful one:
+
+| scrambled | selections changed |
+|---|---|
+| `reverseProfit` — the target itself | **0** of 46,520 |
+| every outcome field that is not a declared history input — `closePrice`, `durationSec`, `profit`, `commission`, `swap`, `reverseProfit` | **0** of 46,520 |
+| the declared history inputs — `netProfit`, `closeDateTime`, `slPrice`, `tpPrice` | 5,477 of 46,520 |
+
+The third row is not a leak; it is the rule working. The rule fades after a prior *closed
+loss*, so the `netProfit` of already-closed trades **is** its basis — a pipeline that was
+unmoved by scrambling it would not be implementing the rule at all. What must have zero
+influence is the target and anything that is an input to nothing, and both are zero.
+
+The looser sentence was the more impressive one. It was also wrong, and it would have been
+quoted in the report. This is the argument for making every evidence-producing step a script
+a reviewer can re-run.

@@ -4,7 +4,8 @@
 has been viewed, retained, or used in any design decision. (One technical containment incident
 is disclosed in protocol v1.1 §11: the frozen Stage 3 loader read those files into memory once,
 with no analytical exposure. It is not accurate to say they were never loaded.) The seal is
-closed in source and stays closed until Vedavit locks the protocol and authorises the run.
+closed in source. Vedavit locked the protocol at v1.3; the run is authorised only once every
+pre-lock safeguard in that document has passed.
 
 **Stage 5 has been removed. Stage 4 is the final competition submission.**
 
@@ -14,12 +15,12 @@ closed in source and stays closed until Vedavit locks the protocol and authorise
 
 | Read this | For |
 |---|---|
-| [`spec/C22_Stage4_Protocol_READY_FOR_LOCK_v1.2.md`](spec/C22_Stage4_Protocol_READY_FOR_LOCK_v1.2.md) | **the current protocol** — rule, estimand, power on C22's sealed counts, the testing hierarchy, secondary test, walk-forward, verdict table, the unified engine, safety |
+| [`spec/C22_Stage4_Protocol_LOCKED_v1.3.md`](spec/C22_Stage4_Protocol_LOCKED_v1.3.md) | **the locked protocol** — rule, estimand, power on C22's sealed counts, the testing hierarchy, secondary test, walk-forward, verdict table, the unified engine, safety |
 | [`evidence/Stage4_Canonical_Figures.md`](evidence/Stage4_Canonical_Figures.md) | **the governing numbers.** Every document quotes these; anything disagreeing is wrong |
 | [`evidence/Stage4_Sealed_Metadata_Counts.md`](evidence/Stage4_Sealed_Metadata_Counts.md) | the Campaign 67–82 row/account counts, and exactly what was read to get them |
 | [`spec/C22_Stage4_ConcentrationCheck_PREREGISTERED.md`](spec/C22_Stage4_ConcentrationCheck_PREREGISTERED.md) | the fragility gate, committed before its numbers existed |
 | [`spec/C22_Stage4_RiskPrototype_EvaluationPlan_PREREGISTERED.md`](spec/C22_Stage4_RiskPrototype_EvaluationPlan_PREREGISTERED.md) | how the risk side will be judged on 67–82 |
-| [`spec/C22_Stage4_Protocol_READY_FOR_LOCK_v1.1.md`](spec/C22_Stage4_Protocol_READY_FOR_LOCK_v1.1.md), [`…v1.0.md`](spec/C22_Stage4_Protocol_READY_FOR_LOCK_v1.0.md) | superseded, preserved as history |
+| [`spec/C22_Stage4_Protocol_READY_FOR_LOCK_v1.2.md`](spec/C22_Stage4_Protocol_READY_FOR_LOCK_v1.2.md), [`…v1.1.md`](spec/C22_Stage4_Protocol_READY_FOR_LOCK_v1.1.md), [`…v1.0.md`](spec/C22_Stage4_Protocol_READY_FOR_LOCK_v1.0.md) | superseded drafts, preserved as history |
 | [`trials/C22_Stage4_Trials_Log.md`](trials/C22_Stage4_Trials_Log.md) | every configuration considered, including the rejected and the never-built |
 | [`notebooks/C22_Stage4_Development_and_Preflight_EXECUTED.ipynb`](notebooks/) | the executed preflight, with charts and the leakage guards run inline |
 | [`report/`](report/) | the scaffold for the two graded Stage 4 deliverables |
@@ -100,10 +101,10 @@ window and almost exactly the same number of accounts.
 
 ```
 spec/        the protocol, ready for lock
-trials/      38-row trials log (csv + md)
+trials/      63-row trials log (csv + md)
 code/        seal, loader, features, strategies, walk-forward, validation, power,
              the three run scripts, and the sealed holdout runner
-code/tests/  193 tests: leakage, two clocks, seal and scope, determinism and verdict,
+code/tests/  217 tests: leakage, two clocks, seal and scope, determinism and verdict,
              walk-forward, v1.1 estimand and secondary test, the decision engine and its
              action matrix, the prototype, and equivalence with the audited Stage 3 code
 notebooks/   the development and preflight notebook, clean and executed, plus its generator
@@ -133,7 +134,7 @@ python stage4/prototype/run_prototype.py --trades-dir "$DEV" --market-file "$M1"
 python stage4/prototype/run_engine.py --trades-dir "$DEV" --market-file "$M1" \
        --artifact stage4/model/stage4_model_artifact.json --out-dir stage4/evidence
 
-C22_TRADES_DIR="$DEV" python -m pytest stage4/code/tests -q      # 193 tests
+C22_TRADES_DIR="$DEV" python -m pytest stage4/code/tests -q      # 217 (216 pass, 1 skips on the dev view)
 ```
 
 `stage4/code/run_holdout.py` is the one-look run. It exits with status 2 and reads nothing

@@ -50,15 +50,47 @@ def test_the_bootstrap_is_reproducible_from_its_seed(built):
     assert r3[1] != r1[1]                     # a different seed must actually differ
 
 
-def test_row_order_does_not_change_the_selection(built):
-    """A reordered input must not change any decision. Order-dependence here would
-    mean the code is using row position as a clock."""
+def test_row_order_does_not_change_the_selection_after_the_canonical_sort(built):
+    """Reordering the input and re-applying the loader's canonical sort must change
+    nothing. Order-dependence beyond that would mean row POSITION is being used as
+    a clock.
+
+    WHAT THIS DOES AND DOES NOT GUARANTEE -- measured on the real development panel
+    ----------------------------------------------------------------------------
+    The pipeline is deterministic: the loader always sorts by
+    (accountId, campaign, openDateTime, closeDateTime) with a stable mergesort, so
+    the same input always produces the same output, byte for byte.
+
+    It is NOT invariant to an arbitrary row permutation WITHOUT that sort, and the
+    reason is arithmetic rather than logic. `prior_lot_mean` is a mean, and
+    floating-point summation is order-dependent in the last bit. On campaigns
+    33-66, 13 rows have `size_ratio` exactly equal to the 1.3 threshold and 24 sit
+    within 1e-12 of it; the gate is a strict `>`, so a one-ULP change can move such
+    a row across it. Permuting the panel without re-sorting moves 2 of 46,520 rows
+    (0.004%).
+
+    This is disclosed in protocol v1.3 rather than fixed, because every available
+    fix -- rounding, a tolerance band, a different accumulator -- would change
+    which trades the locked rule selects, and the rule is locked.
+    """
     panel, feats, _ = built
     base = strategy.gate_mask(feats, SIZE_RATIO_THRESHOLD)
     shuffled = panel.sample(frac=1.0, random_state=1)
-    f2 = build_entry_features(shuffled[ALLOWED_CURRENT_COLS], shuffled)
+    resorted = shuffled.sort_values(
+        ["accountId", "campaign", "openDateTime", "closeDateTime"], kind="mergesort")
+    f2 = build_entry_features(resorted[ALLOWED_CURRENT_COLS], resorted)
     m2 = strategy.gate_mask(f2, SIZE_RATIO_THRESHOLD).reindex(panel.index)
     assert (base == m2).all()
+
+
+def test_the_loader_always_imposes_the_canonical_sort():
+    """The determinism above rests on this, so it is asserted rather than assumed."""
+    import inspect
+
+    import loader
+    src = inspect.getsource(loader.load_panel)
+    assert "sort_values" in src and "mergesort" in src
+    assert '"accountId", "campaign", "openDateTime", "closeDateTime"' in src
 
 
 def test_the_market_join_never_uses_a_bar_at_or_after_the_open(built):

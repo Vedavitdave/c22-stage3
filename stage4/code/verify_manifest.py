@@ -41,8 +41,13 @@ def write() -> int:
     L = ["# Stage 4 artefact manifest (pre-holdout)", "",
          f"Generated {datetime.now(timezone.utc).isoformat()} by "
          f"`stage4/code/verify_manifest.py`.", "",
-         "**Campaigns 67-82 outcome seal: INTACT.** No sealed row was read to produce "
-         "any file listed here.", "",
+         "**Campaigns 67-82 outcome seal: INTACT.** No Campaign 67-82 OUTCOME, summary, "
+         "effect or statistic was read, retained or used to produce any file listed here. "
+         "One authorised metadata count WAS performed on those files -- the `accountId` "
+         "column only, campaign taken from the filename, under C22's explicit "
+         "authorisation of 10 September 2026 -- and its aggregate results are in "
+         "`Stage4_Sealed_Metadata_Counts.md`. Saying no sealed row was ever read would be "
+         "inaccurate; saying no sealed outcome was read is accurate.", "",
          "Hashes are of the WORKING-TREE bytes as git stores them. `.gitattributes` "
          "normalises `*.csv` to LF on commit, so a CSV written with CRLF hashes "
          "differently before and after its first commit -- regenerate the manifest after "

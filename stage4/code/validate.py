@@ -36,7 +36,8 @@ import pandas as pd
 
 from s4config import (ALPHA, CAMPAIGN_SIGN_MIN, CAMPAIGN_SIGN_PROPORTION,
                       ECONOMIC_HURDLE_PER_LOT, ESCALATION_TIERS,
-                      MIN_COVERAGE_FOR_VERDICT, N_BOOT, SECONDARY_SLOPE_ALPHA, SEED)
+                      MIN_COVERAGE_FOR_VERDICT, N_BOOT, N_HOLDOUT_CAMPAIGNS,
+                      SECONDARY_SLOPE_ALPHA, SEED)
 
 
 # ---------------------------------------------------------------------------
@@ -281,6 +282,47 @@ def per_campaign(df_sel: pd.DataFrame, campaigns) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def campaign_positivity(pc: pd.DataFrame, n_campaigns_official: int) -> dict:
+    """Count positive campaigns against the OFFICIAL denominator.
+
+    THE BUG THIS FIXES
+    ------------------
+    `sign_test` drops campaigns whose effect is NaN, which is what a campaign
+    that selects zero trades produces. Feeding its returned `n` into the
+    consistency rule meant a zero-selection campaign vanished from the
+    denominator, and `ceil(9/14 x n)` then quietly asked for 10 of 15 instead of
+    11 of 16. A campaign where the rule fired on nothing would have made the
+    criterion EASIER to satisfy.
+
+    The locked criterion is, and always was, "positive in at least 11 of the 16
+    campaigns 67-82". So:
+
+      * the denominator is fixed at `n_campaigns_official` -- 16 -- always;
+      * a campaign with no selected trades counts as NOT POSITIVE. It does not
+        disappear. We did not observe a positive campaign there, and "we could
+        not measure it" must never be scored as "it passed";
+      * `campaigns_with_estimate` is reported separately, because how many
+        campaigns the rule actually fired in is worth knowing -- it just is not
+        the denominator.
+    """
+    e = pc["effect_per_lot"]
+    positive = int((e > 0).fillna(False).sum())
+    with_estimate = int(e.notna().sum())
+    zero_selection = int((pc["n"] == 0).sum())
+    if len(pc) != n_campaigns_official:
+        raise AssertionError(
+            f"CAMPAIGN SCOPE ERROR: per-campaign table has {len(pc)} rows but the "
+            f"official denominator is {n_campaigns_official}. Every campaign in "
+            f"scope must appear, including those that select nothing.")
+    k, n_est, p = sign_test(e)
+    return dict(campaigns_positive=positive,
+                n_campaigns_official=int(n_campaigns_official),
+                campaigns_with_estimate=with_estimate,
+                campaigns_zero_selection=zero_selection,
+                sign_test_p_on_estimable=p,
+                sign_test_n_estimable=n_est)
+
+
 def sign_test(effects: pd.Series) -> tuple[int, int, float]:
     """Count positive campaigns and give the exact two-sided binomial p (diagnostic)."""
     from scipy.stats import binomtest
@@ -359,7 +401,8 @@ def verdict(n_selected: int, coverage: float, theta_hat: float, p_value: float,
             campaigns_positive: int, n_campaigns: int,
             hurdle: float = ECONOMIC_HURDLE_PER_LOT,
             alpha: float = ALPHA, sign_min: int | None = None,
-            min_coverage: float = MIN_COVERAGE_FOR_VERDICT) -> dict:
+            min_coverage: float = MIN_COVERAGE_FOR_VERDICT,
+            official: bool = False) -> dict:
     """Apply the pre-declared Stage 4 v1.1 verdict table.
 
     Axes:
@@ -374,7 +417,21 @@ def verdict(n_selected: int, coverage: float, theta_hat: float, p_value: float,
     calling that a failure would misreport "we could not test it" as "we tested
     it and it does not work".
     """
-    if sign_min is None:
+    if official:
+        # The one-look run. The denominator and the required count are the LOCKED
+        # values, taken from configuration rather than derived from whatever the
+        # data happened to produce. A derived requirement is a requirement that
+        # can move, and this one must not.
+        if n_campaigns != N_HOLDOUT_CAMPAIGNS:
+            raise AssertionError(
+                f"OFFICIAL VERDICT SCOPE ERROR: denominator is {n_campaigns}, "
+                f"must be exactly {N_HOLDOUT_CAMPAIGNS} (campaigns 67-82).")
+        if sign_min is not None and sign_min != CAMPAIGN_SIGN_MIN:
+            raise AssertionError(
+                f"OFFICIAL VERDICT SCOPE ERROR: sign_min is {sign_min}, must be "
+                f"exactly {CAMPAIGN_SIGN_MIN}.")
+        sign_min = CAMPAIGN_SIGN_MIN
+    elif sign_min is None:
         sign_min = int(np.ceil(CAMPAIGN_SIGN_PROPORTION * n_campaigns))
     if n_selected == 0:
         return dict(verdict="NON-ESTIMABLE", significant=None, above_hurdle=None,
@@ -401,5 +458,7 @@ def verdict(n_selected: int, coverage: float, theta_hat: float, p_value: float,
     else:
         v = "FAIL"
     return dict(verdict=v, significant=S, above_hurdle=E, consistent=C,
-                campaign_sign_required=int(sign_min), hurdle=hurdle,
+                campaign_sign_required=int(sign_min),
+                campaign_denominator=int(n_campaigns),
+                official=bool(official), hurdle=hurdle,
                 meaning=VERDICT_MEANINGS[v])

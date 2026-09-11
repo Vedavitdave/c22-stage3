@@ -1,8 +1,8 @@
 # Stage 4 artefact manifest (pre-holdout)
 
-Generated 2026-09-11T07:05:14.962314+00:00 by `stage4/code/verify_manifest.py`.
+Generated 2026-09-11T08:58:14.945146+00:00 by `stage4/code/verify_manifest.py`.
 
-**Campaigns 67-82 outcome seal: INTACT.** No sealed row was read to produce any file listed here.
+**Campaigns 67-82 outcome seal: INTACT.** No Campaign 67-82 OUTCOME, summary, effect or statistic was read, retained or used to produce any file listed here. One authorised metadata count WAS performed on those files -- the `accountId` column only, campaign taken from the filename, under C22's explicit authorisation of 10 September 2026 -- and its aggregate results are in `Stage4_Sealed_Metadata_Counts.md`. Saying no sealed row was ever read would be inaccurate; saying no sealed outcome was read is accurate.
 
 Hashes are of the WORKING-TREE bytes as git stores them. `.gitattributes` normalises `*.csv` to LF on commit, so a CSV written with CRLF hashes differently before and after its first commit -- regenerate the manifest after committing, not before. (This bit us once on the trials log; the content was byte-identical modulo line endings.)
 
@@ -10,7 +10,7 @@ SHA-256 of every Stage 4 artefact at the moment the protocol was declared ready 
 
 | file | bytes | sha256 |
 |---|---|---|
-| `stage4/README.md` | 9,065 | `8b1faed1a8fe6c4838363c7c657f127d6c6babec4b31333b2e5a9129734f7900` |
+| `stage4/README.md` | 9,200 | `9fade5e5eebe6385672db7774e884715251087fe52d02988526e8f269ae6d4fb` |
 | `stage4/code/artifact.py` | 10,801 | `d3b48c817828a8af51b18da66d1765083daf1364e5e69849405cbdfa2f787277` |
 | `stage4/code/count_sealed_metadata.py` | 9,225 | `26b5d9845313d67fe76e3bdf8ccb5cb0c9090af142631146f8bad7a006eb6210` |
 | `stage4/code/features.py` | 10,882 | `8bf38e6ef6444ba01d10b6c8ae6d578e55f791aaddce31ad4cc2ba9241d3ac4d` |
@@ -19,9 +19,10 @@ SHA-256 of every Stage 4 artefact at the moment the protocol was declared ready 
 | `stage4/code/make_sealed_inventory.py` | 4,492 | `de144ef88a6aa0806a561c0c705b538f8398079b28b5f47a786e37a63d480a02` |
 | `stage4/code/market.py` | 4,828 | `b992d82a2c9926a6b70a99bc72d6e3c4212cce670adad0dc38779cb583c1f089` |
 | `stage4/code/power.py` | 13,818 | `e8b8645f2e988af79edd8e9291c352c1dc7814887ac56372f8f1f1875c77043f` |
+| `stage4/code/prelock_verification.py` | 11,444 | `c151bf993fe4bd1a183a7e37447545cfbe774dcf0a0d4b805bbb0aa6cea9eafb` |
 | `stage4/code/run_calibration.py` | 11,294 | `2dcacaca3ac04f975fe9acbf6366fd23cc707e851e132831f65f290ec3f40bb9` |
 | `stage4/code/run_development.py` | 11,334 | `9972506b20c1e4260ec7c8f376c75d703b4cec42c7007a48ece11a7a26ed158e` |
-| `stage4/code/run_holdout.py` | 10,111 | `1cd5bf5c4ad74a7cce6032a132e423ced06e927ef72ba6963e94f46ff96dde4c` |
+| `stage4/code/run_holdout.py` | 17,697 | `1bd03591b8e67da803b997c0f44f8413ebc85d701d4f7b70e292e1bd5b89ce0b` |
 | `stage4/code/s4config.py` | 7,819 | `5e615c518444160b2d7bddee7ab2b8022e7aa4cef2ab8ea5b273eb4fe732fa58` |
 | `stage4/code/s4loader.py` | 6,230 | `4c4fd223251adc8bf07d4e99b04e2d34c742ffc8428f167302b830f5fb44177d` |
 | `stage4/code/seal.py` | 5,157 | `9b5f85e701b4925dbb37970ff639cc067a8ae732cd231c8d282430018e0eeff5` |
@@ -30,17 +31,18 @@ SHA-256 of every Stage 4 artefact at the moment the protocol was declared ready 
 | `stage4/code/tests/conftest.py` | 328 | `9a16e83eaddcc030809762b47a8cd18548c3961996c291b78e8bdb170b688110` |
 | `stage4/code/tests/synth.py` | 3,146 | `fef91bd6eba95b45fcab593c6da4e79a855d5850ac6ff0c7a4109884b8c6bf21` |
 | `stage4/code/tests/test_decision_engine.py` | 7,618 | `c701bb21f1c741b2ad1db4cc6640c6dd21c028022c2d4187f04d956c8f5146fa` |
-| `stage4/code/tests/test_determinism_and_verdict.py` | 9,487 | `43040f8dc25918eb1e43fe1f038886951973f707e9113ccde8787ae370c2d8b4` |
+| `stage4/code/tests/test_determinism_and_verdict.py` | 11,155 | `ce2362374bd612e023feed00cbb7cb70cdccb3ac0f0b6b1f277368d3243e72d7` |
 | `stage4/code/tests/test_leakage_guards.py` | 6,339 | `6be2b7e0f6fa5bb40b97bc491cb7d420d6750d017e8ee33144619c8773d6b694` |
+| `stage4/code/tests/test_locked_run_compliance.py` | 9,537 | `a8e1192ee8c26abd3d8186257f322b5f072deddab705e2d16763e851d7fa526b` |
 | `stage4/code/tests/test_matches_stage3.py` | 3,578 | `2b59ae04741456bbe965da5dc7affdbcbc0912e4b22e5d3262bc3960ce169978` |
 | `stage4/code/tests/test_metadata_counter.py` | 6,206 | `3fca10e0ff492fe964507fc1c385980c6df412eaed2139a736951b2b0d640958` |
 | `stage4/code/tests/test_seal_and_scope.py` | 6,417 | `51f42419d87acbaf745904015a146068881d4f81f3bb8ace3d62c32a418d7340` |
 | `stage4/code/tests/test_two_clocks.py` | 6,135 | `ac513f612bb05c74a7213ea79c751eef442018592214d2dceedcbb95d21ac696` |
 | `stage4/code/tests/test_v11_estimand_and_secondary.py` | 9,767 | `8a5496e30152747594b7bc1c8604bf555258ea8efc02b21edd28f83a8df6ef7e` |
 | `stage4/code/tests/test_walkforward.py` | 5,846 | `78d719937c6d13f01088cb8272994c0d68eabf939375900e74249a23420dc984` |
-| `stage4/code/validate.py` | 18,793 | `3fa09d2e3bc7a8d2c9c85f4ae6b2edd259f14d1307e31a492b8b2c85228cd981` |
-| `stage4/code/verify_manifest.py` | 4,518 | `80f873b8c2213169c759df40949b5d692d6863456611326775c8fcc7f086b627` |
-| `stage4/code/walkforward.py` | 7,796 | `79378e9d48117a4af5b14c9612816115aaa7a5343192a78e08bd54ae5c4167f7` |
+| `stage4/code/validate.py` | 21,791 | `7a97ff55d00df8b0841c5938a0e98489029828d03cc87ac197c0345f9892b79a` |
+| `stage4/code/verify_manifest.py` | 4,994 | `9187218598f5f4119fa258b2f49753eba168fe36993531ec6aea95fa6ded23d7` |
+| `stage4/code/walkforward.py` | 8,538 | `4586999b76403843c29c851f387007cdda4a5b25aadf1ad1cd2ac3905b3ea78f` |
 | `stage4/evidence/SUPERSEDED_v1.0_Stage4_Development_DoseResponse.csv` | 282 | `2b43ee40d636b70cb664ff0522db9bb712fe3b77c7952b814f45a1942f5596b0` |
 | `stage4/evidence/Stage4_Calibration_Run_Metadata.json` | 729 | `59628c1eae11634cbd2f2ddf3d64efb8d686afc3fbb84f53711ba19e0f833152` |
 | `stage4/evidence/Stage4_Canonical_Figures.md` | 6,167 | `6125176978cd4345d026af8a810a3245d11e11ee887c8eee9d8eef772a1a16d0` |
@@ -64,11 +66,20 @@ SHA-256 of every Stage 4 artefact at the moment the protocol was declared ready 
 | `stage4/evidence/Stage4_Sealed_Metadata_Counts.md` | 2,207 | `85e5cb9e6c91d0a15535298fce7e6c093187dbf0d7911449502143467ad0f9a5` |
 | `stage4/evidence/Stage4_Secondary_Slope.json` | 435 | `a1b0a688683088dba7acf833f3b3a9cb95ffa806b961f142324a823dbf195288` |
 | `stage4/evidence/Stage4_Threshold_Calibration.csv` | 1,123 | `6e17e57b2db4bb00c22d3c236f17dadcdcd7ba80e1f1a492d1dd00422eb31f88` |
+| `stage4/evidence/rehearsal/Rehearsal_Stage4_Holdout_Engine_ByCampaign.csv` | 6,024 | `1ef2c42c5139405316d18fc89eec2fc75d179c1f6a4184288f68bdef331cd868` |
+| `stage4/evidence/rehearsal/Rehearsal_Stage4_Holdout_Escalation_Tiers.csv` | 429 | `16b4b6f87c28682f8acaa8fdab0a32ff56219875ac211b6d9e0410896c987bef` |
+| `stage4/evidence/rehearsal/Rehearsal_Stage4_Holdout_PerCampaign.csv` | 959 | `0e9370e347281c75c3dbf53bb377b5f88403857fdc53cf7e9bba0186ffbf6bf0` |
+| `stage4/evidence/rehearsal/Rehearsal_Stage4_Holdout_Result.json` | 3,489 | `63ea8a736be8acff5d39d47c39c091b90360a6d79cfbb317379d35475385c10d` |
+| `stage4/evidence/rehearsal/Rehearsal_Stage4_Holdout_Risk_ActionSummary.csv` | 710 | `24ebbf2959c131afd3226645a8df6f8bf3333e149b62946b1594055d3b74e830` |
+| `stage4/evidence/rehearsal/Rehearsal_Stage4_Holdout_Risk_Evaluation.json` | 729 | `f0b2f4d1788b36e577493a72abd75c3cc8ab7f84796ea754897a087e28691a4f` |
+| `stage4/evidence/rehearsal/Rehearsal_Stage4_Holdout_Risk_TierDistribution.csv` | 305 | `b7275a01409651aaea549a27f5170cee01ecf922e6d8d24169c750cb2be08e48` |
 | `stage4/evidence/runs/Stage4_Calibration_OUTPUT.txt` | 9,829 | `494d1fe88b5f9472408f0ecfd8af7da927c2bc00114a30e32323ea8195f4a563` |
 | `stage4/evidence/runs/Stage4_Development_OUTPUT.txt` | 6,888 | `be99517240d928807d931ce3694f72c1d6fd3a4e4296e2699d1c94102e7be5e0` |
 | `stage4/evidence/runs/Stage4_Engine_OUTPUT.txt` | 5,459 | `bc56c65d61e4ca54338a940916bde39821084b2c0d13b0dcd9a236eee6a0a64e` |
 | `stage4/evidence/runs/Stage4_Holdout_SEAL_REFUSAL.txt` | 722 | `5fb404b43c0a7de2987942b32d02cf9b56a75fc57477735fdbcb1cbaaeb98d5b` |
+| `stage4/evidence/runs/Stage4_PreLock_Verification_v1.3.txt` | 3,828 | `fd9f5ca9dba038d975443db4cad2163586315cc567f4b4bef28a91e723c8a54c` |
 | `stage4/evidence/runs/Stage4_Prototype_OUTPUT.txt` | 4,779 | `fe0fd3d470d1299818862cab0c8747ad23c5de6b27477d0511c4b7e8ec876fdc` |
+| `stage4/evidence/runs/Stage4_Rehearsal_OUTPUT_v1.3.txt` | 9,626 | `467dbb9a10eaa207659008d2c864ecd7f1ba5023d3b61c1abbfe0a486bfa3e87` |
 | `stage4/evidence/runs/Stage4_Sealed_Metadata_OUTPUT.txt` | 1,490 | `3cd938ced965c95d2585386388888023e082f71cf5d8ca1821682c6b3217bf3b` |
 | `stage4/evidence/runs/Stage4_Test_Suite_OUTPUT.txt` | 21,744 | `9abb9b737b4c958c6eab1b10831999b226c92fa3ed9a9021442d66f2930b2e9d` |
 | `stage4/model/stage4_model_artifact.json` | 7,886 | `e4aaed43c0dc9d74031cc4226f67c6dc688a6aa79b7df859cdc787800343c8df` |
@@ -84,14 +95,15 @@ SHA-256 of every Stage 4 artefact at the moment the protocol was declared ready 
 | `stage4/report/C22_Stage4_Report_SCAFFOLD.md` | 12,142 | `da4a32adacdea97268a59eb22a0ded7c7cf8a8e9432a258b0ba346a5232c75e2` |
 | `stage4/requirements.txt` | 124 | `8d91dfe5624631607744f97d2e3b9b557a441ba3f5aaf4afd2206ca49a976f1d` |
 | `stage4/spec/C22_Stage4_ConcentrationCheck_PREREGISTERED.md` | 4,735 | `3df2eccec02bd9a94f4b89fb420352e7fae31f08765c22e56b09cb7e766ab7a0` |
+| `stage4/spec/C22_Stage4_Protocol_LOCKED_v1.3.md` | 44,034 | `8863e4d2a9316a73f17c6cde5ced43c31e2b7733fb0110345cffa65a5ea3e9ed` |
 | `stage4/spec/C22_Stage4_Protocol_READY_FOR_LOCK_v1.0.md` | 27,885 | `cc62f0130d403c5593fb52ba884720f8fd6e0aa9ef346e4371d2564fa972a4ad` |
 | `stage4/spec/C22_Stage4_Protocol_READY_FOR_LOCK_v1.1.md` | 33,809 | `9a51ad403f4b830401b38c756d622702255f4172c1bc08e25aa30b93e96b9808` |
 | `stage4/spec/C22_Stage4_Protocol_READY_FOR_LOCK_v1.2.md` | 39,322 | `f87c1b8939bee1c4a7c0200c447e5ac2e09127aa7247841c9eb48b721204b527` |
 | `stage4/spec/C22_Stage4_RiskPrototype_EvaluationPlan_PREREGISTERED.md` | 4,416 | `3fd3ca38dd66f1de12621e894eec0f591a105b1a1bd0003a23e85e42bcd9d558` |
-| `stage4/trials/C22_Stage4_Trials_Log.csv` | 43,439 | `ca7805476d4a00dc575e52f0da946d103e4e81a50c57a7058317fdda4f6cc23c` |
-| `stage4/trials/C22_Stage4_Trials_Log.md` | 16,237 | `c6ff6795ccdff19a4aae5e2d623128c6d2be2640455e7b673d46391cf157183f` |
+| `stage4/trials/C22_Stage4_Trials_Log.csv` | 50,730 | `a671968bd879e4421d5c5de810d6d154b7118c384ae9efb3b299f8c9c96ea8db` |
+| `stage4/trials/C22_Stage4_Trials_Log.md` | 22,341 | `bf96f215cd2dcb4f7f0dca0351426b41760ccf064e495f463b91cb9142b125cb` |
 
-80 files.
+92 files.
 
 ## Frozen Stage 3 artefacts referenced but NOT modified
 

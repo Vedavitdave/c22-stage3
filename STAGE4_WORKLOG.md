@@ -115,3 +115,42 @@ Do not rewrite earlier entries. Append a new dated entry after every material an
 - **Decisions made:** no model, threshold, subgroup or profit test added, removed or altered. Testing hierarchy written into §8. v1.2 deliberately **not** labelled LOCKED.
 - **Decisions needed from Vedavit:** approve this final summary, at which point v1.2 can be marked LOCKED and the one-look run authorised. Optionally, whether to ask C22 to promote the after-win do-not-fade result to a confirmatory test — that must be decided before the seal opens.
 - **Next recommended step:** Vedavit reviews v1.2 §8 (hierarchy) and §7 (power on the real counts). On approval: mark v1.2 LOCKED, set `STAGE4_HOLDOUT_AUTHORIZED = True`, export the phrase, run `verify_manifest.py --check`, run `run_holdout.py` **exactly once**, re-check the manifest, then write the report.
+
+### 2026-09-11 16:55 SGT (08:55 UTC) — v1.3 pre-lock corrections; protocol LOCKED; **one-look run NOT executed**
+
+- **Agent:** Claude (Opus 5, Cowork)
+- **Objective:** Apply Vedavit's five pre-lock corrections, rebuild and verify, lock protocol v1.3, and — conditional on every safeguard passing — execute the one-look run on campaigns 67–82.
+- **Starting state:** `main` at `34c65cf`, in sync with origin.
+- **Outcome in one line:** corrections applied and verified; **v1.3 is LOCKED; the seal was NOT opened, because a safeguard Vedavit made the run conditional on could not be satisfied from this environment.** See "Why the run did not proceed" below.
+- **Campaigns 67–82 outcome seal:** **INTACT.** No outcome, summary, effect or statistic from those campaigns was viewed, retained or used. `STAGE4_HOLDOUT_AUTHORIZED` is still `False` in source and the environment phrase was never exported.
+
+**The five corrections (Section A)**
+
+1. **Campaign-consistency denominator.** `per_campaign` now spans the campaign list it is handed; zero-selection campaigns appear with `n = 0` and a `NaN` effect and count as non-positive; the official verdict raises unless the denominator is exactly 16 and `sign_min` is exactly 11. The bug relaxed the criterion exactly when the rule performed worst — 8 of 9 surviving campaigns would have scored "consistent" where the written rule says 8 of 16 fails.
+2. **Exploratory arms deleted from the one-look runner.** `P4_SCORE` and `P4_COMBO` are gone. A descriptive label is not a statistical control: once three estimates exist on the one-look data, the reported primary is the best of three in all but name.
+3. **`B` is no longer overridable.** `--n-boot` defaults to `None`; the runner exits with `LOCKED SETTING VIOLATION` unless the value equals 2000. `n_boot` and `seed` come from the locked constants.
+4. **Risk-prototype evaluation added to the runner (section 9).** Loads the frozen `breach_score_constants.json` (`f9f0c5f3…`), never calls `fit_constants`, fits the cohort on `campaign <= 52` only, and asserts **row for row** that decision-engine fade eligibility equals the primary gate. On the 51–66 rehearsal: 23,507 of 23,507.
+5. **Documentation.** README, trials log (7 new `S4-V13-*` rows, 63 total) and protocol all point at `spec/C22_Stage4_Protocol_LOCKED_v1.3.md`. v1.0–v1.2 preserved.
+
+**Rebuild and verification (Section B)**
+
+- Stage 4 suite: **216 passed, 1 skipped** of 217 collected (development view). Frozen Stage 3 suite: **45 passed**. Locked-run compliance + leakage groups: **96 passed, 1 skipped**. Runner source checks: **22 passed, all PASS**.
+- The ad-hoc v1.3 sweep was rewritten as a committed, re-runnable script, `stage4/code/prelock_verification.py`. **Doing so immediately caught a false claim of my own.**
+- **CORRECTION, recorded rather than quietly fixed.** The first sweep reported "corrupting every banned outcome field changed the selection on **0** of 46,520". Re-run as a script it gave **5,477**. The original number came from a narrower field set than the sentence described. The corrected and sharper statement: scrambling `reverseProfit` (the target) changes **0 of 46,520**; scrambling every outcome field that is an input to nothing (`closePrice`, `durationSec`, `profit`, `commission`, `swap`) changes **0 of 46,520**; scrambling the **declared history inputs** (`netProfit`, `closeDateTime`, `slPrice`, `tpPrice`) changes **5,477 of 46,520** — and must, because the rule fades after a prior *closed loss*, so prior `netProfit` is the rule's own basis. Logged as `S4-V13-LEAKCLAIM`; protocol §14 item 10 rewritten.
+- Allow-list fired on **11/11** banned fields, including a synthetic column absent from the panel (the guard is strict on presence).
+- Row-order finding unchanged and still disclosed, not fixed: shuffle without the canonical re-sort moves **2 of 46,520**; with the re-sort, **0**; repeat runs byte-identical; 13 rows sit exactly on 1.3 and the gate is a strict `>`.
+
+**Why the run did not proceed**
+
+Vedavit's authorisation was explicit: *"My approval and run authorisation are conditional on every safeguard below passing. If any safeguard or execution step fails, stop immediately, preserve the complete error, and do not rerun."* Section C required the locked version to be **pushed**, and C.6 required confirming **local equals origin before execution**.
+
+This Cowork VM has no GitHub egress. `git ls-remote origin` returns, verbatim:
+
+```
+fatal: unable to access 'https://github.com/Vedavitdave/c22-stage3.git/': Received HTTP code 403 from proxy after CONNECT
+```
+
+The push safeguard is not paperwork. Pushing the locked commit before the seal opens is what makes "the protocol was fixed before the data was seen" externally checkable rather than self-asserted — which is the whole argument the Stage 4 submission rests on. Waiving it to make the run happen would have destroyed the property the run exists to demonstrate. **The seal therefore stays closed until Vedavit pushes the locked commit himself and re-authorises.**
+
+- **Decisions needed from Vedavit:** push `main` from his own terminal (one command, network available there), confirm `local == origin`, then re-issue the authorisation phrase. Nothing else is outstanding.
+- **Next recommended step:** `git push origin main` from the Mac terminal; then re-run `verify_manifest.py --check`; then the one-look run.
