@@ -154,11 +154,17 @@ the exact error that produced the Stage 2 headline.
 
 # v1.1 — C22's rulings of 9 September 2026
 
+> **The figures in this section are the v1.1-era values and several are superseded.** They
+> are left exactly as written, because a trials log that edits its own history is not a
+> trials log. For the governing numbers see
+> [`../evidence/Stage4_Canonical_Figures.md`](../evidence/Stage4_Canonical_Figures.md);
+> the v1.2 section below lists every quantity that moved and by how much.
+
 The v1.0 history above is **preserved unchanged**. Nothing in it was deleted or rewritten:
 where a v1.0 decision was superseded, the superseding row says so and the original stays put.
 That is the whole point of a trials log.
 
-52 rows total in the CSV — 38 from v1.0, 14 added here.
+52 rows in the CSV at v1.1 — 38 from v1.0, 14 added there. 56 after v1.2 (see below).
 
 ## The order of work in this revision, which is again the control
 
@@ -217,3 +223,60 @@ one.
 | any further risk/fade combination search | C22 directed none in this revision |
 | retuning a risk weight | the weights are declared, not fitted, and stay that way even if the holdout ordering fails |
 | a calibrated breach probability | no valid breach label exists — only a realised-equity proxy |
+
+
+---
+---
+
+# v1.2 — the consistency pass, and C22's sealed counts
+
+v1.0 and v1.1 history above is **preserved unchanged**. **No model, threshold, subgroup or
+profit test was added, removed or altered in v1.2.** The scientific design approved in v1.1
+stands exactly; this version reconciles numbers and states the hierarchy.
+
+**56 rows total in the CSV.**
+
+| id | decision | outcome |
+|---|---|---|
+| `S4-V12-COUNTS` | one authorised metadata read of Campaigns 67–82 | **31,498 rows, 500 unique accounts**; `accountId` only, campaign from filename, all 24 other columns refused |
+| `S4-V12-MDE` | MDE reprojected on those counts | **$27.93/lot, 94.9% power** at τ = 1.3 — three cents from the provisional figure |
+| `S4-V12-CANON` | canonical figure set | seven quantities reconciled; fixed structurally, not editorially |
+| `S4-V12-HIER` | testing hierarchy | only the 1.3× lot-weighted primary generates PASS/FAIL |
+
+## The one thing worth reading twice in v1.2
+
+**C22's counts confirmed the projection instead of changing it.** The provisional 16-campaign
+window projection said $27.96/lot at ~461 accounts. The real data says **$27.93/lot at 462
+accounts**.
+
+That three-cent gap is the most useful number in this pass. The holdout turned out to carry
+**31,498 trades against a development window's ~21,900 — about 50% more** — and the projected
+selected-trade count rose from 2,471 to 3,721. The MDE did not move, because the account count
+did not move: **500 sealed accounts against 502 in development**.
+
+Everything this protocol has claimed since v1.1 about power being *account*-limited rather
+than *trade*-limited was a projection from development windows. It is now a measured fact
+about the actual evaluation set, obtained without reading a single outcome.
+
+## What the metadata read did and did not touch
+
+| | |
+|---|---|
+| read | `accountId`, one column, streamed; campaign from the **filename** |
+| refused | all 24 other columns — `amount`, timestamps, prices, `slPrice`, `tpPrice`, `profit`, `netProfit`, `reverseProfit`, `commission`, `swap`, `durationSec`, … |
+| identifiers | hashed on read; none retained, displayed or written |
+| code reachable | none of the loader, feature builder, strategy, validator or seal-authorisation path |
+| computed | row counts and distinct-account counts. Nothing else. No gate, coverage, selection, effect or p-value |
+
+27 tests enforce this, including a tokenised source check that no strategy quantity appears as
+executable code in the counter, and an import check that the modelling code is unreachable
+from it.
+
+## What was NOT done in v1.2
+
+| not done | why |
+|---|---|
+| any new model, threshold, subgroup or profit test | C22 approved the v1.1 design in principle; a consistency pass that quietly adds a test is not a consistency pass |
+| promoting the slope, a tier, the after-win result or the risk evaluation to verdict status | only the primary controls PASS/FAIL, now stated in one place |
+| deleting the superseded v1.0 dose-response evidence | renamed `SUPERSEDED_v1.0_…` instead — it is a record of what was run |
+| labelling v1.2 LOCKED | the last *input* is closed, but Vedavit's approval is not a formality to self-award |

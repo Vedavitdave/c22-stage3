@@ -31,8 +31,8 @@ written that serves none of them.
 - What C22 asked, what was tested, what came back, what C22 should do on Monday.
 - The verdict in the first three lines, **including if it is FAIL, SIGNIFICANT-NEGATIVE or
   NON-ESTIMABLE**. `[AFTER RUN]`
-- The power figure in the same breath as the result: this design detects **$27.81/lot** at 80%
-  power and has **95% power** against the effect C22 nominated. A null here means something.
+- The power figure in the same breath as the result: this design detects **$27.93/lot** at 80%
+  power and has **94.9% power** against the effect C22 nominated. A null here means something.
 - One line on the engine: what a desk would do with it tomorrow morning.
 
 ### 2. The problem and the business framing *(business value)*
@@ -65,7 +65,7 @@ survived — the corrections are the most valuable thing this project produced.
 - **Stage 4 v1.0 → v1.1.** C22's rulings of 9 September: lot-weighted estimand, no materiality
   floor, coverage band as target not requirement, one pre-registered secondary test,
   descriptive tiers, historical walk-forward, after-a-win registered as do-not-fade. Show the
-  MDE moving **$229.11 → $41.79 → $27.81** and say which decision bought which part.
+  MDE moving **$229.11 → $41.79 → $27.93** and say which decision bought which part.
 
 ### 4. Method *(technical quality — the heaviest section)*
 
@@ -73,9 +73,15 @@ survived — the corrections are the most valuable thing this project produced.
 4.2 The rule; the threshold chosen from **coverage alone**; the full grid with rejected values;
     the coverage band as a target, and the fact that removing the filter changed nothing.
 4.3 The lot-weighted estimand, the zero hurdle, account-clustered bootstrap, family size.
-4.4 **Power before the run** — the table at 12%, 4.2% and 2.8% coverage, and the finding that
-    the low-coverage tiers where the effect looks largest are exactly where it could not be
-    detected reliably.
+4.4 **Power before the run** — the table at 11.8%, 4.2% and 2.8% coverage, projected on
+    C22's supplied sealed counts (31,498 rows, 500 accounts), and the finding that the
+    low-coverage tiers where the effect looks largest are exactly where it could not be
+    detected reliably. Say that the counts moved the MDE by three cents — the projection was
+    already sound, and power is account-limited, not trade-limited.
+4.4a **The testing hierarchy**, stated before any result is shown: the 1.3× lot-weighted
+    primary is the only PASS/FAIL; the slope is supporting evidence; tiers carry no verdict;
+    after-win is a descriptive do-not-fade safety rule; the risk evaluation cannot touch the
+    fade verdict.
 4.5 The one pre-registered secondary slope test: statistic, lot weights, one-sided p
     construction, and why one-sided is legitimate here (C22 declared the direction first).
 4.6 The pre-registered concentration check, its decision rule, and its result — including that
@@ -112,7 +118,7 @@ survived — the corrections are the most valuable thing this project produced.
 - After-a-win, descriptive.
 - Stage 3 equal-weighted comparability figure.
 - The two exploratory candidates, labelled exploratory.
-- If null: *"failure to validate at this design's power"*, and note the design had 95% power
+- If null: *"failure to validate at this design's power"*, and note the design had 94.9% power
   against a $36/lot effect — which makes a null here informative rather than empty. Never
   *"there is no edge"*. If NON-ESTIMABLE: undefined, never zero.
 
@@ -171,7 +177,8 @@ survived — the corrections are the most valuable thing this project produced.
 - Failure modes and what the system does about each: no eligible history → abstain and count;
   mangled account ids → refuse to load and name the remedy; missing campaign file → refuse;
   zero coverage → NON-ESTIMABLE.
-- Determinism, seeds, hashed artifact, **166 tests**, and how to reproduce every number.
+- Determinism, seeds, hashed artifact, **193 tests**, one canonical figure set regenerated
+  from evidence, and how to reproduce every number.
 - What C22 needs to run it: Python, a handful of modules, **no fitted model to retrain**.
 - One command, one CSV of reason-coded decisions.
 
@@ -183,6 +190,7 @@ survived — the corrections are the most valuable thing this project produced.
 - B. The trials log — every configuration, including rejected and never-built (`stage4/trials/`).
 - C. The two pre-registrations, each committed before its numbers existed: the concentration
   check and the risk-prototype evaluation plan (`stage4/spec/`).
+- C2. The canonical figure set and the sealed-count metadata record (`stage4/evidence/`).
 - D. Leakage-guard and test evidence (`stage4/evidence/`).
 - E. Sealed-data inventory: filenames, sizes, hashes, headers (`stage4/evidence/`).
 - F. Frozen model artifact and its sha256 (`stage4/model/`).

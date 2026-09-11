@@ -24,6 +24,16 @@ cells.append(MD("""# C22 veNTUre Stage 4 v1.1 — Development and Preflight
 **Status: PRE-LOCK. Campaigns 67–82 outcome seal INTACT — no outcome, summary, effect or
 statistic from them is viewed, retained or used anywhere in this notebook.**
 
+> ### ⚠ This notebook runs a REDUCED BOOTSTRAP (B = 800) as a fast QA pass
+>
+> Every interval and p-value below is a **quality-assurance figure**, not a governing one.
+> They exist so this notebook re-runs in seconds while the pipeline is being checked, and
+> they differ from the canonical values in the second decimal place.
+>
+> **The governing numbers are B = 2,000, seed 42, and live in
+> [`../evidence/Stage4_Canonical_Figures.md`](../evidence/Stage4_Canonical_Figures.md).**
+> Quote that file. Nothing in this notebook may be quoted as a Stage 4 result.
+
 This notebook does everything that must happen *before* the holdout is opened, in the
 order it must happen in:
 
@@ -175,6 +185,10 @@ print(f"{'escalation tiers':34s} {art['escalation_tiers']}")
 print("\\nhurdle:", art["hurdle_note"])'''))
 
 cells.append(MD("""## 6. Power — the number Stage 3 computed too late
+
+*(QA pass, B = 800. The canonical projection — B = 2,000, on C22's supplied sealed counts of
+31,498 rows and 500 accounts — gives **$27.93/lot at 94.9% power** for the locked threshold.
+See `../evidence/Stage4_Canonical_Figures.md`.)*
 
 **MDE (minimum detectable effect)** is the smallest true edge this design would detect at
 least 80% of the time at a 5% two-sided significance level. Stage 3's primary test had an

@@ -1,0 +1,30 @@
+==============================================================================
+CAMPAIGNS 67-82 METADATA COUNT -- accountId ONLY, no outcome fields
+==============================================================================
+run (UTC)        : 2026-09-11T07:02:39.329251+00:00
+column read      : accountId
+columns refused  : 24 (amount, prices, timestamps, profit, netProfit, reverseProfit, SL/TP, commission, swap, ...)
+campaign source  : filename
+account ids      : hashed on read; never retained, shown or written
+
+  campaign 67:  1,673 rows    276 unique accounts
+  campaign 68:  1,919 rows    323 unique accounts
+  campaign 69:  1,903 rows    312 unique accounts
+  campaign 70:  2,346 rows    330 unique accounts
+  campaign 71:  1,943 rows    322 unique accounts
+  campaign 72:  1,882 rows    318 unique accounts
+  campaign 73:  1,885 rows    337 unique accounts
+  campaign 74:  2,065 rows    354 unique accounts
+  campaign 75:  1,904 rows    343 unique accounts
+  campaign 76:  1,833 rows    338 unique accounts
+  campaign 77:  2,504 rows    291 unique accounts
+  campaign 78:  2,499 rows    287 unique accounts
+  campaign 79:  2,005 rows    280 unique accounts
+  campaign 80:  1,950 rows    229 unique accounts
+  campaign 81:  1,596 rows    213 unique accounts
+  campaign 82:  1,591 rows    193 unique accounts
+
+  TOTAL 67-82 : 31,498 rows    500 unique accounts
+
+No outcome, price, size, timestamp or strategy value was read.
+wrote stage4/evidence/Stage4_Sealed_Metadata_Counts.md

@@ -41,5 +41,8 @@
     65,
     66
   ],
-  "seal": "INTACT"
+  "seal": "INTACT",
+  "n_boot": 2000,
+  "seed": 42,
+  "note": "canonical full run: B=2000, seed 42. Reduced-bootstrap (B=800) values appear only in the notebook and are labelled there as a faster QA pass."
 }

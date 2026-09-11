@@ -181,3 +181,89 @@ def mde_row(label: str, panel: pd.DataFrame, selected_mask: np.ndarray,
         power_at_hypothesised_B=achieved_power(hypothesised_effect, se_B, alpha),
         hypothesised_effect=hypothesised_effect,
     )
+
+
+# ---------------------------------------------------------------------------
+# Projection using C22's supplied sealed counts (non-outcome metadata only)
+# ---------------------------------------------------------------------------
+
+def window_selection_rates(panel: pd.DataFrame, selected_mask: np.ndarray,
+                           window: int = 16, n_boot: int = N_BOOT,
+                           seed: int = SEED) -> pd.DataFrame:
+    """Per development window: how much of the era the rule selects, and of whom.
+
+    Both RATES come from campaigns 33-66. They are the only things carried over
+    to the holdout; the holdout contributes nothing but its row and account
+    counts, which are metadata, not outcomes.
+    """
+    sel = panel[selected_mask]
+    lo, hi = int(panel["campaign"].min()), int(panel["campaign"].max())
+    rows = []
+    for start in range(lo, hi - window + 2):
+        w_all = panel[(panel["campaign"] >= start) & (panel["campaign"] < start + window)]
+        w_sel = sel[(sel["campaign"] >= start) & (sel["campaign"] < start + window)]
+        if len(w_sel) < 2 or w_sel["accountId"].nunique() < 2:
+            continue
+        _, _, _, boot = account_clustered_boot(w_sel, n_boot=n_boot, seed=seed)
+        rows.append(dict(
+            start=start, end=start + window - 1,
+            trades_all=len(w_all), trades_sel=len(w_sel),
+            accounts_all=w_all["accountId"].nunique(),
+            accounts_sel=w_sel["accountId"].nunique(),
+            trade_coverage=len(w_sel) / len(w_all),
+            selected_account_rate=w_sel["accountId"].nunique() / w_all["accountId"].nunique(),
+            se_boot=float(np.std(boot, ddof=1)) if boot.size else np.nan,
+        ))
+    return pd.DataFrame(rows)
+
+
+def mde_from_supplied_counts(panel: pd.DataFrame, selected_mask: np.ndarray,
+                             holdout_trades: int, holdout_accounts: int,
+                             window: int = 16, alpha: float = 0.05,
+                             power_target: float = 0.80,
+                             hypothesised_effect: float = 35.83,
+                             n_boot: int = N_BOOT, seed: int = SEED) -> dict:
+    """Project the MDE using C22's real Campaign 67-82 row and account counts.
+
+    `holdout_trades` and `holdout_accounts` are METADATA supplied under C22's
+    narrow counting authorisation. No holdout outcome enters this: the selection
+    RATES and the outcome VARIANCE both still come from campaigns 33-66, exactly
+    as before. All the sealed counts change is the scale those rates are applied
+    to.
+
+        projected selected trades   = median development trade coverage x holdout trades
+        projected selected accounts = median development selected-account rate x holdout accounts
+        SE                          = median development window SE
+                                      x sqrt(dev selected accounts / projected selected accounts)
+
+    The standard error is rescaled by the ACCOUNT count alone. The holdout also
+    carries more trades per account than a development window does, which would
+    shrink the SE a little further; that benefit is deliberately left on the
+    table, so the projection errs toward being too pessimistic rather than too
+    flattering.
+    """
+    w = window_selection_rates(panel, selected_mask, window=window,
+                               n_boot=n_boot, seed=seed)
+    if w.empty:
+        return dict(error="no usable development windows")
+
+    cov_rate = float(np.median(w["trade_coverage"]))
+    acct_rate = float(np.median(w["selected_account_rate"]))
+    se_dev = float(np.median(w["se_boot"]))
+    a_dev = float(np.median(w["accounts_sel"]))
+
+    proj_trades = int(round(cov_rate * holdout_trades))
+    proj_accounts = int(round(acct_rate * holdout_accounts))
+    se_proj = se_dev * np.sqrt(a_dev / proj_accounts) if proj_accounts else float("nan")
+    z = norm.ppf(1 - alpha / 2) + norm.ppf(power_target)
+    return dict(
+        holdout_trades=int(holdout_trades), holdout_accounts=int(holdout_accounts),
+        dev_trade_coverage=cov_rate, dev_selected_account_rate=acct_rate,
+        dev_window_accounts_selected=a_dev, dev_window_se=se_dev,
+        proj_selected_trades=proj_trades, proj_selected_accounts=proj_accounts,
+        se_projected=float(se_proj),
+        mde_per_lot_80pct=float(z * se_proj),
+        power_at_hypothesised=achieved_power(hypothesised_effect, se_proj, alpha),
+        basis="C22-supplied Campaign 67-82 row and account counts (metadata only); "
+              "selection rates and outcome variance from campaigns 33-66",
+    )

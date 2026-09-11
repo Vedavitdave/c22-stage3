@@ -14,10 +14,12 @@ closed in source and stays closed until Vedavit locks the protocol and authorise
 
 | Read this | For |
 |---|---|
-| [`spec/C22_Stage4_Protocol_READY_FOR_LOCK_v1.1.md`](spec/C22_Stage4_Protocol_READY_FOR_LOCK_v1.1.md) | **the current protocol** — rule, estimand, power, secondary test, walk-forward, verdict table, the unified engine, safety |
+| [`spec/C22_Stage4_Protocol_READY_FOR_LOCK_v1.2.md`](spec/C22_Stage4_Protocol_READY_FOR_LOCK_v1.2.md) | **the current protocol** — rule, estimand, power on C22's sealed counts, the testing hierarchy, secondary test, walk-forward, verdict table, the unified engine, safety |
+| [`evidence/Stage4_Canonical_Figures.md`](evidence/Stage4_Canonical_Figures.md) | **the governing numbers.** Every document quotes these; anything disagreeing is wrong |
+| [`evidence/Stage4_Sealed_Metadata_Counts.md`](evidence/Stage4_Sealed_Metadata_Counts.md) | the Campaign 67–82 row/account counts, and exactly what was read to get them |
 | [`spec/C22_Stage4_ConcentrationCheck_PREREGISTERED.md`](spec/C22_Stage4_ConcentrationCheck_PREREGISTERED.md) | the fragility gate, committed before its numbers existed |
 | [`spec/C22_Stage4_RiskPrototype_EvaluationPlan_PREREGISTERED.md`](spec/C22_Stage4_RiskPrototype_EvaluationPlan_PREREGISTERED.md) | how the risk side will be judged on 67–82 |
-| [`spec/C22_Stage4_Protocol_READY_FOR_LOCK_v1.0.md`](spec/C22_Stage4_Protocol_READY_FOR_LOCK_v1.0.md) | superseded, preserved as history |
+| [`spec/C22_Stage4_Protocol_READY_FOR_LOCK_v1.1.md`](spec/C22_Stage4_Protocol_READY_FOR_LOCK_v1.1.md), [`…v1.0.md`](spec/C22_Stage4_Protocol_READY_FOR_LOCK_v1.0.md) | superseded, preserved as history |
 | [`trials/C22_Stage4_Trials_Log.md`](trials/C22_Stage4_Trials_Log.md) | every configuration considered, including the rejected and the never-built |
 | [`notebooks/C22_Stage4_Development_and_Preflight_EXECUTED.ipynb`](notebooks/) | the executed preflight, with charts and the leakage guards run inline |
 | [`report/`](report/) | the scaffold for the two graded Stage 4 deliverables |
@@ -44,6 +46,11 @@ closed in source and stays closed until Vedavit locks the protocol and authorise
 book actually earns. **Hurdle exactly zero**: the $7/lot is already inside `reverseProfit`
 and is never subtracted or required again.
 
+**It is the only test that generates a PASS/FAIL.** The one-sided escalation slope is
+pre-registered *supporting* evidence and cannot replace it; the escalation tiers carry no
+verdict; the after-a-win result is a descriptive do-not-fade safety rule with no independent
+verdict; the risk-prototype evaluation cannot touch the fade verdict either.
+
 ## The engine's fixed action matrix
 
 | fade signal | risk tier | action | dev share |
@@ -67,8 +74,8 @@ independent second opinion. The row carrying genuinely new information is **MONI
 | Signal | reconstructed SL/TP habit geometry (X1) | loss-state size escalation — the signal C22 named |
 | Estimand | equal-trade-weighted mean per-lot | **lot-weighted `Σ rP / Σ amount`** |
 | Coverage | 2.29% (488 trades, **105 accounts**) | 12.15% (~2,471 trades, **~461 accounts**) |
-| MDE @80% | **$229.11/lot** | **$27.81/lot** — 8.2× better |
-| Power at $36/lot | ~7% | **~95%** |
+| MDE @80% | **$229.11/lot** | **$27.93/lot** — 8.2× better |
+| Power at $36/lot | ~7% | **94.9%** |
 | Confirmatory family | four tests, Holm | one primary + one pre-registered secondary |
 | Allow-list assertion | declared, never executed | **executed on every call**, 11 parametrised tests |
 | Deliverable | validation only | validation **plus** a runnable decision engine |
@@ -76,13 +83,18 @@ independent second opinion. The row carrying genuinely new information is **MONI
 ## The honest headline before the run
 
 **Development data does not show an edge at the locked threshold** (+6.58/lot lot-weighted,
-95% CI [−5.96, +19.66]). The **strongest** thing in the development data is on the side we are
+95% CI [−5.96, +19.66], p = 0.3083). The **strongest** thing in the development data is on the side we are
 not testing: fading escalation after a **win** lost **$17.56/lot** with an interval excluding
 zero. C22 registered that as a do-not-fade result and directed no confirmatory test, so it
 gets none.
 
-Stage 4 is therefore a genuine test of the hypothesis C22 nominated — and, at 95% power
+Stage 4 is therefore a genuine test of the hypothesis C22 nominated — and, at **94.9% power**
 against a $36/lot effect, a null result here would be informative rather than empty.
+
+C22's sealed counts (31,498 trade rows, 500 unique accounts) are now incorporated. They moved
+the projected MDE by **three cents per lot**, which is the cleanest possible demonstration
+that power here is account-limited: the holdout carries ~50% more trades than a development
+window and almost exactly the same number of accounts.
 
 ## Layout
 
@@ -91,7 +103,7 @@ spec/        the protocol, ready for lock
 trials/      38-row trials log (csv + md)
 code/        seal, loader, features, strategies, walk-forward, validation, power,
              the three run scripts, and the sealed holdout runner
-code/tests/  166 tests: leakage, two clocks, seal and scope, determinism and verdict,
+code/tests/  193 tests: leakage, two clocks, seal and scope, determinism and verdict,
              walk-forward, v1.1 estimand and secondary test, the decision engine and its
              action matrix, the prototype, and equivalence with the audited Stage 3 code
 notebooks/   the development and preflight notebook, clean and executed, plus its generator
@@ -121,7 +133,7 @@ python stage4/prototype/run_prototype.py --trades-dir "$DEV" --market-file "$M1"
 python stage4/prototype/run_engine.py --trades-dir "$DEV" --market-file "$M1" \
        --artifact stage4/model/stage4_model_artifact.json --out-dir stage4/evidence
 
-C22_TRADES_DIR="$DEV" python -m pytest stage4/code/tests -q      # 166 tests
+C22_TRADES_DIR="$DEV" python -m pytest stage4/code/tests -q      # 193 tests
 ```
 
 `stage4/code/run_holdout.py` is the one-look run. It exits with status 2 and reads nothing
