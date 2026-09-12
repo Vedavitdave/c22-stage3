@@ -1,0 +1,275 @@
+{
+  "campaigns_with_a_file": [
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    57,
+    58,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66
+  ],
+  "campaigns_in_33_66_without_a_file": [
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    59
+  ],
+  "files_refused_as_out_of_scope": 13,
+  "note_on_refused_files": "count only -- which campaigns above 66 have a User Data file is deliberately not retained",
+  "max_campaign_loaded": 66,
+  "rows": 8878,
+  "columns_present": [
+    "ACCOUNT",
+    "EMAIL",
+    "IP ADDRESS"
+  ],
+  "distinct_accounts": 501,
+  "distinct_emails": 5210,
+  "distinct_ips": 2445,
+  "rows_per_account_campaign_counts": {
+    "1": 8874,
+    "4": 1
+  },
+  "accounts_in_more_than_one_campaign": 500,
+  "accounts_with_a_new_email_in_every_campaign": 488,
+  "accounts_total": 501,
+  "median_campaigns_per_account": 18.0,
+  "median_distinct_emails_per_account": 18.0,
+  "median_distinct_ips_per_account": 17.0,
+  "emails_seen_in_exactly_one_campaign_pct": 71.0,
+  "emails_mapped_to_more_than_one_account": 1521,
+  "pct_rows_on_an_ip_shared_within_the_campaign": 53.9,
+  "max_accounts_on_one_ip_in_a_campaign": 38,
+  "per_campaign_coverage": [
+    {
+      "campaign": 33,
+      "trading_accounts": 137,
+      "has_user_data_file": true,
+      "matched": 134
+    },
+    {
+      "campaign": 34,
+      "trading_accounts": 192,
+      "has_user_data_file": true,
+      "matched": 191
+    },
+    {
+      "campaign": 35,
+      "trading_accounts": 185,
+      "has_user_data_file": true,
+      "matched": 185
+    },
+    {
+      "campaign": 36,
+      "trading_accounts": 221,
+      "has_user_data_file": true,
+      "matched": 221
+    },
+    {
+      "campaign": 37,
+      "trading_accounts": 236,
+      "has_user_data_file": true,
+      "matched": 234
+    },
+    {
+      "campaign": 38,
+      "trading_accounts": 205,
+      "has_user_data_file": true,
+      "matched": 205
+    },
+    {
+      "campaign": 39,
+      "trading_accounts": 205,
+      "has_user_data_file": true,
+      "matched": 205
+    },
+    {
+      "campaign": 40,
+      "trading_accounts": 248,
+      "has_user_data_file": true,
+      "matched": 248
+    },
+    {
+      "campaign": 41,
+      "trading_accounts": 177,
+      "has_user_data_file": true,
+      "matched": 177
+    },
+    {
+      "campaign": 42,
+      "trading_accounts": 269,
+      "has_user_data_file": true,
+      "matched": 269
+    },
+    {
+      "campaign": 43,
+      "trading_accounts": 229,
+      "has_user_data_file": true,
+      "matched": 229
+    },
+    {
+      "campaign": 44,
+      "trading_accounts": 262,
+      "has_user_data_file": false,
+      "matched": null
+    },
+    {
+      "campaign": 45,
+      "trading_accounts": 236,
+      "has_user_data_file": false,
+      "matched": null
+    },
+    {
+      "campaign": 46,
+      "trading_accounts": 277,
+      "has_user_data_file": false,
+      "matched": null
+    },
+    {
+      "campaign": 47,
+      "trading_accounts": 205,
+      "has_user_data_file": false,
+      "matched": null
+    },
+    {
+      "campaign": 48,
+      "trading_accounts": 264,
+      "has_user_data_file": false,
+      "matched": null
+    },
+    {
+      "campaign": 49,
+      "trading_accounts": 272,
+      "has_user_data_file": false,
+      "matched": null
+    },
+    {
+      "campaign": 50,
+      "trading_accounts": 254,
+      "has_user_data_file": false,
+      "matched": null
+    },
+    {
+      "campaign": 51,
+      "trading_accounts": 216,
+      "has_user_data_file": false,
+      "matched": null
+    },
+    {
+      "campaign": 52,
+      "trading_accounts": 197,
+      "has_user_data_file": false,
+      "matched": null
+    },
+    {
+      "campaign": 53,
+      "trading_accounts": 211,
+      "has_user_data_file": false,
+      "matched": null
+    },
+    {
+      "campaign": 54,
+      "trading_accounts": 274,
+      "has_user_data_file": false,
+      "matched": null
+    },
+    {
+      "campaign": 55,
+      "trading_accounts": 214,
+      "has_user_data_file": false,
+      "matched": null
+    },
+    {
+      "campaign": 56,
+      "trading_accounts": 294,
+      "has_user_data_file": false,
+      "matched": null
+    },
+    {
+      "campaign": 57,
+      "trading_accounts": 207,
+      "has_user_data_file": true,
+      "matched": 207
+    },
+    {
+      "campaign": 58,
+      "trading_accounts": 221,
+      "has_user_data_file": true,
+      "matched": 221
+    },
+    {
+      "campaign": 59,
+      "trading_accounts": 275,
+      "has_user_data_file": false,
+      "matched": null
+    },
+    {
+      "campaign": 60,
+      "trading_accounts": 306,
+      "has_user_data_file": true,
+      "matched": 306
+    },
+    {
+      "campaign": 61,
+      "trading_accounts": 267,
+      "has_user_data_file": true,
+      "matched": 267
+    },
+    {
+      "campaign": 62,
+      "trading_accounts": 295,
+      "has_user_data_file": true,
+      "matched": 295
+    },
+    {
+      "campaign": 63,
+      "trading_accounts": 275,
+      "has_user_data_file": true,
+      "matched": 275
+    },
+    {
+      "campaign": 64,
+      "trading_accounts": 269,
+      "has_user_data_file": true,
+      "matched": 269
+    },
+    {
+      "campaign": 65,
+      "trading_accounts": 302,
+      "has_user_data_file": true,
+      "matched": 302
+    },
+    {
+      "campaign": 66,
+      "trading_accounts": 268,
+      "has_user_data_file": true,
+      "matched": 268
+    }
+  ],
+  "campaigns_with_trades_and_user_data": 20,
+  "campaigns_with_trades_but_no_user_data": 14,
+  "pct_trading_accounts_matched_where_a_file_exists": 99.9
+}

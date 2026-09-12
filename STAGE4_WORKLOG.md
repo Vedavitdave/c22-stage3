@@ -154,3 +154,15 @@ The push safeguard is not paperwork. Pushing the locked commit before the seal o
 
 - **Decisions needed from Vedavit:** push `main` from his own terminal (one command, network available there), confirm `local == origin`, then re-issue the authorisation phrase. Nothing else is outstanding.
 - **Next recommended step:** `git push origin main` from the Mac terminal; then re-run `verify_manifest.py --check`; then the one-look run.
+
+### 2026-09-11 — Innovation sprint pre-registered (branch `stage4-innovation-sprint`)
+
+- **Agent:** Claude (Opus 5, Cowork)
+- **Objective:** one bounded, leakage-safe innovation sprint on campaigns 33–66, to find out whether anything materially beats locked v1.3 *before* the single fresh-data test is spent.
+- **Branch:** `stage4-innovation-sprint`, cut from `0251f76`. Locked v1.3 is untouched, unexecuted and remains the fallback.
+- **Pre-registration commit:** `ab819c97ed006b9618243591eedb90610173f7fd` — `stage4/innovation/C22_Stage4_Innovation_Sprint_Plan_LOCKED.md`, committed **before any model was fitted or evaluated**.
+- **Search budget, fixed in that commit:** three families, **12 fitted configurations maximum** (A ≤ 4, B ≤ 3, C ≤ 5). Unused slots are not reallocated.
+- **Data accessed:** `User Trades` campaigns 33–66 only (file-level seal, `load_development`); `User Data` campaigns 33–66 only, schema and identity structure only; M1 XAUUSD for times in that range.
+- **Campaigns 67–82 outcome seal:** **INTACT.** Not opened, not read, not counted. `STAGE4_HOLDOUT_AUTHORIZED` unchanged and still `False`.
+- **Finding recorded before any modelling — an accountId is not a person across campaigns.** In the development User Data, **488 of 501** account ids carry a **different email address in every campaign they appear in** (median: 18 campaigns, 18 distinct emails). Within a campaign an account is one trader; across campaigns it is a reused slot. Every cross-campaign account aggregate is therefore banned from this sprint — this is identity contamination, not future leakage, and it would make a "trader archetype" built on pooled account history a fiction. `n_prior_stops_account` is banned for this reason alone. **Reported to C22; locked v1.3 is not altered on the strength of it.**
+- **Environment note:** `scikit-learn 1.7.2` installed in the sprint environment. The locked v1.3 pipeline does not depend on it and is unchanged.
