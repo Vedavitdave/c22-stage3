@@ -1,0 +1,169 @@
+{
+  "_meta": {
+    "scored_campaigns": [
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66
+    ],
+    "seed": 42,
+    "max_campaign": 66,
+    "features": [
+      "b_lot_mean",
+      "b_lot_cv",
+      "b_escalate_after_loss",
+      "b_median_hold_sec",
+      "b_trades_per_hour",
+      "b_mean_prior_vol",
+      "p_sl",
+      "ell_hat_sl",
+      "drawdown_used_frac",
+      "prior_loss_streak"
+    ],
+    "design_note": "trader-STATE archetypes assigned from within-campaign behaviour; scaler and centres fitted on earlier campaigns only. See the module docstring for why persistent trader types are not identifiable here."
+  },
+  "K3": {
+    "mean_ari_consecutive_windows": 0.8777652485896222,
+    "median_population_share": [
+      0.5808339429407462,
+      0.2049012933968686,
+      0.23596176821983272
+    ],
+    "min_median_share": 0.2049012933968686,
+    "max_median_share": 0.5808339429407462,
+    "usable_by_declared_rule": true,
+    "breach_proxy_rate_by_archetype": [
+      0.39440137812230835,
+      0.4606657523999501,
+      0.46664598200434376
+    ],
+    "rows_by_archetype": [
+      23220,
+      8021,
+      9669
+    ]
+  },
+  "K4": {
+    "mean_ari_consecutive_windows": 0.9225160859164688,
+    "median_population_share": [
+      0.525503355704698,
+      0.17165242165242164,
+      0.1235565819861432,
+      0.18961447678992918
+    ],
+    "min_median_share": 0.1235565819861432,
+    "max_median_share": 0.525503355704698,
+    "usable_by_declared_rule": true,
+    "breach_proxy_rate_by_archetype": [
+      0.39073777064955895,
+      0.4303627952276601,
+      0.49913278088263635,
+      0.4558570483123759
+    ],
+    "rows_by_archetype": [
+      19952,
+      8214,
+      5189,
+      7555
+    ]
+  },
+  "K5": {
+    "mean_ari_consecutive_windows": 0.8946532914096464,
+    "median_population_share": [
+      0.00686641697877653,
+      0.4928343949044586,
+      0.16609938733832538,
+      0.10903790087463557,
+      0.19585987261146498
+    ],
+    "min_median_share": 0.00686641697877653,
+    "max_median_share": 0.4928343949044586,
+    "usable_by_declared_rule": false,
+    "breach_proxy_rate_by_archetype": [
+      0.3474576271186441,
+      0.4089460380261567,
+      0.4084639078612562,
+      0.5146198830409356,
+      0.4598225932689799
+    ],
+    "rows_by_archetype": [
+      3304,
+      18198,
+      7467,
+      4275,
+      7666
+    ]
+  },
+  "history_coverage_by_archetype_K4": {
+    "0": {
+      "median": 1.0,
+      "zero_history_share": 0.341319166
+    },
+    "1": {
+      "median": 5.0,
+      "zero_history_share": 0.0467494522
+    },
+    "2": {
+      "median": 8.0,
+      "zero_history_share": 0.0
+    },
+    "3": {
+      "median": 6.0,
+      "zero_history_share": 0.0
+    }
+  },
+  "within_campaign_state_change_rate": 0.12394382250627523,
+  "cross_campaign_transitions": "not computed on purpose -- see the audit: the account is a different person next campaign",
+  "exploratory_fade_by_archetype_K4": {
+    "0": {
+      "n": 1386.0,
+      "accounts": 469.0,
+      "lots": 256.49,
+      "lot_weighted_per_lot": 21.6169831183
+    },
+    "1": {
+      "n": 2210.0,
+      "accounts": 451.0,
+      "lots": 520.19,
+      "lot_weighted_per_lot": -9.4934543148
+    },
+    "2": {
+      "n": 893.0,
+      "accounts": 274.0,
+      "lots": 275.75,
+      "lot_weighted_per_lot": 23.1198549411
+    },
+    "3": {
+      "n": 503.0,
+      "accounts": 210.0,
+      "lots": 197.11,
+      "lot_weighted_per_lot": -12.5306681548
+    }
+  },
+  "exploratory_fade_note": "EXPLORATORY ONLY, no verdict attaches. Descriptive split of the locked rule's own selections by archetype."
+}

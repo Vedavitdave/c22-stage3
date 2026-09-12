@@ -1,0 +1,15 @@
+.....................................................                    [100%]
+=============================== warnings summary ===============================
+stage4/innovation/tests/test_sprint_safeguards.py::test_scrambling_reverse_profit_cannot_change_the_habit_statistics
+stage4/innovation/tests/test_sprint_safeguards.py::test_scrambling_reverse_profit_cannot_change_the_habit_statistics
+stage4/innovation/tests/test_sprint_safeguards.py::test_deleting_later_campaigns_changes_no_earlier_feature
+stage4/innovation/tests/test_sprint_safeguards.py::test_deleting_later_campaigns_changes_no_earlier_feature
+stage4/innovation/tests/test_sprint_safeguards.py::test_changing_a_later_campaigns_outcomes_cannot_change_an_earlier_score
+stage4/innovation/tests/test_sprint_safeguards.py::test_changing_a_later_campaigns_outcomes_cannot_change_an_earlier_score
+stage4/innovation/tests/test_sprint_safeguards.py::test_the_habit_statistics_are_invariant_to_row_order_after_the_canonical_sort
+stage4/innovation/tests/test_sprint_safeguards.py::test_the_habit_statistics_are_invariant_to_row_order_after_the_canonical_sort
+  /sessions/rcw-01c5uxujnvfy6ysf8osdjm8t/mnt/c22-stage3/stage4/innovation/sprint_features.py:126: RuntimeWarning: All-NaN slice encountered
+    float(np.nanmedian(esl[st])) if n_st else np.nan,
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+53 passed, 8 warnings in 27.58s

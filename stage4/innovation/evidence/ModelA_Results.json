@@ -1,0 +1,161 @@
+{
+  "h_frozen": {
+    "pr_auc": 0.5164451600097887,
+    "roc_auc": 0.6123494230144546,
+    "brier": 0.5459425791908886,
+    "top_band_lift": 1.411418442561495,
+    "band_rates": [
+      0.3245879582912883,
+      0.4386911975322243,
+      0.5126690798247285,
+      0.5938121546961326
+    ],
+    "band_monotone": true,
+    "campaign_pr_auc_min": 0.3859686852775073,
+    "campaign_pr_auc_med": 0.5217195635275368,
+    "campaign_pr_auc_iqr": 0.05961227733817176,
+    "campaigns_scored": 29,
+    "n_rows": 33716,
+    "abstention_rate": 0.1758494255683207,
+    "base_rate": 0.4207201328745996
+  },
+  "h_matched": {
+    "pr_auc": 0.5143854425358039,
+    "roc_auc": 0.6093372868348605,
+    "brier": 0.2355839666693998,
+    "top_band_lift": 1.3988103649143637,
+    "band_rates": [
+      0.34763020364029557,
+      0.41702442635085124,
+      0.5006291569297142,
+      0.5885076825931382
+    ],
+    "band_monotone": true,
+    "campaign_pr_auc_min": 0.3876981034035124,
+    "campaign_pr_auc_med": 0.5213246965479051,
+    "campaign_pr_auc_iqr": 0.05837151805182644,
+    "campaigns_scored": 29,
+    "n_rows": 33716,
+    "abstention_rate": 0.1758494255683207,
+    "base_rate": 0.4207201328745996
+  },
+  "SPR-A1": {
+    "pr_auc": 0.5874825206355033,
+    "roc_auc": 0.6825407985031866,
+    "brier": 0.22417792012902793,
+    "top_band_lift": 1.6698759110566983,
+    "band_rates": [
+      0.3025269901530431,
+      0.44773994542650375,
+      0.5817678465493376,
+      0.7025504151838672
+    ],
+    "band_monotone": true,
+    "campaign_pr_auc_min": 0.44471496590672904,
+    "campaign_pr_auc_med": 0.5976807071909229,
+    "campaign_pr_auc_iqr": 0.08429926669860821,
+    "campaigns_scored": 29,
+    "n_rows": 33716,
+    "abstention_rate": 0.1758494255683207,
+    "base_rate": 0.4207201328745996
+  },
+  "SPR-A2": {
+    "pr_auc": 0.5879471991126672,
+    "roc_auc": 0.6829030435911047,
+    "brier": 0.2240872565205852,
+    "top_band_lift": 1.6719905702940008,
+    "band_rates": [
+      0.3024083521176889,
+      0.4476213073911496,
+      0.5817678465493376,
+      0.7034400948991696
+    ],
+    "band_monotone": true,
+    "campaign_pr_auc_min": 0.4529228203796685,
+    "campaign_pr_auc_med": 0.597725382448995,
+    "campaign_pr_auc_iqr": 0.08439973196326267,
+    "campaigns_scored": 29,
+    "n_rows": 33716,
+    "abstention_rate": 0.1758494255683207,
+    "base_rate": 0.4207201328745996
+  },
+  "SPR-A3": {
+    "pr_auc": 0.588952959422542,
+    "roc_auc": 0.6838114915674939,
+    "brier": 0.22391168615019894,
+    "top_band_lift": 1.6741052295313037,
+    "band_rates": [
+      0.3019337999762724,
+      0.44797722149721203,
+      0.5821633379473996,
+      0.7043297746144721
+    ],
+    "band_monotone": true,
+    "campaign_pr_auc_min": 0.4619662791403459,
+    "campaign_pr_auc_med": 0.5981213486842061,
+    "campaign_pr_auc_iqr": 0.08430797745915997,
+    "campaigns_scored": 29,
+    "n_rows": 33716,
+    "abstention_rate": 0.1758494255683207,
+    "base_rate": 0.4207201328745996
+  },
+  "SPR-A4": {
+    "pr_auc": 0.5831218688562796,
+    "roc_auc": 0.682942080255737,
+    "brier": 0.2251331718942455,
+    "top_band_lift": 1.636746249672289,
+    "band_rates": [
+      0.3011626527464705,
+      0.45094317238106535,
+      0.5902709116076725,
+      0.6886120996441281
+    ],
+    "band_monotone": true,
+    "campaign_pr_auc_min": 0.41243494312517204,
+    "campaign_pr_auc_med": 0.5891289777849524,
+    "campaign_pr_auc_iqr": 0.06761257971201928,
+    "campaigns_scored": 29,
+    "n_rows": 33716,
+    "abstention_rate": 0.1758494255683207,
+    "base_rate": 0.4207201328745996
+  },
+  "_meta": {
+    "scored_campaigns": [
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66
+    ],
+    "n_scored": 29,
+    "rows": 40910,
+    "max_campaign": 66,
+    "min_train_campaigns": 5,
+    "seed": 42,
+    "note": "Brier for h_frozen is computed on points/100, which is a score and not a probability; h_matched is Platt-scaled on training campaigns only so the Brier comparison is like-for-like."
+  }
+}

@@ -1,0 +1,189 @@
+{
+  "_meta": {
+    "scored_campaigns": [
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66
+    ],
+    "n_all_trades": 34126,
+    "max_campaign": 66,
+    "seed": 42,
+    "n_boot": 2000,
+    "ridge_alpha": 1.0,
+    "coverage_target": 0.125,
+    "model_a_used": "SPR-A3",
+    "archetype_k": 4,
+    "tau_baseline": 1.3
+  },
+  "v13_baseline": {
+    "label": "locked v1.3 (prior loss AND size ratio > 1.3)",
+    "n": 4217,
+    "accounts": 490,
+    "lots": 1107.6100000000001,
+    "coverage": 0.12357147043310086,
+    "lot_weighted_per_lot": 2.864203103980642,
+    "ci": [
+      -10.482952320153528,
+      16.401197486223584
+    ],
+    "se": 7.020525586501714,
+    "mde_80pct": 19.668600712754504,
+    "equal_weighted_per_lot": -1.407599678958566,
+    "campaigns_positive": 12,
+    "campaigns_estimable": 24,
+    "campaigns_required": 16,
+    "sign_test_p": 1.0,
+    "drop3_per_lot": -5.384089839015055,
+    "share_top2": 1.9627476815806235,
+    "top3_campaigns": [
+      59,
+      43,
+      60
+    ]
+  },
+  "SPR-C1": {
+    "label": "SPR-C1",
+    "n": 5804,
+    "accounts": 498,
+    "lots": 1038.9700000000003,
+    "coverage": 0.17007560218015588,
+    "lot_weighted_per_lot": 9.4945763592789,
+    "ci": [
+      -4.002200202075833,
+      23.011174376221582
+    ],
+    "se": 6.934434362173325,
+    "mde_80pct": 19.427408811190478,
+    "equal_weighted_per_lot": 11.589050729307447,
+    "campaigns_positive": 15,
+    "campaigns_estimable": 24,
+    "campaigns_required": 16,
+    "sign_test_p": 0.30745625495910645,
+    "drop3_per_lot": -1.0943494262827445,
+    "share_top2": 0.8478323456244463,
+    "top3_campaigns": [
+      59,
+      50,
+      64
+    ],
+    "paired_diff_vs_v13": 6.630373255298258,
+    "paired_diff_ci": [
+      -9.715173174229355,
+      23.16594742513726
+    ]
+  },
+  "SPR-C2": {
+    "label": "SPR-C2",
+    "n": 5758,
+    "accounts": 499,
+    "lots": 1004.5400000000001,
+    "coverage": 0.16872765633241515,
+    "lot_weighted_per_lot": 9.232106237680929,
+    "ci": [
+      -4.297745599317335,
+      23.065714024541897
+    ],
+    "se": 7.179645395363204,
+    "mde_80pct": 20.114388417310963,
+    "equal_weighted_per_lot": 8.650953877082744,
+    "campaigns_positive": 14,
+    "campaigns_estimable": 24,
+    "campaigns_required": 16,
+    "sign_test_p": 0.5412561893463135,
+    "drop3_per_lot": -1.8849282566941572,
+    "share_top2": 0.8880614878984517,
+    "top3_campaigns": [
+      59,
+      50,
+      43
+    ],
+    "paired_diff_vs_v13": 6.3679031337002865,
+    "paired_diff_ci": [
+      -9.727163232857896,
+      23.98937466980188
+    ]
+  },
+  "SPR-C3": {
+    "label": "SPR-C3",
+    "n": 5824,
+    "accounts": 498,
+    "lots": 1341.3500000000001,
+    "coverage": 0.17066166559221707,
+    "lot_weighted_per_lot": 0.9644537219964964,
+    "ci": [
+      -9.851466471359322,
+      11.808008973090752
+    ],
+    "se": 5.63757378357119,
+    "mde_80pct": 15.79414338307495,
+    "equal_weighted_per_lot": 2.5708990541491703,
+    "campaigns_positive": 9,
+    "campaigns_estimable": 24,
+    "campaigns_required": 16,
+    "sign_test_p": 0.30745625495910645,
+    "drop3_per_lot": -9.080401841774801,
+    "share_top2": 6.644430186987405,
+    "top3_campaigns": [
+      59,
+      50,
+      43
+    ],
+    "paired_diff_vs_v13": -1.8997493819841458,
+    "paired_diff_ci": [
+      -15.877834949892224,
+      12.12432963832275
+    ]
+  },
+  "SPR-C4": {
+    "label": "SPR-C4",
+    "n": 5216,
+    "accounts": 497,
+    "lots": 1106.3,
+    "coverage": 0.15284533786555704,
+    "lot_weighted_per_lot": 4.583006417789027,
+    "ci": [
+      -9.010122804145055,
+      17.5504487605806
+    ],
+    "se": 6.707493307818058,
+    "mde_80pct": 18.791614107724484,
+    "equal_weighted_per_lot": 3.5977410913473045,
+    "campaigns_positive": 11,
+    "campaigns_estimable": 24,
+    "campaigns_required": 16,
+    "sign_test_p": 0.8388197422027588,
+    "drop3_per_lot": -6.003351186076882,
+    "share_top2": 1.5143801600732125,
+    "top3_campaigns": [
+      59,
+      43,
+      58
+    ],
+    "paired_diff_vs_v13": 1.7188033138083845,
+    "paired_diff_ci": [
+      -13.492197777342518,
+      16.85665874694054
+    ]
+  }
+}
