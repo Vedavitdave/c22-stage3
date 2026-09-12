@@ -123,3 +123,16 @@ trained model could have beaten the hand score by quietly scoring an easier labe
   data cannot support the stronger claim (see the User Data audit).
 - Nothing here has been validated on fresh data. Campaigns 67–82 remain sealed, and the one
   confirmatory test is still unspent.
+
+---
+
+## Correction, recorded rather than rewritten
+
+The first write-up of this sprint said the trained risk model was ahead "in 28 of 29
+walk-forward campaigns". Checking the claim instead of eyeballing the chart gives **29 of 29**
+— but the smallest margin is **0.0014** (campaign 63), which is a dead heat and not a win.
+
+The error was in the cautious direction, which is the easier kind to leave alone. It is
+corrected here and in the decision document, the business recommendation, the worklog and the
+trials log, and the original commit message is left as written. Reproduce the count from
+`$C22_SPRINT_CACHE/model_a_wf_keyed.pkl`.

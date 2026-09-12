@@ -1,0 +1,3 @@
+# Additional to stage4/requirements.txt, for the innovation sprint only.
+# The locked v1.3 pipeline does NOT depend on scikit-learn and is unchanged.
+scikit-learn==1.7.2

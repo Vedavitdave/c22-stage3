@@ -63,8 +63,8 @@ discovery.
 | risk bands monotone | yes | yes |
 
 The rule was: improve **both** PR-AUC and Brier, keep useful alert coverage, order the bands
-sensibly, stay explainable. SPR-A3 does all four, is ahead in almost every one of the 29
-walk-forward campaigns, and is the *sparsest* of the four candidates — the L1 penalty zeroes
+sensibly, stay explainable. SPR-A3 does all four, is ahead in **all 29** walk-forward campaigns — though in one
+(campaign 63) the margin is 0.0014, which is a dead heat, not a win, and is the *sparsest* of the four candidates — the L1 penalty zeroes
 the features that carry nothing, which is what makes it desk-explainable.
 
 **Where the lift comes from, because this changes what you should claim.** Permutation

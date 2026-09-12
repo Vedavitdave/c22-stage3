@@ -31,6 +31,7 @@ is still `False` and 13 tests assert every locked v1.3 file is byte-identical to
 
 ```
 *.md                     the documents above
+requirements.txt         scikit-learn, needed by the sprint only; locked v1.3 does not use it
 *.py                     the pipeline: features, base build, three model runners, charts
 tests/                   53 safeguards
 evidence/                results JSON, coefficients, permutation importance, test output

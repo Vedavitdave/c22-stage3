@@ -23,7 +23,7 @@ monitor.**
 
 **Idea 1 — train a model to predict which accounts are about to blow their drawdown limit.**
 
-This worked. The trained model beats the hand-built scorecard in 28 of 29 test campaigns, and
+This worked. The trained model beats the hand-built scorecard in all 29 test campaigns — though in one of them the margin is too small to mean anything, and
 it does it on both of the things we said in advance would count: it picks out the risky
 accounts better, *and* its confidence levels are closer to reality.
 
