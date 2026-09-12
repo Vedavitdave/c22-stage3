@@ -199,7 +199,12 @@ def main() -> int:
             print(f"{name:>10}: NON-ESTIMABLE"); continue
         # paired account-clustered difference vs v1.3, accounts resampled whole ACROSS
         # both arms together so the two are not resampled independently
-        acc_codes, accts = pd.factorize(wf["accountId"])
+        # IDENTITY CORRECTION (Phase 2): this resampled reused accountId values as if they
+        # were people. The primary cluster is now person_id where the identity join supplies
+        # one; run_model_c_v2.py reports both. Kept here so the historical v1 result stays
+        # reproducible exactly as it was produced, with the defect named rather than hidden.
+        cluster_col = "person_id" if "person_id" in wf.columns else "accountId"
+        acc_codes, accts = pd.factorize(wf[cluster_col])
         groups = [np.where(acc_codes == i)[0] for i in range(len(accts))]
         rp = wf["reverseProfit"].to_numpy(float); am = wf["amount"].to_numpy(float)
         sel_a = (wf[name] > wf[f"{name}_cut"]).to_numpy()

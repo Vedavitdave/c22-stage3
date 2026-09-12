@@ -1,0 +1,300 @@
+{
+  "_meta": {
+    "scored_campaigns": [
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66
+    ],
+    "max_campaign": 66,
+    "n_boot": 2000,
+    "seed": 42,
+    "min_train_campaigns": 5
+  },
+  "spr_a3_predictions_bit_identical_to_v1": true,
+  "spr_a3_max_abs_prediction_change": 0.0,
+  "hand_crosscampaign": {
+    "overall": {
+      "pr_auc": 0.5147980719196124,
+      "roc_auc": 0.6120106125585407,
+      "brier": 0.23530471828280608,
+      "top_band_lift": 1.404564230636893,
+      "band_rates": [
+        0.32542783991375823,
+        0.4389119409866298,
+        0.5038167938931297,
+        0.5909284497444633
+      ],
+      "band_monotone": true,
+      "alert_coverage_top_band": 0.13928105350575395,
+      "abstention_rate": 0.1758494255683207,
+      "campaign_pr_auc_min": 0.3883188115009139,
+      "campaign_pr_auc_med": 0.5223360309998424,
+      "campaign_pr_auc_iqr": 0.0665069236547492,
+      "campaigns_scored": 29,
+      "n_rows": 33716,
+      "base_rate": 0.4207201328745996
+    },
+    "confirmed_person": {
+      "pr_auc": 0.5118382921884607,
+      "roc_auc": 0.6040189698830309,
+      "brier": 0.23690781325576216,
+      "top_band_lift": 1.3801488160336646,
+      "band_rates": [
+        0.3573667711598746,
+        0.4125758411472697,
+        0.4946875,
+        0.5855822550831793
+      ],
+      "band_monotone": true,
+      "alert_coverage_top_band": 0.14402087104674688,
+      "abstention_rate": 0.1758494255683207,
+      "campaign_pr_auc_min": 0.3883188115009139,
+      "campaign_pr_auc_med": 0.5150956629413151,
+      "campaign_pr_auc_iqr": 0.0712012861036872,
+      "campaigns_scored": 15,
+      "n_rows": 18782,
+      "base_rate": 0.4242892130763497
+    },
+    "unmatched_account": {
+      "pr_auc": 0.5189017356955283,
+      "roc_auc": 0.6215018417788548,
+      "brier": 0.23328855852774635,
+      "top_band_lift": 1.437161725835759,
+      "band_rates": [
+        0.3116122419095036,
+        0.44805876180482684,
+        0.5165073848827106,
+        0.5981918633852336
+      ],
+      "band_monotone": true,
+      "alert_coverage_top_band": 0.1333199410740592,
+      "abstention_rate": 0.1758494255683207,
+      "campaign_pr_auc_min": 0.4350145879923104,
+      "campaign_pr_auc_med": 0.5278790822104571,
+      "campaign_pr_auc_iqr": 0.05975078183832078,
+      "campaigns_scored": 14,
+      "n_rows": 14934,
+      "base_rate": 0.4162314182402571
+    }
+  },
+  "hand_local": {
+    "overall": {
+      "pr_auc": 0.5143854425358039,
+      "roc_auc": 0.6093372868348605,
+      "brier": 0.2355839666693998,
+      "top_band_lift": 1.3988103649143637,
+      "band_rates": [
+        0.34763020364029557,
+        0.41702442635085124,
+        0.5006291569297142,
+        0.5885076825931382
+      ],
+      "band_monotone": true,
+      "alert_coverage_top_band": 0.1409123264918733,
+      "abstention_rate": 0.1758494255683207,
+      "campaign_pr_auc_min": 0.3876981034035124,
+      "campaign_pr_auc_med": 0.5213246965479051,
+      "campaign_pr_auc_iqr": 0.05837151805182644,
+      "campaigns_scored": 29,
+      "n_rows": 33716,
+      "base_rate": 0.4207201328745996
+    },
+    "confirmed_person": {
+      "pr_auc": 0.5122260599204551,
+      "roc_auc": 0.601534996479062,
+      "brier": 0.23713627722703676,
+      "top_band_lift": 1.3803121061904045,
+      "band_rates": [
+        0.3589232303090728,
+        0.4061514195583596,
+        0.49207828518173347,
+        0.5856515373352855
+      ],
+      "band_monotone": true,
+      "alert_coverage_top_band": 0.1454584176339048,
+      "abstention_rate": 0.1758494255683207,
+      "campaign_pr_auc_min": 0.3876981034035124,
+      "campaign_pr_auc_med": 0.5083649808985231,
+      "campaign_pr_auc_iqr": 0.06360751255446034,
+      "campaigns_scored": 15,
+      "n_rows": 18782,
+      "base_rate": 0.4242892130763497
+    },
+    "unmatched_account": {
+      "pr_auc": 0.5174406763620425,
+      "roc_auc": 0.6185818229004739,
+      "brier": 0.23363167680107672,
+      "top_band_lift": 1.4231805569101261,
+      "band_rates": [
+        0.31244323342415986,
+        0.4426229508196721,
+        0.5123720136518771,
+        0.5923724616146607
+      ],
+      "band_monotone": true,
+      "alert_coverage_top_band": 0.13519485737243872,
+      "abstention_rate": 0.1758494255683207,
+      "campaign_pr_auc_min": 0.4161068113036399,
+      "campaign_pr_auc_med": 0.5280668779466331,
+      "campaign_pr_auc_iqr": 0.04257758227927427,
+      "campaigns_scored": 14,
+      "n_rows": 14934,
+      "base_rate": 0.4162314182402571
+    }
+  },
+  "SPR-A3": {
+    "overall": {
+      "pr_auc": 0.588952959422542,
+      "roc_auc": 0.6838114915674939,
+      "brier": 0.22391168615019894,
+      "top_band_lift": 1.6741052295313037,
+      "band_rates": [
+        0.3019337999762724,
+        0.44797722149721203,
+        0.5821633379473996,
+        0.7043297746144721
+      ],
+      "band_monotone": true,
+      "alert_coverage_top_band": 0.10001186380353541,
+      "abstention_rate": 0.1758494255683207,
+      "campaign_pr_auc_min": 0.4619662791403459,
+      "campaign_pr_auc_med": 0.5981213486842061,
+      "campaign_pr_auc_iqr": 0.08430797745915997,
+      "campaigns_scored": 29,
+      "n_rows": 33716,
+      "base_rate": 0.4207201328745996
+    },
+    "confirmed_person": {
+      "pr_auc": 0.5790829038690809,
+      "roc_auc": 0.6768752150502925,
+      "brier": 0.22576449669219975,
+      "top_band_lift": 1.6256095082654975,
+      "band_rates": [
+        0.3089127888403791,
+        0.45814696485623,
+        0.5754348597799077,
+        0.6897285790313997
+      ],
+      "band_monotone": true,
+      "alert_coverage_top_band": 0.10004259397295283,
+      "abstention_rate": 0.1758494255683207,
+      "campaign_pr_auc_min": 0.4619662791403459,
+      "campaign_pr_auc_med": 0.5908189947405788,
+      "campaign_pr_auc_iqr": 0.10724126688384583,
+      "campaigns_scored": 15,
+      "n_rows": 18782,
+      "base_rate": 0.4242892130763497
+    },
+    "unmatched_account": {
+      "pr_auc": 0.6032158904991174,
+      "roc_auc": 0.6928348993472875,
+      "brier": 0.22158146734747627,
+      "top_band_lift": 1.7480107043360058,
+      "band_rates": [
+        0.2931565555109147,
+        0.4350388427538173,
+        0.5875,
+        0.7275769745649264
+      ],
+      "band_monotone": true,
+      "alert_coverage_top_band": 0.10004017677782241,
+      "abstention_rate": 0.1758494255683207,
+      "campaign_pr_auc_min": 0.5365482316637722,
+      "campaign_pr_auc_med": 0.6094370079541489,
+      "campaign_pr_auc_iqr": 0.06614315719090635,
+      "campaigns_scored": 14,
+      "n_rows": 14934,
+      "base_rate": 0.4162314182402571
+    }
+  },
+  "per_campaign_wins_vs_hand_local": 29,
+  "per_campaign_wins_vs_hand_crosscampaign": 29,
+  "per_campaign_n": 29,
+  "smallest_winning_margin_vs_hand_local": 0.001377,
+  "fade": {
+    "person_id": {
+      "cluster": "person_id",
+      "n": 4992,
+      "persons": 1877,
+      "accounts": 2201,
+      "clusters": 1877,
+      "lots": 1249.5400000000002,
+      "coverage": 0.1220239550232217,
+      "lot_weighted_per_lot": 3.6105446804424006,
+      "ci": [
+        -9.003861246176722,
+        16.37953616013875
+      ],
+      "se": 6.561140429853877,
+      "mde_80pct": 18.38159404224199,
+      "equal_weighted_per_lot": 1.3065676056019733,
+      "campaigns_positive": 15,
+      "campaigns_estimable": 29,
+      "campaigns_required": 19,
+      "sign_test_p": 0.5,
+      "drop3_per_lot": -3.539380437833288,
+      "top3_campaigns": [
+        59,
+        43,
+        60
+      ],
+      "share_top2": 1.3801689896088243,
+      "unmatched_row_share": 0.43990384615384615
+    },
+    "account_key": {
+      "cluster": "account_key",
+      "n": 4992,
+      "persons": 1877,
+      "accounts": 2201,
+      "clusters": 2201,
+      "lots": 1249.5400000000002,
+      "coverage": 0.1220239550232217,
+      "lot_weighted_per_lot": 3.6105446804424006,
+      "ci": [
+        -9.113701018566648,
+        16.263362919812316
+      ],
+      "se": 6.485952243907458,
+      "mde_80pct": 18.170947931917773,
+      "equal_weighted_per_lot": 1.3065676056019733,
+      "campaigns_positive": 15,
+      "campaigns_estimable": 29,
+      "campaigns_required": 19,
+      "sign_test_p": 0.5,
+      "drop3_per_lot": -3.539380437833288,
+      "top3_campaigns": [
+        59,
+        43,
+        60
+      ],
+      "share_top2": 1.3801689896088243,
+      "unmatched_row_share": 0.43990384615384615
+    }
+  }
+}

@@ -122,7 +122,12 @@ def main() -> int:
         mean_ari = float(np.mean(ari[k]))
         usable = (mean_ari >= ARI_MIN and med_share.min() >= SHARE_MIN
                   and med_share.max() <= SHARE_MAX)
-        trans = wf.sort_values(["accountId", "campaign"]).groupby("accountId")[col]
+        # NOTE (identity correction, Phase 2): a cross-campaign transition table grouped by
+        # accountId used to be computed here and never used. Under C22's confirmed ground
+        # truth it was meaningless -- the "transition" was between two different people
+        # sitting in the same seat -- and dead code that reads as evidence is worse than
+        # wrong code that runs. Removed. The within-campaign state-change rate below is the
+        # quantity that is actually defined.
         res[f"K{k}"] = dict(
             mean_ari_consecutive_windows=mean_ari,
             median_population_share=[float(x) for x in med_share],
