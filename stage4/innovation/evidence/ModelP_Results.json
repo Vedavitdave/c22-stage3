@@ -1,0 +1,189 @@
+{
+  "_meta": {
+    "scored_campaigns": [
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66
+    ],
+    "seed": 42,
+    "n_boot": 2000,
+    "max_campaign": 66,
+    "eligible_rows": 10678,
+    "cold_start_rows": 23038,
+    "eligible_persons": 615,
+    "eligible_share_of_scored": 0.31670423537786213
+  },
+  "baseline_SPR_A3_on_eligible": {
+    "n": 10678,
+    "base_rate": 0.44886682899419367,
+    "pr_auc": 0.6337677776971968,
+    "roc_auc": 0.7029584882087851,
+    "brier": 0.2170163120121617
+  },
+  "baseline_hand_local_on_eligible": {
+    "n": 10678,
+    "base_rate": 0.44886682899419367,
+    "pr_auc": 0.5393680397536988,
+    "roc_auc": 0.6013349083669702,
+    "brier": 0.2415072580945863,
+    "brier_note": "Platt-scaled on training campaigns only; the raw hand score emits points, not a probability, so an unscaled Brier would be a unit mismatch."
+  },
+  "SPR-P1": {
+    "eligible": {
+      "n": 10678,
+      "base_rate": 0.44886682899419367,
+      "pr_auc": 0.6245681218594386,
+      "roc_auc": 0.6981713100792523,
+      "brier": 0.2199090980186587
+    },
+    "cold_start": {
+      "n": 23038,
+      "base_rate": 0.40767427728101396,
+      "pr_auc": 0.5706864894391952,
+      "roc_auc": 0.678428115795332,
+      "brier": 0.22710765824178503
+    },
+    "delta_pr_auc": -0.00919965583775828,
+    "delta_pr_auc_ci": [
+      -0.02708762792327774,
+      0.008649346425109946
+    ],
+    "delta_brier": 0.0028927860064970057,
+    "delta_roc": -0.0047871781295328875,
+    "campaigns_ahead": 6,
+    "campaigns_scored": 15,
+    "campaigns_ahead_share": 0.4,
+    "delta_after_dropping_top3": -0.015527473461089625,
+    "top3_campaigns": [
+      40,
+      60,
+      41
+    ],
+    "cold_start_identical_to_a3": true
+  },
+  "SPR-P2": {
+    "eligible": {
+      "n": 10678,
+      "base_rate": 0.44886682899419367,
+      "pr_auc": 0.6241847742319616,
+      "roc_auc": 0.6983112763037147,
+      "brier": 0.22032540291702982
+    },
+    "cold_start": {
+      "n": 23038,
+      "base_rate": 0.40767427728101396,
+      "pr_auc": 0.5706864894391952,
+      "roc_auc": 0.678428115795332,
+      "brier": 0.22710765824178503
+    },
+    "delta_pr_auc": -0.009583003465235218,
+    "delta_pr_auc_ci": [
+      -0.022228607707140597,
+      0.0035107613916313582
+    ],
+    "delta_brier": 0.0033090909048681116,
+    "delta_roc": -0.0046472119050704475,
+    "campaigns_ahead": 8,
+    "campaigns_scored": 15,
+    "campaigns_ahead_share": 0.5333,
+    "delta_after_dropping_top3": -0.013772652225960913,
+    "top3_campaigns": [
+      61,
+      60,
+      41
+    ],
+    "cold_start_identical_to_a3": true
+  },
+  "SPR-P3": {
+    "eligible": {
+      "n": 10678,
+      "base_rate": 0.44886682899419367,
+      "pr_auc": 0.6339648124174508,
+      "roc_auc": 0.701702762861657,
+      "brier": 0.21851741949591777
+    },
+    "cold_start": {
+      "n": 23038,
+      "base_rate": 0.40767427728101396,
+      "pr_auc": 0.5706864894391952,
+      "roc_auc": 0.678428115795332,
+      "brier": 0.22710765824178503
+    },
+    "delta_pr_auc": 0.00019703472025400792,
+    "delta_pr_auc_ci": [
+      -0.006941054128971597,
+      0.006893584885662127
+    ],
+    "delta_brier": 0.0015011074837560645,
+    "delta_roc": -0.0012557253471281449,
+    "campaigns_ahead": 8,
+    "campaigns_scored": 15,
+    "campaigns_ahead_share": 0.5333,
+    "delta_after_dropping_top3": -0.00297008076830374,
+    "top3_campaigns": [
+      64,
+      61,
+      60
+    ],
+    "cold_start_identical_to_a3": true
+  },
+  "SPR-P4": {
+    "eligible": {
+      "n": 10678,
+      "base_rate": 0.44886682899419367,
+      "pr_auc": 0.6250368256315375,
+      "roc_auc": 0.6981377011682111,
+      "brier": 0.21980465733460353
+    },
+    "cold_start": {
+      "n": 23038,
+      "base_rate": 0.40767427728101396,
+      "pr_auc": 0.5706864894391952,
+      "roc_auc": 0.678428115795332,
+      "brier": 0.22710765824178503
+    },
+    "delta_pr_auc": -0.008730952065659325,
+    "delta_pr_auc_ci": [
+      -0.025751325940411036,
+      0.008021577382704828
+    ],
+    "delta_brier": 0.002788345322441821,
+    "delta_roc": -0.004820787040574093,
+    "campaigns_ahead": 6,
+    "campaigns_scored": 15,
+    "campaigns_ahead_share": 0.4,
+    "delta_after_dropping_top3": -0.01480082917323311,
+    "top3_campaigns": [
+      40,
+      60,
+      41
+    ],
+    "cold_start_identical_to_a3": true
+  }
+}

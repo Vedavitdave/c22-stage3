@@ -20,6 +20,7 @@ The allow-list assertion from the locked pipeline runs on every call, unchanged.
 from __future__ import annotations
 
 import sys
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -120,12 +121,22 @@ def within_campaign_habit_stats(panel: pd.DataFrame) -> pd.DataFrame:
             st = elig & hsl
             tp = elig & htp
             n_st, n_tp = int(st.sum()), int(tp.sum())
+            # INVESTIGATED, not silenced blindly: nanmedian warns "All-NaN slice" when a
+            # trader has prior trades WITH a stop whose distance is unusable. 18 trades in
+            # campaigns 33-66 set the stop EXACTLY at the open price, so log(0/price) is
+            # undefined; that leaves 4 rows of 46,520 (0.009%) where every eligible stop
+            # distance is NaN. Those rows correctly fall back to the cohort constant in
+            # `_shrink_vec`, which treats a NaN sample as no sample. The warning is a true
+            # statement about a real and harmless data condition, so it is suppressed at the
+            # exact call rather than left to fill the test log.
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", RuntimeWarning)
+                med_sl = float(np.nanmedian(esl[st])) if n_st else np.nan
+                med_tp = float(np.nanmedian(etp[tp])) if n_tp else np.nan
             rows.append((
                 float(hsl[elig].mean()) if n else np.nan,
                 float(htp[elig].mean()) if n else np.nan,
-                float(np.nanmedian(esl[st])) if n_st else np.nan,
-                float(np.nanmedian(etp[tp])) if n_tp else np.nan,
-                n, n_st, n_tp))
+                med_sl, med_tp, n, n_st, n_tp))
             index.append(ix)
     return pd.DataFrame(rows, index=index,
                         columns=["s_p_sl", "s_p_tp", "s_ell_sl", "s_ell_tp",

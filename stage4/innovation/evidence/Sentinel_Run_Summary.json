@@ -1,0 +1,23 @@
+{
+  "model_version": "sentinel-risk-1.0.0",
+  "artifact_sha256": "c30eabd53d619fc1330bfcc910e9e68e5b6babd954fcb3117f4a09f0baa5f4f9",
+  "scorer_sha256": "268bce2b788a34ead8e0793ec9fcc860d257a68fa9aa9c5bca5e3afe20788c2a",
+  "campaigns": [
+    33,
+    66
+  ],
+  "trades": 46520,
+  "scored": 38355,
+  "abstained": 8165,
+  "abstention_rate": 0.1755,
+  "distinct_anonymous_refs": 5788,
+  "fade_eligible_rows": 5650,
+  "fade_and_critical": 1070,
+  "band_shares": {
+    "Green": 0.5,
+    "Amber": 0.25,
+    "Red": 0.15,
+    "Critical": 0.1
+  },
+  "note": "risk_score is a RANKING over a realised-equity breach PROXY, not a breach probability. Fade eligibility is reported beside the risk band and is never an input to it."
+}
