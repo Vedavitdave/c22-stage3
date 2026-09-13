@@ -19,6 +19,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "code"))
 
+import compliance as CMP                  # noqa: E402
 import identity as I                      # noqa: E402
 import sprint_features as sf              # noqa: E402
 
@@ -28,6 +29,8 @@ def main() -> int:
     ap.add_argument("--trades-dir", required=True)
     ap.add_argument("--user-data-dir", required=True)
     ap.add_argument("--out-dir", default="stage4/innovation/evidence")
+    ap.add_argument("--tag", default="v3",
+                    help="version suffix; the flawed xlsx-only run is preserved untagged")
     a = ap.parse_args()
 
     panel = sf.load_dev_panel(a.trades_dir)
@@ -116,12 +119,34 @@ def main() -> int:
     )
 
     out = Path(a.out_dir); out.mkdir(parents=True, exist_ok=True)
-    per_campaign.to_csv(out / "Identity_Audit_PerCampaign.csv", index=False)
-    (out / "Identity_Audit_Facts.json").write_text(json.dumps(summary, indent=2))
+    # --- compliance: deterministic, and kept out of every model ----------------------
+    per_person = CMP.detect(ud_raw)
+    flagged = CMP.flag_accounts(ud_raw, per_person)
+    summary["compliance"] = CMP.summarise(per_person, flagged, ud_raw)
+    summary["source_format_counts"] = {k: int(v) for k, v in
+                                       ud_raw["source_format"].value_counts().items()}
+    summary["user_data_files_resolved"] = int(ud_raw["campaign"].nunique())
+    summary["rejected_header_rows"] = int(ud_raw.attrs.get("rejected_header_rows", 0))
+    summary["nonconforming_account_ids"] = int(ud_raw.attrs.get("nonconforming_account_ids", 0))
+    # identifier-free: counts per campaign only, no person_id and no account id
+    (per_person.groupby("campaign")
+     .agg(people=("person_id", "nunique"),
+          people_in_breach=("multiple_account_compliance_breach", "sum"),
+          max_linked_accounts=("linked_account_count", "max"))
+     .to_csv(out / f"Compliance_MultipleAccounts_PerCampaign_{a.tag}.csv"))
+
+    tag = a.tag
+    per_campaign.to_csv(out / f"Identity_Audit_PerCampaign_{tag}.csv", index=False)
+    (out / f"Identity_Audit_Facts_{tag}.json").write_text(json.dumps(summary, indent=2))
     pd.Series(summary["campaigns_per_person_distribution"]).rename("persons").to_csv(
-        out / "Identity_Audit_CampaignsPerPerson.csv", index_label="campaigns")
+        out / f"Identity_Audit_CampaignsPerPerson_{tag}.csv", index_label="campaigns")
 
     for k, v in summary.items():
+        if k == "compliance":
+            continue
+        print(f"{k:<62} {v}")
+    print("\n--- compliance (deterministic, isolated from every model) ---")
+    for k, v in summary["compliance"].items():
         print(f"{k:<62} {v}")
     print("\nper-campaign table written; first 6 rows:")
     print(per_campaign.head(6).to_string(index=False))

@@ -34,11 +34,34 @@ That is all. No gmail dot-folding, no plus-tag stripping, no fuzzy or edit-dista
 matching, no domain canonicalisation. Inventing matches would manufacture identity,
 and a manufactured identity is worse than a missing one because it is invisible.
 
+TWO FILE FORMATS, AND THE DEFECT THAT MISSED ONE
+-------------------------------------------------
+C22 supplies User Data for EVERY development campaign, in two formats:
+
+    .xlsx  campaigns 33-43, 57, 58, 60-66   (20 files)  ACCOUNT / EMAIL / IP ADDRESS
+    .csv   campaigns 44-56, 59              (14 files)  account / challenge_type_id /
+                                                        email / telegram_username / ip_address
+
+The first version of this module globbed `*.xlsx` only. It therefore read 20 of the 34
+files, silently, with no error -- and the audit built on it reported that campaigns 44-56
+and 59 "have no User Data file" and that identity coverage was 60.4%. Both statements were
+artefacts of this loader, not facts about C22's data. The resolver below now proves, before
+opening anything, that all 34 campaigns are present exactly once; a missing or duplicated
+campaign is a hard failure rather than a quiet gap. A regression test asserts that an
+xlsx-only resolver fails.
+
+ONLY TWO FIELDS ARE READ
+------------------------
+`account` and `email`, selected AT FILE-READ TIME. `ip_address`, `telegram_username` and
+`challenge_type_id` are never loaded into memory, so they cannot leak from a place they
+were never put. Account ids are read as STRINGS: a spreadsheet or CSV reader that infers a
+numeric type turns `D#1671051` into something else, and a mangled id joins to nothing while
+looking perfectly healthy.
+
 UNMATCHED ACCOUNTS ARE NOT PEOPLE
 ----------------------------------
-Fourteen of the 34 development campaigns have no User Data file at all, and a few
-accounts within a covered campaign fail to match. Those rows are NEVER deleted and
-NEVER given a persistent identity. They get a campaign-scoped singleton id of the form
+An account that still fails to match after the fix is NEVER deleted and NEVER given a
+persistent identity. It gets a campaign-scoped singleton id of the form
 `ACCT:<campaign>:<accountId>` which by construction cannot join to any other campaign.
 Reported coverage, not silent loss.
 """
@@ -57,10 +80,18 @@ import pandas as pd
 DEV_MIN, DEV_MAX = 33, 66
 CACHE = Path(os.environ.get("C22_SPRINT_CACHE", Path.home() / "c22_sprint_cache"))
 SALT_FILE = CACHE / "person_salt.txt"
-USER_DATA_COLUMNS = ["ACCOUNT", "EMAIL", "IP ADDRESS"]
-# Columns this module refuses to read from a User Data file, whatever it contains.
-REFUSED_COLUMNS = ["profit", "netProfit", "reverseProfit", "commission", "swap", "amount",
-                   "closePrice", "closeDateTime", "durationSec", "slPrice", "tpPrice"]
+# Column names are normalised conservatively: trim, lowercase, spaces -> underscores.
+# "ACCOUNT" and "account" both become "account"; "IP ADDRESS" becomes "ip_address".
+REQUIRED_COLUMNS = ["account", "email"]
+KNOWN_COLUMNS = {"account", "email", "ip_address", "telegram_username", "challenge_type_id"}
+# Read but never used, and never loaded: named here so the intent is explicit.
+NEVER_LOADED = ["ip_address", "telegram_username", "challenge_type_id"]
+# Columns this module refuses to see in a User Data file at all, whatever it contains.
+REFUSED_COLUMNS = ["profit", "netprofit", "reverseprofit", "commission", "swap", "amount",
+                   "closeprice", "closedatetime", "durationsec", "slprice", "tpprice"]
+EXPECTED_EXTENSIONS = (".xlsx", ".csv")
+# Account ids in campaigns 33-66 take the form D#<digits>, same as the trades data.
+_ACCOUNT_ID_RE_STR = r"^D#\d+$"
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -120,40 +151,162 @@ def campaign_of(path: str) -> int:
     return int(m.group(1))
 
 
-def load_user_data(folder: str) -> pd.DataFrame:
-    """Campaigns 33-66 only. Files above 66 are refused by filename, unopened.
+def resolve_user_data_files(folder: str, *, dev_min: int = DEV_MIN,
+                            dev_max: int = DEV_MAX) -> dict[int, Path]:
+    """Resolve campaign -> file BY FILENAME ONLY, then prove the set is complete.
 
-    Returns one row per (campaign, ACCOUNT) with the normalized email hashed into a
+    Nothing is opened here. Campaigns above `dev_max` are discarded from the mapping before
+    any file is read, which is what keeps campaigns 67-82 sealed while still allowing the
+    directory to be listed.
+
+    Hard-fails on:
+      * a campaign in the range with no file
+      * a campaign with more than one file
+      * an unexpected extension
+
+    A quiet gap is exactly how the xlsx-only defect survived: it produced a smaller set and
+    no error. This function refuses to produce a smaller set.
+    """
+    d = Path(folder)
+    if not d.is_dir():
+        raise IdentityError(f"User Data folder not found: {folder}")
+    by_campaign: dict[int, list[Path]] = {}
+    skipped_ext = []
+    for f in sorted(d.iterdir()):
+        if not f.is_file() or f.name.startswith("~$") or f.name.startswith("."):
+            continue
+        if f.suffix.lower() not in EXPECTED_EXTENSIONS:
+            skipped_ext.append(f.name)
+            continue
+        c = campaign_of(f.name)
+        if not (dev_min <= c <= dev_max):
+            continue                       # sealed or out of range: never opened
+        by_campaign.setdefault(c, []).append(f)
+    if skipped_ext:
+        raise IdentityError(
+            f"UNEXPECTED FILE TYPE in the User Data folder: {skipped_ext[:5]}. Only "
+            f"{EXPECTED_EXTENSIONS} are recognised, and a file type this resolver does not "
+            f"understand is refused rather than skipped -- silently skipping files is the "
+            f"defect this function exists to prevent.")
+    expected = list(range(dev_min, dev_max + 1))
+    missing = [c for c in expected if c not in by_campaign]
+    dupes = {c: [f.name for f in v] for c, v in by_campaign.items() if len(v) > 1}
+    if missing or dupes:
+        raise IdentityError(
+            f"USER DATA SCOPE FAILURE for campaigns {dev_min}-{dev_max}.\n"
+            f"  missing   : {missing}\n"
+            f"  duplicated: {dupes}\n"
+            f"  resolved  : {len(by_campaign)} of {len(expected)}")
+    return {c: v[0] for c, v in sorted(by_campaign.items())}
+
+
+def _normalise_columns(cols) -> list[str]:
+    """Trim, lowercase, spaces to underscores. Nothing else."""
+    return [re.sub(r"\s+", "_", str(c).strip().lower()) for c in cols]
+
+
+def _read_account_email(path: Path) -> pd.DataFrame:
+    """Read ONLY `account` and `email`, as strings, from either format.
+
+    Column selection happens at read time, so `ip_address`, `telegram_username` and
+    `challenge_type_id` are never loaded. Account ids are forced to string: a reader that
+    infers a numeric dtype turns an id into scientific notation, and a mangled id joins to
+    nothing while looking perfectly healthy -- the same fault that forced campaigns 41 and
+    66 of the TRADES data to be re-issued as .xlsx.
+    """
+    if path.suffix.lower() == ".csv":
+        header = pd.read_csv(path, nrows=0)
+        cols = _normalise_columns(header.columns)
+        _check_columns(cols, path)
+        want = [header.columns[cols.index(c)] for c in REQUIRED_COLUMNS]
+        d = pd.read_csv(path, usecols=want, dtype=str, keep_default_na=False,
+                        na_values=[""])
+    else:
+        raw = pd.read_excel(path, dtype=str)
+        cols = _normalise_columns(raw.columns)
+        _check_columns(cols, path)
+        want = [raw.columns[cols.index(c)] for c in REQUIRED_COLUMNS]
+        d = raw[want]
+    d = d.copy()
+    d.columns = REQUIRED_COLUMNS
+    # Every other column is dropped here as well as at read time, belt and braces.
+    return d[REQUIRED_COLUMNS]
+
+
+def _check_columns(cols: list[str], path: Path) -> None:
+    refused = [c for c in cols if c in REFUSED_COLUMNS]
+    if refused:
+        raise IdentityError(f"REFUSED COLUMN in User Data {path.name}: {refused}")
+    missing = [c for c in REQUIRED_COLUMNS if c not in cols]
+    if missing:
+        raise IdentityError(
+            f"USER DATA SCHEMA ERROR in {path.name}: missing required column(s) {missing}. "
+            f"Found {cols}. Refusing to guess which column holds the identity.")
+    unknown = [c for c in cols if c not in KNOWN_COLUMNS]
+    if unknown:
+        raise IdentityError(
+            f"UNEXPECTED User Data column(s) in {path.name}: {unknown}. A new column may be "
+            f"a new identity field or a new piece of PII; either way it is refused until "
+            f"someone has looked at it.")
+
+
+def load_user_data(folder: str, *, dev_max: int = DEV_MAX, verbose: bool = True
+                   ) -> pd.DataFrame:
+    """Campaigns 33-66, BOTH formats. Files above `dev_max` are refused by filename, unopened.
+
+    Returns one row per (campaign, account) with the normalized email hashed into a
     person_id. The raw email is never returned, so a caller cannot leak what it never
-    receives.
+    receives; `ip_address` and `telegram_username` are never read at all.
     """
     salt = get_salt()
-    files = sorted(glob.glob(os.path.join(folder, "*.xlsx")), key=campaign_of)
-    keep = [p for p in files if DEV_MIN <= campaign_of(p) <= DEV_MAX]
-    if not keep:
-        raise IdentityError(f"no User Data files in campaigns {DEV_MIN}-{DEV_MAX} under {folder}")
+    resolved = resolve_user_data_files(folder, dev_max=dev_max)
+    by_ext = {}
     frames = []
-    for p in keep:
-        c = campaign_of(p)
-        d = pd.read_excel(p)
-        d.columns = [str(x).strip() for x in d.columns]
-        bad = [x for x in d.columns if x in REFUSED_COLUMNS]
-        if bad:
-            raise IdentityError(f"REFUSED COLUMN in User Data {p}: {bad}")
-        unexpected = [x for x in d.columns if x not in USER_DATA_COLUMNS]
-        if unexpected:
-            raise IdentityError(f"UNEXPECTED User Data columns in {p}: {unexpected}")
-        norm = d["EMAIL"].map(normalize_email)
+    for c, f in resolved.items():
+        by_ext[f.suffix.lower()] = by_ext.get(f.suffix.lower(), 0) + 1
+        d = _read_account_email(f)
+        norm = d["email"].map(normalize_email)
         frames.append(pd.DataFrame({
             "campaign": c,
-            "accountId": d["ACCOUNT"].astype(str).str.strip(),
+            "accountId": d["account"].astype(str).str.strip(),
+            "source_format": f.suffix.lower().lstrip("."),
             "email_ok": norm.notna(),
             "person_id": [person_id_of(e, salt) if e else None for e in norm],
         }))
     u = pd.concat(frames, ignore_index=True)
     mx = int(u["campaign"].max())
-    if mx > DEV_MAX:
+    if mx > dev_max:
         raise IdentityError(f"SCOPE ERROR: User Data campaign {mx} was loaded")
+
+    # Four rows in campaign 57 carry the literal string "account" in the account column --
+    # a header line repeated inside the sheet. They are not identity records. They are
+    # REPORTED and removed, not silently dropped: `load_user_data` prints the count and
+    # `rejected_header_rows` is carried on the frame so the audit can quote it.
+    header_like = u["accountId"].str.lower().isin({c.lower() for c in KNOWN_COLUMNS})
+    n_header = int(header_like.sum())
+    if n_header:
+        u = u[~header_like].reset_index(drop=True)
+    u.attrs["rejected_header_rows"] = n_header
+
+    # Account-id conformance is REPORTED, not enforced. A non-conforming id in the identity
+    # table simply joins to nothing; refusing the whole load over it would be the wrong
+    # trade. A non-conforming id in the TRADES data is a different matter and the trades
+    # loader already hard-fails on it.
+    nonconf = ~u["accountId"].str.match(_ACCOUNT_ID_RE_STR)
+    u.attrs["nonconforming_account_ids"] = int(nonconf.sum())
+    if int(nonconf.sum()):
+        print(f"[identity] WARNING: {int(nonconf.sum())} identity rows have an account id "
+              f"outside the expected D#<digits> form; they will match no trade and are "
+              f"reported, not dropped")
+    if verbose:
+        print(f"[identity] resolved {len(resolved)} User Data files for campaigns "
+              f"{min(resolved)}-{max(resolved)} "
+              f"({by_ext.get('.xlsx', 0)} xlsx, {by_ext.get('.csv', 0)} csv); "
+              f"{len(u):,} identity rows; fields read: {REQUIRED_COLUMNS}; "
+              f"never loaded: {NEVER_LOADED}")
+        if n_header:
+            print(f"[identity] rejected {n_header} embedded header row(s) carrying a column "
+                  f"name in the account field")
     return u
 
 

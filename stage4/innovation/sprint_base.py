@@ -53,7 +53,9 @@ def build(trades_dir: str, market_file: str, user_data_dir: str | None = None) -
             base[c] = joined[c].to_numpy()
         print(f"[identity] persons {base.loc[base.person_matched, 'person_id'].nunique():,} | "
               f"campaign-accounts {base.account_key.nunique():,} | "
-              f"trade rows matched {100*base.person_matched.mean():.1f}%")
+              f"trade rows matched {100*base.person_matched.mean():.2f}% | "
+              f"User Data campaigns {ident.campaign.nunique()} "
+              f"({ident.source_format.value_counts().to_dict()})")
     assert base["campaign"].max() == sf.DEV_MAX_CAMPAIGN
     return base
 

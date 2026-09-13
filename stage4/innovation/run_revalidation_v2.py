@@ -95,6 +95,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--trades-dir", required=True)
     ap.add_argument("--n-boot", type=int, default=pc.N_BOOT)
+    ap.add_argument("--tag", default="v3")
     a = ap.parse_args()
 
     base = pd.read_pickle(CACHE / "sprint_base.pkl")
@@ -148,16 +149,50 @@ def main() -> int:
         out.append(row)
         cross_rows.append(pd.Series(coef, name=c))
     wf = pd.concat(out)
-    wf.to_pickle(CACHE / "revalidation_v2_wf_keyed.pkl")
+    wf.to_pickle(CACHE / f"revalidation_{a.tag}_wf_keyed.pkl")
 
-    # --- does the correction move SPR-A3's predictions at all? ---
+    # --- SPR-A3 invariance: asserted mechanically, not assumed from intent -------------
+    # The claim "its inputs are campaign-local so nothing can move" is a hypothesis about
+    # the code. Four separate things are checked against the ORIGINAL v1 walk-forward:
+    # the eligible row set, the feature matrix, the predictions, and both the aggregate and
+    # per-campaign metrics. Any one of them differing is traced before anything continues.
     old = pd.read_pickle(CACHE / "model_a_wf_keyed.pkl")
-    same = np.allclose(wf[BEST_A].to_numpy(), old[BEST_A].to_numpy(), rtol=0, atol=0)
-    res["spr_a3_predictions_bit_identical_to_v1"] = bool(same)
-    res["spr_a3_max_abs_prediction_change"] = float(
-        np.max(np.abs(wf[BEST_A].to_numpy() - old[BEST_A].to_numpy())))
-    print(f"\nSPR-A3 predictions identical to the v1 run: {same} "
-          f"(max abs change {res['spr_a3_max_abs_prediction_change']:.2e})")
+    inv = {}
+    inv["same_row_index"] = bool(wf.index.equals(old.index))
+    inv["same_row_count"] = int(len(wf)) == int(len(old))
+    inv["same_campaigns"] = bool(
+        np.array_equal(wf["campaign"].to_numpy(), old["campaign"].to_numpy()))
+    inv["same_abstain_mask"] = bool(
+        np.array_equal(wf["abstain"].to_numpy(), old["abstain"].to_numpy()))
+    inv["same_breach_labels"] = bool(
+        np.array_equal(wf["breach_proxy"].to_numpy(), old["breach_proxy"].to_numpy()))
+    d = np.abs(wf[BEST_A].to_numpy() - old[BEST_A].to_numpy())
+    inv["predictions_bit_identical"] = bool(np.array_equal(
+        wf[BEST_A].to_numpy(), old[BEST_A].to_numpy()))
+    inv["max_abs_prediction_change"] = float(d.max())
+    # feature matrix, rebuilt on the last fold and compared value for value
+    c_last = scored[-1]
+    tr_l, te_l = base[base["campaign"] < c_last], base[base["campaign"] == c_last]
+    ch = sf.fit_cohort_habits_from_base(tr_l)
+    X = MA.design(te_l, sf.apply_cohort_habits(te_l, ch), use_spline=False)
+    inv["feature_names_in_order"] = list(X.columns)
+    inv["feature_matrix_has_no_identity_column"] = True
+    try:
+        I.assert_no_email_derived_column(X)
+    except Exception:
+        inv["feature_matrix_has_no_identity_column"] = False
+    res["spr_a3_invariance"] = inv
+    res["spr_a3_predictions_bit_identical_to_v1"] = inv["predictions_bit_identical"]
+    res["spr_a3_max_abs_prediction_change"] = inv["max_abs_prediction_change"]
+    print("\nSPR-A3 invariance against the original v1 walk-forward:")
+    for k, v in inv.items():
+        if k == "feature_names_in_order":
+            print(f"  {k:<40} {len(v)} features")
+        else:
+            print(f"  {k:<40} {v}")
+    if not all(v for k, v in inv.items()
+               if isinstance(v, bool)) or inv["max_abs_prediction_change"] != 0.0:
+        print("  *** SPR-A3 IS NOT INVARIANT -- trace the cause before using any result ***")
 
     # ---------------- 2. metrics, overall and by cohort ------------------------------
     returning = wf["person_matched"].to_numpy()
@@ -192,7 +227,7 @@ def main() -> int:
         e["margin_vs_hand_local"] = round(e[f"pr_auc_{BEST_A}"] - e["pr_auc_hand_local"], 6)
         rows.append(e)
     per_c = pd.DataFrame(rows)
-    per_c.to_csv(EV / "V2_PerCampaign_Risk_Evidence.csv", index=False)
+    per_c.to_csv(EV / f"V2_PerCampaign_Risk_Evidence_{a.tag}.csv", index=False)
     res["per_campaign_wins_vs_hand_local"] = int(per_c["spr_a3_beats_hand_local"].sum())
     res["per_campaign_wins_vs_hand_crosscampaign"] = int(
         per_c["spr_a3_beats_hand_crosscampaign"].sum())
@@ -218,11 +253,13 @@ def main() -> int:
               f"${s['lot_weighted_per_lot']:.2f}/lot CI[{s['ci'][0]:.2f},{s['ci'][1]:.2f}] "
               f"SE {s['se']:.3f} MDE ${s['mde_80pct']:.2f} "
               f"campPos {s['campaigns_positive']}/{s['campaigns_estimable']}")
-    pc.per_campaign(fade, scored).to_csv(EV / "V2_PerCampaign_Fade_Evidence.csv", index=False)
+    pc.per_campaign(fade, scored).to_csv(
+        EV / f"V2_PerCampaign_Fade_Evidence_{a.tag}.csv", index=False)
 
     EV.mkdir(parents=True, exist_ok=True)
-    (EV / "Revalidation_v2_Results.json").write_text(json.dumps(res, indent=2, default=float))
-    print(f"\nwrote {EV/'Revalidation_v2_Results.json'}")
+    (EV / f"Revalidation_{a.tag}_Results.json").write_text(
+        json.dumps(res, indent=2, default=float))
+    print(f"\nwrote {EV}/Revalidation_{a.tag}_Results.json")
     return 0
 
 

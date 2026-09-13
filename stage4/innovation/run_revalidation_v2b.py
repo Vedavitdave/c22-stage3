@@ -41,10 +41,11 @@ def first_seen(base: pd.DataFrame) -> pd.Series:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--n-boot", type=int, default=pc.N_BOOT)
+    ap.add_argument("--tag", default="v3")
     a = ap.parse_args()
     base = pd.read_pickle(CACHE / "sprint_base.pkl")
     assert int(base["campaign"].max()) == 66, "SCOPE ERROR"
-    wf = pd.read_pickle(CACHE / "revalidation_v2_wf_keyed.pkl")
+    wf = pd.read_pickle(CACHE / f"revalidation_{a.tag}_wf_keyed.pkl")
     campaigns = sorted(base["campaign"].unique())
     scored = campaigns[MIN_TRAIN:]
     n_all = int(base[base["campaign"].isin(scored)].shape[0])
@@ -53,6 +54,9 @@ def main() -> int:
 
     # ---- 1. fade selections mechanically unchanged ---------------------------------
     sel_now = ((base["prior_loss"] == 1) & (base["size_ratio"] > TAU)).to_numpy()
+    # compare against the ORIGINAL pre-identity base: the fade selection is a pure
+    # function of campaign-local features and must not have moved through two
+    # identity changes in a row.
     v1 = pd.read_pickle(CACHE / "sprint_base_v1_historical.pkl")
     sel_v1 = ((v1["prior_loss"] == 1) & (v1["size_ratio"] > TAU)).to_numpy()
     identical = bool(np.array_equal(sel_now, sel_v1))
@@ -124,10 +128,10 @@ def main() -> int:
                        "mean_predicted":
                            [float(d[BEST_A].to_numpy()[bands == i].mean()) for i in range(4)]})
     bt["lift_vs_base"] = (bt.observed_breach_proxy_rate / d["breach_proxy"].mean()).round(4)
-    bt.to_csv(EV / "V2_RiskBand_Calibration.csv", index=False)
+    bt.to_csv(EV / f"V2_RiskBand_Calibration_{a.tag}.csv", index=False)
     cal["band_table"] = json.loads(bt.to_json(orient="records"))
     cal["band_cuts_quantiles"] = [0.50, 0.75, 0.90]
-    (EV / "V2_Calibration.json").write_text(json.dumps(cal, indent=2))
+    (EV / f"V2_Calibration_{a.tag}.json").write_text(json.dumps(cal, indent=2))
     print("\n[bands]"); print(bt.to_string(index=False))
 
     # ---- 4. Model C, person-clustered ----------------------------------------------
@@ -174,8 +178,9 @@ def main() -> int:
     print(f"\n[archetypes] negative predictive conclusion still holds: "
           f"{res['archetype_predictive_conclusion_unchanged']}")
 
-    (EV / "Revalidation_v2b_Results.json").write_text(json.dumps(res, indent=2, default=float))
-    print(f"\nwrote {EV/'Revalidation_v2b_Results.json'}")
+    (EV / f"Revalidation_{a.tag}b_Results.json").write_text(
+        json.dumps(res, indent=2, default=float))
+    print(f"\nwrote {EV}/Revalidation_{a.tag}b_Results.json")
     return 0
 
 
