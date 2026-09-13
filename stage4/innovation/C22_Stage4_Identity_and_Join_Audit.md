@@ -1,5 +1,17 @@
 # Identity and join audit — campaigns 33–66
 
+> **SUPERSEDED — XLSX-ONLY INGESTION DEFECT.** The User Data loader behind this document
+> resolved its input with `glob("*.xlsx")` and read **20 of the 34** development campaigns;
+> C22 supplies all 34, with campaigns 44–56 and 59 as `.csv`. Every identity count, coverage
+> figure and personalisation result below is therefore built on 60.4% coverage instead of
+> **99.69%**. This file is preserved unchanged as the historical record of that run
+> (commit `254b96c`). The corrected versions are
+> `C22_Stage4_Identity_and_Join_Audit_v3.md`,
+> `C22_Stage4_Identity_Before_After_Report_v3.md`,
+> `C22_Stage4_Identity_Correction_Decision_Memo_v3.md` and
+> `C22_Stage4_Holdout_Evaluation_Protocol_PREREGISTERED_v2.md`.
+
+
 **Ground truth, confirmed by C22 on 11 September 2026:** trading account ids are reused and
 reassigned randomly each campaign to new users; **email identifies the same individual across
 campaigns**.

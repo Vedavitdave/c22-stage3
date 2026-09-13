@@ -73,10 +73,10 @@ def test_the_same_normalized_email_across_campaigns_is_the_same_person():
 
 
 def test_normalization_does_exactly_two_things_and_invents_no_match():
-    assert I.normalize_email(" A@B.co ") == "a@b.co"
+    assert I.normalize_email(" A@Example.com ") == "a@example.com"
     # a dot-variant and a plus-tag are DIFFERENT people to us: we do not fold them
-    assert I.normalize_email("a.b@gmail.com") != I.normalize_email("ab@gmail.com")
-    assert I.normalize_email("a+tag@gmail.com") != I.normalize_email("a@gmail.com")
+    assert I.normalize_email("a.b@example.com") != I.normalize_email("ab@example.com")
+    assert I.normalize_email("a+tag@example.com") != I.normalize_email("a@example.com")
     for bad in (None, "", "   ", "not-an-email", "a@b", "@b.com", float("nan")):
         assert I.normalize_email(bad) is None
 
@@ -116,46 +116,81 @@ def test_the_person_salt_lives_outside_the_repository_and_is_not_committed():
 # --- 2. no email anywhere, and never a feature ------------------------------------
 
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
-# Synthetic fixtures this test file needs in order to test normalisation at all, plus the
-# two addresses that appear in commit attribution. They are permitted ONLY inside test
-# files -- see the second assertion below -- so allow-listing them cannot be used to smuggle
-# a real address into an artefact.
-SYNTHETIC_FIXTURES = {
-    "alice.smith@example.com", "a@b.co", "a@b.com", "a.b@gmail.com", "ab@gmail.com",
-    "a+tag@gmail.com", "a@gmail.com", "you@example.com",
-    "noreply@anthropic.com", "vedavitdave@gmail.com",
-}
+ACCOUNT_RE = re.compile(r"D#\d{5,}")
+# RFC 2606 reserves these for documentation. A test fixture may use them; an ARTEFACT may
+# not use anything. Attribution addresses appear in commit trailers and are permitted
+# wherever they occur.
+DOC_DOMAINS = ("example.com", "example.org", "example.net", "example.edu")
+ATTRIBUTION = ("noreply@anthropic.com", "vedavitdave@gmail.com", "you@example.com")
 
 
-def test_no_raw_email_appears_in_any_committed_sprint_artefact():
-    """Scans EVERY tracked file, tests included. A real address anywhere fails."""
-    files = subprocess.run(["git", "ls-files", "stage4/innovation"], cwd=REPO,
-                           capture_output=True, text=True).stdout.split()
+def _tracked(sub="stage4/innovation"):
+    return [f for f in subprocess.run(["git", "ls-files", sub], cwd=REPO,
+                                      capture_output=True, text=True).stdout.split()
+            if (REPO / f).suffix not in (".png", ".pkl")]
+
+
+def test_no_email_shaped_string_appears_in_any_committed_artefact():
+    """Artefacts: zero tolerance. Test files are covered by the two tests below."""
+    files = [f for f in _tracked() if "/tests/" not in f]
     assert files
-    hits, misplaced = [], []
-    for rel in files:
-        p = REPO / rel
-        if p.suffix in (".png", ".pkl"):
-            continue
-        txt = p.read_text(encoding="utf-8", errors="ignore")
-        is_test = "/tests/" in rel
-        for m in EMAIL_RE.findall(txt):
-            if m.lower() not in SYNTHETIC_FIXTURES:
-                hits.append((rel, m))
-            elif not is_test:
-                # an allow-listed synthetic outside a test file is still wrong: it means
-                # something is printing or writing an address-shaped value
-                misplaced.append((rel, m))
+    hits = [(f, m) for f in files
+            for m in EMAIL_RE.findall((REPO / f).read_text(encoding="utf-8", errors="ignore"))
+            if m.lower() not in ATTRIBUTION]
     assert not hits, f"email-shaped strings in committed artefacts: {hits[:5]}"
-    assert not misplaced, f"synthetic addresses outside test files: {misplaced[:5]}"
 
 
-def test_no_raw_account_id_appears_in_any_committed_sprint_artefact():
-    files = subprocess.run(["git", "ls-files", "stage4/innovation"], cwd=REPO,
-                           capture_output=True, text=True).stdout.split()
-    bad = [f for f in files if (REPO / f).suffix not in (".png", ".pkl")
-           and re.search(r"D#\d{5,}", (REPO / f).read_text(encoding="utf-8", errors="ignore"))]
-    assert not bad, bad
+def test_test_fixtures_use_only_reserved_documentation_domains():
+    """A real-looking address in a test is one copy-paste away from being a real one."""
+    files = [f for f in _tracked() if "/tests/" in f]
+    assert files
+    bad = [(f, m) for f in files
+           for m in EMAIL_RE.findall((REPO / f).read_text(encoding="utf-8", errors="ignore"))
+           if m.lower() not in ATTRIBUTION
+           and not m.lower().split("@")[-1].endswith(DOC_DOMAINS)]
+    assert not bad, (
+        f"test fixtures must use RFC 2606 documentation domains (example.com and friends): "
+        f"{bad[:5]}")
+
+
+def test_test_fixtures_use_only_reserved_ip_ranges():
+    """RFC 5737 reserves 192.0.2.0/24 for documentation. A plausible-looking IP in a test is
+    one copy-paste away from being somebody's."""
+    files = [f for f in _tracked() if "/tests/" in f]
+    assert files
+    bad = [(f, m) for f in files
+           for m in re.findall(r"\b(?:\d{1,3}\.){3}\d{1,3}\b",
+                               (REPO / f).read_text(encoding="utf-8", errors="ignore"))
+           if not m.startswith(("192.0.2.", "198.51.100.", "203.0.113."))]
+    assert not bad, f"test fixtures must use RFC 5737 documentation IPs: {bad[:5]}"
+
+
+def test_no_ip_address_appears_in_any_committed_artefact():
+    files = [f for f in _tracked() if "/tests/" not in f]
+    hits = [(f, m) for f in files
+            for m in re.findall(r"\b(?:\d{1,3}\.){3}\d{1,3}\b",
+                                (REPO / f).read_text(encoding="utf-8", errors="ignore"))]
+    assert not hits, f"IP-shaped strings in committed artefacts: {hits[:5]}"
+
+
+def test_no_account_id_in_a_committed_artefact_and_no_real_one_in_a_test():
+    """Artefacts carry no account id at all. A test may carry a synthetic one, but it must
+    not collide with an id that actually exists in C22's data."""
+    arte = [f for f in _tracked() if "/tests/" not in f]
+    hits = [f for f in arte
+            if ACCOUNT_RE.search((REPO / f).read_text(encoding="utf-8", errors="ignore"))]
+    assert not hits, f"account ids in committed artefacts: {hits}"
+
+    cache = Path(os.environ.get("C22_SPRINT_CACHE", Path.home() / "c22_sprint_cache"))
+    if not (cache / "sprint_base.pkl").exists():
+        pytest.skip("base cache not built; cannot check fixtures against the real id set")
+    real = set(pd.read_pickle(cache / "sprint_base.pkl")["accountId"].unique())
+    collisions = [(f, m) for f in _tracked() if "/tests/" in f
+                  for m in ACCOUNT_RE.findall(
+                      (REPO / f).read_text(encoding="utf-8", errors="ignore"))
+                  if m in real]
+    assert not collisions, (
+        f"a test fixture uses an account id that exists in C22's data: {collisions[:5]}")
 
 
 @pytest.mark.parametrize("col", ["email", "EMAIL", "email_ok", "person_id", "accountId",

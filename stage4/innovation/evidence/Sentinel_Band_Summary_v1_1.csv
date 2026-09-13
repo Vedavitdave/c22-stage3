@@ -1,0 +1,5 @@
+risk_band,trades,mean_score,fade_eligible_share,share_of_scored,observed_breach_proxy_rate
+Green,19177,0.344126,0.070762,0.499987,0.28409
+Amber,9589,0.561346,0.176035,0.250007,0.447388
+Red,5753,0.650114,0.266817,0.149993,0.576221
+Critical,3836,0.758954,0.278936,0.100013,0.716111

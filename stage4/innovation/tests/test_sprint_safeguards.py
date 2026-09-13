@@ -241,8 +241,17 @@ def test_model_c_trains_only_on_rows_that_have_an_out_of_sample_risk_value():
 # --- 9. no raw account identifier is committed ------------------------------------
 
 def test_no_committed_sprint_artefact_contains_an_account_id():
-    out = subprocess.run(["git", "ls-files", "stage4/innovation"], cwd=REPO,
-                         capture_output=True, text=True).stdout.split()
+    """Artefacts carry no account id at all.
+
+    Test files are held to a different and equally strict rule in
+    `test_identity_and_sentinel.py`: a synthetic id is allowed, but it must not collide with
+    an id that exists in C22's data. That rule caught `D#0000001` -- the example from C22's
+    own glossary -- sitting in prose, which turned out to be a real account.
+    """
+    import re
+    out = [f for f in subprocess.run(["git", "ls-files", "stage4/innovation"], cwd=REPO,
+                                     capture_output=True, text=True).stdout.split()
+           if "/tests/" not in f]
     assert out, "expected tracked files under stage4/innovation"
     bad = []
     for rel in out:
@@ -253,7 +262,6 @@ def test_no_committed_sprint_artefact_contains_an_account_id():
             txt = p.read_text(encoding="utf-8", errors="ignore")
         except OSError:
             continue
-        import re
         if re.search(r"D#\d{5,}", txt):
             bad.append(rel)
     assert not bad, f"raw account ids found in committed artefacts: {bad}"

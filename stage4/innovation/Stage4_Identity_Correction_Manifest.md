@@ -1,6 +1,6 @@
 # Stage 4 identity-correction manifest
 
-Generated 2026-09-13T02:40:09.462524+00:00 by `stage4/innovation/make_manifest.py`.
+Generated 2026-09-13T03:28:35.063919+00:00 by `stage4/innovation/make_manifest.py`.
 
 **Campaigns 67–82 outcome seal: INTACT.** Nothing listed here was produced from, or informed by, any campaign 67–82 trade, User Data row, market row or filename beyond the refusal count in the User Data audit. `STAGE4_HOLDOUT_AUTHORIZED` is `False`.
 
@@ -33,29 +33,49 @@ Hashes are of the WORKING-TREE bytes as git stores them; `.gitattributes` normal
 
 **All 20 locked artefacts unchanged: yes.**
 
+## Frozen model and product hashes
+
+| artefact | model_version | product_version | model_sha256 | artifact_sha256 |
+|---|---|---|---|---|
+| `stage4/innovation/sentinel/sentinel_model_v1.json` | sentinel-risk-model-1.0.0 | sentinel-risk-1.0.0 | `07682fe5f1562d053c675334be09924584defd967b7c28c2652ab73623986564` | `c30eabd53d619fc1330bfcc910e9e68e5b6babd954fcb3117f4a09f0baa5f4f9` |
+| `stage4/innovation/sentinel/sentinel_model_v1_1.json` | sentinel-risk-model-1.0.0 | sentinel-risk-product-1.1.0 | `07682fe5f1562d053c675334be09924584defd967b7c28c2652ab73623986564` | `23bd28b23736dbb1502aff97c777d6339c21a1725e67b96734b43e0f08c58566` |
+
+**The MODEL is unchanged across product versions: yes** -- the model hash is computed identically over both artefacts and covers only target, coefficients, preprocessing, feature set and order, bands and cohort constants. v1.0.0's single `artifact_sha256` mixed model content with product metadata and is not comparable.
+
 ## Identity-correction artefacts
 
 | file | bytes | sha256 |
 |---|---:|---|
-| `stage4/innovation/C22_Stage4_Account_Identity_Code_Use_Map.md` | 6,415 | `60ed52c049756183b4ec4ee889f1c94965a9c483e6836f5ad9b7e78c1cc68324` |
-| `stage4/innovation/C22_Stage4_Holdout_Evaluation_Protocol_PREREGISTERED.md` | 8,761 | `10bd046d99d5ad1b4e2c3242d2feaa3573744ae6f6de80fa95a8f52a3d3440cb` |
-| `stage4/innovation/C22_Stage4_Identity_Before_After_Report.md` | 6,623 | `6e4c616cf75a26a43b4115e68ae580bb255294a59d5b3274f6ba1f822006357d` |
-| `stage4/innovation/C22_Stage4_Identity_Correction_Decision_Memo.md` | 7,743 | `b2cf41f2d4a2c4e890fb0b04a463167efec73a1b56504b78dc9a7ff5e9cef871` |
-| `stage4/innovation/C22_Stage4_Identity_and_Join_Audit.md` | 6,454 | `59e9cf0a63d86ef7dfa3b00b412945d183629f6889ce1de88af266d239120d3d` |
+| `stage4/innovation/C22_Stage4_Account_Identity_Code_Use_Map.md` | 8,485 | `91c4fd8510479359a185714e3f6b10ca5f9dbcc1d8f27509e6ec07570b32c3c4` |
+| `stage4/innovation/C22_Stage4_Holdout_Evaluation_Protocol_PREREGISTERED.md` | 9,484 | `19471931eb799ac61d500b799e9b97f128bb9d03c4f55f67ed19b3908166c6b6` |
+| `stage4/innovation/C22_Stage4_Holdout_Evaluation_Protocol_PREREGISTERED_v2.md` | 9,079 | `42c7b50e26a1931fee7e738b1f362b621fed3d64dc36e20f4386937294fb35a0` |
+| `stage4/innovation/C22_Stage4_Identity_Before_After_Report.md` | 6,905 | `55574e0bbe8995470144dd71263617020cd57582242be77e64a647ed0573c733` |
+| `stage4/innovation/C22_Stage4_Identity_Before_After_Report_v3.md` | 8,207 | `f90e2273ee02c71566083d6b6779fd1fda618d1169a16c26a76e2740029db0c7` |
+| `stage4/innovation/C22_Stage4_Identity_Correction_Decision_Memo.md` | 8,466 | `39b76772f89acd823fbf70ff2ba525d12629b64b4e39bc6e2089ce8ae421b080` |
+| `stage4/innovation/C22_Stage4_Identity_Correction_Decision_Memo_v3.md` | 6,977 | `296f02f31020d1c0bdf0604be318f5216a841c8c43eb5f16d25c3556693fa647` |
+| `stage4/innovation/C22_Stage4_Identity_and_Join_Audit.md` | 7,177 | `6162effb04d7caa507d4516ee45fa2ac69a1e02af7ba9d05befbc6c7a206a32f` |
+| `stage4/innovation/C22_Stage4_Identity_and_Join_Audit_v3.md` | 6,908 | `60d5ac4d3c8ac08cbc4bebd3d08bc86e549ddf6c1af28cf200a147e8c9504de0` |
 | `stage4/innovation/C22_Stage4_Innovation_Business_Recommendation.md` | 6,059 | `4ac69082008a9e0554b233257e2283704ae3708d4252660294475cab0965a8cc` |
 | `stage4/innovation/C22_Stage4_Innovation_Leakage_and_Test_Report.md` | 7,653 | `9b6373f94b7af8b5fd8d9d6a7571fe7b8219c28b40e6f7ae100adf87dd68a928` |
 | `stage4/innovation/C22_Stage4_Innovation_Model_Comparison.md` | 4,720 | `76b04787df8fbf821ffd9884086b4a5f0d496e3dbc26648b8183f1da6da626b8` |
 | `stage4/innovation/C22_Stage4_Innovation_Sprint_Decision.md` | 9,187 | `d635e9a88659f17b62e5e82bb0f4129e09200ab837b9ee11450b15bc408eefae` |
 | `stage4/innovation/C22_Stage4_Innovation_Sprint_Plan_LOCKED.md` | 16,515 | `f02a8907689807ea521f07ae47d5ceb6efacf102070ab042ba40a12fc1a11eb8` |
-| `stage4/innovation/C22_Stage4_Innovation_Trials_Log.csv` | 22,897 | `8daceb6b33b29ec3a15ba6e1c5f77c03fec27edd4a34d7266fedb3c65abe892a` |
+| `stage4/innovation/C22_Stage4_Innovation_Trials_Log.csv` | 36,313 | `a245f49cb72674f9855c36d76524e08eab966e3982a21a6575b60d3238164e40` |
+| `stage4/innovation/C22_Stage4_Personalised_Sentinel_Protocol_AMENDMENT_v2.md` | 6,142 | `2761542113f4d136b9a1754a5f6c739e5c0a7a7a6240760d6b27313968a809bf` |
 | `stage4/innovation/C22_Stage4_Personalised_Sentinel_Protocol_LOCKED.md` | 8,172 | `133f394ab6e6535e2f9581723a7f83ad3f5ba48d15a0eb22677e6d56ff800944` |
-| `stage4/innovation/C22_Stage4_UserData_Admissibility_Audit.md` | 6,897 | `f28f2b290dee7f94e7fdd3d3bb31cb37113fc0a484c4313e7576d002c4ac785c` |
-| `stage4/innovation/README.md` | 5,433 | `3038aaf2a0773da6d0303fbc3d2e33a4fda387947d3b56897a9dcab023dd8f2d` |
+| `stage4/innovation/C22_Stage4_UserData_Admissibility_Audit.md` | 7,620 | `7c90d5ed6bcf12fad40afe778e8d71f26d023428baeb7b966a1ad9567a4c9ead` |
+| `stage4/innovation/README.md` | 7,100 | `5a9aad11df5dc3ccfc56afa6ef1f94eb8beffe8ce55dbbc01c5e1f18f4fc9360` |
 | `stage4/innovation/append_identity_trials.py` | 8,428 | `70c594694cac48d3edaf239de3df418de56f9ddf994f19670f7ce6aabe4f384b` |
+| `stage4/innovation/append_v3_trials.py` | 10,589 | `32fe2921f8d27fe44a3728b94dfd69cdf260b5d0fc39a13240266348a8ca9811` |
 | `stage4/innovation/audit_userdata.py` | 7,800 | `c7a3e49e897671d928ffcc2fedc7990f4d29c03c60dece4697b4869ebdc6774e` |
+| `stage4/innovation/compliance.py` | 6,266 | `797336c4b057bd405ec671cf14efb9cc13f5493361e80e130bac8f7a732d8c7e` |
+| `stage4/innovation/evidence/Compliance_MultipleAccounts_PerCampaign_v3.csv` | 427 | `a0601c45e7e0672ca22879745a789f6ca96fcac7cea9f4f9817b804ebe3b9cba` |
 | `stage4/innovation/evidence/Identity_Audit_CampaignsPerPerson.csv` | 98 | `305a11aee22ba6172b4dd00bb97d200ea7201696fb942af9836844c5db50ad3d` |
+| `stage4/innovation/evidence/Identity_Audit_CampaignsPerPerson_v3.csv` | 152 | `46d71ef699d058203c2bf90b69ca4a25cf2a9ba0b22537201cbf7251ba33fd9e` |
 | `stage4/innovation/evidence/Identity_Audit_Facts.json` | 1,297 | `66dbb1a1b10b24c7181204593d0a409017a54abbd5da5c1cd177372f1931b411` |
+| `stage4/innovation/evidence/Identity_Audit_Facts_v3.json` | 2,848 | `3493eece57774f35f8c6f6c6de98c6730f846ec6e1f4512830231bd2dd011a57` |
 | `stage4/innovation/evidence/Identity_Audit_PerCampaign.csv` | 1,653 | `009a83c50061d197d756f4c962a8163863292d6286bfa08276abb01f366f2a10` |
+| `stage4/innovation/evidence/Identity_Audit_PerCampaign_v3.csv` | 1,744 | `503c27d3a74f32a78a99a2574ce3ccf1e71e4e8ae046f471022f8c15a68e5c58` |
 | `stage4/innovation/evidence/Identity_Code_Use_Map.csv` | 35,744 | `b6e877cd809e4aa4952e563cf3ef15601b72506abeea4a1ceedcb0aa314fa60e` |
 | `stage4/innovation/evidence/ModelA_Calibration.json` | 3,717 | `11e70c720545263733cb397104587c00f91ab451b633e09f58c1325913388e28` |
 | `stage4/innovation/evidence/ModelA_Results.json` | 4,189 | `bb99cd7166b98e1700e667166f14cd10740c0ccac1df9d8c4117149645a985ee` |
@@ -71,62 +91,84 @@ Hashes are of the WORKING-TREE bytes as git stores them; `.gitattributes` normal
 | `stage4/innovation/evidence/ModelB_Results.json` | 3,810 | `dc4efa07e0a8710c8efcf6fa08f91e07fa4cc8947c0190b1aaff6b52205ad864` |
 | `stage4/innovation/evidence/ModelC_Results.json` | 4,274 | `7cf7ae71d73200a8a877215949621550aa3f341a7ee788edd7c2ebfe1358fd86` |
 | `stage4/innovation/evidence/ModelP_Results.json` | 4,532 | `4960c1939d7b01b5ff21177b2439f1d3504ca709eaa1b9af70bcd193b5403f2c` |
+| `stage4/innovation/evidence/ModelP_Results_v3.json` | 6,132 | `3702c83c3c5c3512e1191e9be32c011c4105d427d2744bf5d2d4bcf8df59b8e8` |
 | `stage4/innovation/evidence/ModelP_SPR-P1_coefficients_by_campaign.csv` | 13,960 | `5fa22a3bf552a1dcfa918bfba30e9f24ef943b023b80f8ba5d060447b34c11d4` |
+| `stage4/innovation/evidence/ModelP_SPR-P1_coefficients_by_campaign_v3.csv` | 14,116 | `7b2bdda474910a3e13aac232a3105239f80912eea6d810089c3d6fedcce389b1` |
 | `stage4/innovation/evidence/ModelP_SPR-P2_coefficients_by_campaign.csv` | 12,196 | `51ad44bbcf3d4566a3780d14c214ddc34d5418f8712718abdff12467c02b3bb6` |
+| `stage4/innovation/evidence/ModelP_SPR-P2_coefficients_by_campaign_v3.csv` | 12,037 | `83ad261273be7d52fee1f64f60664ae73849e7941ee501562d904f589726f0b4` |
 | `stage4/innovation/evidence/ModelP_SPR-P3_coefficients_by_campaign.csv` | 12,248 | `b4cdc99b5fb56589b94d314586335d309a2053a4d01c1681d4e0fb86d9617b70` |
+| `stage4/innovation/evidence/ModelP_SPR-P3_coefficients_by_campaign_v3.csv` | 12,220 | `cc695e58f7aff5693f5b5419609438daba6e6c2c96c5074632010bdc1b8117e9` |
 | `stage4/innovation/evidence/ModelP_SPR-P4_coefficients_by_campaign.csv` | 13,960 | `5fa22a3bf552a1dcfa918bfba30e9f24ef943b023b80f8ba5d060447b34c11d4` |
+| `stage4/innovation/evidence/ModelP_SPR-P4_coefficients_by_campaign_v3.csv` | 14,116 | `7b2bdda474910a3e13aac232a3105239f80912eea6d810089c3d6fedcce389b1` |
 | `stage4/innovation/evidence/Revalidation_v2_Results.json` | 8,557 | `af6826805b43ad007eb724c0f9977d3db243b1f22e892815e6ab5e249f30ac4b` |
 | `stage4/innovation/evidence/Revalidation_v2b_Results.json` | 12,549 | `0246351b1f2e7c0925b66fb368c765c5fdb15bc39d406153b0f1f9e62ee03edb` |
+| `stage4/innovation/evidence/Revalidation_v3_Results.json` | 9,294 | `f597238b8c0a31406ccc267cb06c08f11553266d7725df30c23d91e483a9bffd` |
+| `stage4/innovation/evidence/Revalidation_v3b_Results.json` | 12,560 | `0a6a46d83bffa6e9d1d9addde48b0aa291598929757ebd287d9d2f2bbc560a39` |
 | `stage4/innovation/evidence/Sentinel_Band_Summary.csv` | 280 | `3d8b59be74b8408cd67cc6859e792d6dba932e2503e275ec59db67edaaf85abd` |
+| `stage4/innovation/evidence/Sentinel_Band_Summary_v1_1.csv` | 280 | `3d8b59be74b8408cd67cc6859e792d6dba932e2503e275ec59db67edaaf85abd` |
 | `stage4/innovation/evidence/Sentinel_Reason_Code_Frequency.csv` | 272 | `ad50bb6bc1e1a3c7f3286887a0a3e88f4434a36f9a0e66bf710e4399cebb89ab` |
+| `stage4/innovation/evidence/Sentinel_Reason_Code_Frequency_v1_1.csv` | 272 | `ad50bb6bc1e1a3c7f3286887a0a3e88f4434a36f9a0e66bf710e4399cebb89ab` |
 | `stage4/innovation/evidence/Sentinel_Run_Summary.json` | 716 | `647e7bd86388c3f037897b653173e04be40ec596384930d437c9ca388016ca95` |
+| `stage4/innovation/evidence/Sentinel_Run_Summary_v1_1.json` | 1,123 | `eecc96209178d2c99cd8d4aa9cf11d3b7cb23563ecd8d34ab86272ba1bd8b022` |
 | `stage4/innovation/evidence/Sentinel_Sample_Rows.csv` | 9,486 | `328d5f4b2fb4cfcfabe088387ee918139c6beb551265fc7e303f014956208e8e` |
+| `stage4/innovation/evidence/Sentinel_Sample_Rows_v1_1.csv` | 9,835 | `bd1b30febd0d571ac05362ce686899098d45c3c3d7c7aa64832f4e3854d133b9` |
 | `stage4/innovation/evidence/Sprint_Test_Output.txt` | 1,414 | `ea1e6d16d362b30a29d0883816020c7bc318d0c73e5e519a045c669f2f41dd71` |
 | `stage4/innovation/evidence/UserData_Audit_Facts.json` | 5,563 | `67d918af33ae1f669e81336a82de074bf3ad3499835ec12dbb0e4f42012bcf63` |
 | `stage4/innovation/evidence/V2_Calibration.json` | 2,348 | `b87d537479a36e15c18dd379eae1716145208ff4641b754437f26f0d5fb568bc` |
+| `stage4/innovation/evidence/V2_Calibration_v3.json` | 2,348 | `b87d537479a36e15c18dd379eae1716145208ff4641b754437f26f0d5fb568bc` |
 | `stage4/innovation/evidence/V2_PerCampaign_Fade_Evidence.csv` | 1,808 | `b0a9a1d07f2225e0e015951745b6b2e3aa768ce00dd169164318c35dc74b4778` |
+| `stage4/innovation/evidence/V2_PerCampaign_Fade_Evidence_v3.csv` | 1,808 | `b0a9a1d07f2225e0e015951745b6b2e3aa768ce00dd169164318c35dc74b4778` |
 | `stage4/innovation/evidence/V2_PerCampaign_Risk_Evidence.csv` | 3,212 | `69ee8b94fa2adda2be9f3b49869702b10d054df82f84f497b57b8aeddb3e26b0` |
+| `stage4/innovation/evidence/V2_PerCampaign_Risk_Evidence_v3.csv` | 3,220 | `0410e0b6e94c56736d33a94149eaa85f721410a345116b1eac57ba1d549fa16b` |
 | `stage4/innovation/evidence/V2_PerCampaign_SPR-P1_delta.csv` | 379 | `4e67b32eb731ecf1d77ca7d2136d059bc1f7e64224564fb5a4bc6dd911e2cc3f` |
+| `stage4/innovation/evidence/V2_PerCampaign_SPR-P1_delta_v3.csv` | 715 | `355232899962a9f88527190f210a1a0753d71e8e646e2ffcf6711b698c2aff26` |
 | `stage4/innovation/evidence/V2_PerCampaign_SPR-P2_delta.csv` | 378 | `16ce2c5fde4c6a1ff79a6bd9e689725b86bc113de7f3c0aadcf86da2581578c0` |
+| `stage4/innovation/evidence/V2_PerCampaign_SPR-P2_delta_v3.csv` | 716 | `635d5a4ba4c269f97e216d5d78580a48b9feb4d8abe6d9ae2597b6e6f3233cef` |
 | `stage4/innovation/evidence/V2_PerCampaign_SPR-P3_delta.csv` | 390 | `635c08677d6be32696ec9102919001c336d9223498d6e749fe3257fd37ded65c` |
+| `stage4/innovation/evidence/V2_PerCampaign_SPR-P3_delta_v3.csv` | 731 | `6d9ab43d7414941c8bdcfb90b854d26ebfdab99e8a191c0844e85bd4a0fd7aad` |
 | `stage4/innovation/evidence/V2_PerCampaign_SPR-P4_delta.csv` | 379 | `e17c2f41b0def18c391d56aaa4dfecf72ce0368fb77806a7976c5d1b58951f93` |
+| `stage4/innovation/evidence/V2_PerCampaign_SPR-P4_delta_v3.csv` | 716 | `35db838950696720777a9fdb11bfd97a3ab167b14e98b96affcf6d666acc8285` |
 | `stage4/innovation/evidence/V2_RiskBand_Calibration.csv` | 343 | `bcaf6284e426b18b87a90de3cd78c5845c9681be3f802a9dc4b11e6b88f56446` |
+| `stage4/innovation/evidence/V2_RiskBand_Calibration_v3.csv` | 343 | `bcaf6284e426b18b87a90de3cd78c5845c9681be3f802a9dc4b11e6b88f56446` |
 | `stage4/innovation/figures/ModelA_Calibration.png` | 72,238 | `67f473089021802f39ef85554deff2c1eaa0fbce488ecc13b3505d245807ed1f` |
 | `stage4/innovation/figures/ModelA_Campaign_Stability.png` | 148,389 | `35ca7676293c07872172818f3a4ccde20a4b4705b119289a008fa1236d07fa8d` |
 | `stage4/innovation/figures/ModelA_Permutation_Importance.png` | 71,562 | `6773547e140526cc37f659175bef7765d57cdb67e06ca8e779ea380e20e534a7` |
 | `stage4/innovation/figures/ModelB_Archetype_Profiles.png` | 105,914 | `a404fa2f65ded6cfdbf9cb4ed4cea14d1be1cc5b2982d70315f5320d8392f329` |
 | `stage4/innovation/figures/ModelC_Concentration.png` | 87,089 | `03c3648d118e69c3bc137bb2102829bbe96c14c32b2bad9ae05be5e473a8fad2` |
 | `stage4/innovation/figures/ModelC_Per_Campaign.png` | 50,546 | `71ccf51db0fbb572528353118488ac2ddf1bc27fb609a8c8bd94d766a910ae88` |
-| `stage4/innovation/freeze_sentinel_model.py` | 8,483 | `0cf2b5e0adf16b88843f014eb442781b8ac02b03d160015bd599501d88c9b074` |
-| `stage4/innovation/identity.py` | 10,012 | `0313208ca80146342696807e6583c3df20221525ae76b24ea77c7fead432af16` |
-| `stage4/innovation/make_before_after_report.py` | 10,136 | `065143a0a80791847b722ea6f675835a3186a1a4ad45247bf26362183a235328` |
+| `stage4/innovation/freeze_sentinel_model.py` | 13,053 | `8bd2633b17ce300eb3b31077571223694998fca2a2b62fdbf5dea89aec9394bd` |
+| `stage4/innovation/identity.py` | 17,972 | `5117e165a84f23b9d362e5804f5a8a8ea867b344945b831918c71f783b1e6697` |
+| `stage4/innovation/make_before_after_report.py` | 12,760 | `fc4642181c13b3747376b86095e7f3f388a56a724a7d53b6b96fb76cd53765ba` |
 | `stage4/innovation/make_charts.py` | 10,167 | `feb1af194af9d721bcede17d1c77bbe4e84237aa8b9279bf5ebc8c9cbc0bcc37` |
 | `stage4/innovation/make_comparison_table.py` | 6,788 | `3cde9db899556f6c2480c88a77a53c1b18a3dfe581cad61287e63491e9210946` |
 | `stage4/innovation/make_identity_use_map.py` | 8,233 | `972f7a5f9916f5c3b0dc3807eacf86a5dc72bb0d9deb4cef86ccca7a9c4b6cb1` |
-| `stage4/innovation/make_manifest.py` | 5,387 | `2e073f56a8e7ca83c74cc908cb209564ba3df685b7e4448897e6d144bc390909` |
+| `stage4/innovation/make_manifest.py` | 7,002 | `d1d1acbae92780075ab888c75a753e88de85be8c73279f8f6302d0bcddfc98f2` |
 | `stage4/innovation/make_notebook.py` | 11,787 | `92e45b34b4312b1a31746702be7a874daaf36d871b43257a23115cc8203a270c` |
 | `stage4/innovation/notebooks/C22_Stage4_Innovation_Sprint.ipynb` | 15,071 | `a635a02da483aa66c06509fc39318da58bf7b18a99a1cfd532c809d20d0dc0b6` |
 | `stage4/innovation/notebooks/C22_Stage4_Innovation_Sprint_EXECUTED.ipynb` | 52,222 | `6d7b11d3204c269639bfd1f2ba00f7a34554770afc38be558e3cd8f90e8f0060` |
 | `stage4/innovation/person_cluster.py` | 7,730 | `d05dc366521dab984bfd9afaaaca5a842ee71524d8adf0055804f6b6ac16216f` |
 | `stage4/innovation/person_history.py` | 4,719 | `cf88b79dfc07e5530b824058e2a66744fa921fc01cf860029fe68c1782e2fac3` |
 | `stage4/innovation/requirements.txt` | 170 | `45923269bab352379f6c429ec66be11f24a8cabe739fde0ad7201fbbc3dcadf7` |
-| `stage4/innovation/run_identity_audit.py` | 6,406 | `87a27963aebe34a235f4b8c3a6874807f187e1159ab3f64a70b5a5842453fef4` |
+| `stage4/innovation/run_identity_audit.py` | 7,865 | `97ab7826e69f6a7640da698a7ab03ca9f8061cdc1a79f01d8a570876f625d09a` |
 | `stage4/innovation/run_model_a.py` | 12,767 | `984fbefe81ae26423e6d4d2fa12a815cbfaafa5282e9a9d7bbc84a508c48916e` |
 | `stage4/innovation/run_model_b.py` | 10,014 | `df2609385cfcd4499ff829a01d635d44d380a7ed9ca94c9db76e8bd036ea031a` |
 | `stage4/innovation/run_model_c.py` | 12,063 | `0822e9ae2ebcfe266945c85e14aba2ba8e716268ff306b043ae4b1af7c48fd28` |
-| `stage4/innovation/run_model_p.py` | 10,723 | `73224898cbb837ba0e8bb89ce7217af988c786398d75ec3aa0c7a575bc9e24d6` |
-| `stage4/innovation/run_revalidation_v2.py` | 11,837 | `8f0e8a4833fd802af9bbfc564650d1dee1565582065a89b0f92624f41e53a231` |
-| `stage4/innovation/run_revalidation_v2b.py` | 9,355 | `bce200cb32b8da407e70d5619b8c092955e94f7d4a0d6328c215a91123200a77` |
-| `stage4/innovation/sentinel/run_sentinel.py` | 6,820 | `feb6a6fdb2a44428570e88c76179dcd91d8ac34edb3905189a1b52463a15c8d2` |
-| `stage4/innovation/sentinel/sentinel.py` | 7,531 | `268bce2b788a34ead8e0793ec9fcc860d257a68fa9aa9c5bca5e3afe20788c2a` |
+| `stage4/innovation/run_model_p.py` | 12,596 | `d6476b0eb4e91f85d20c021429e1414320dbc472cb5b8e921641bc5229edfa4c` |
+| `stage4/innovation/run_revalidation_v2.py` | 13,820 | `8476c26d0511ae5b7d6d1dfeabdd87b7fdd790384d812f1fb1a3a553a8a6be8b` |
+| `stage4/innovation/run_revalidation_v2b.py` | 9,634 | `1e2d5ed6d815edc27fac45204463e04f0660d0c09af945112c0ab39af050745a` |
+| `stage4/innovation/sentinel/run_sentinel.py` | 9,693 | `3705253f7b62f2ad426619c1e165817a17f437fb4a37cc186e965bd2515154a0` |
+| `stage4/innovation/sentinel/sentinel.py` | 9,368 | `3696b1c23a3c11bf1511c39d643d9b10fa84bb77fbd9f2e017e09fb85b7cc8bf` |
 | `stage4/innovation/sentinel/sentinel_model_v1.json` | 7,169 | `08e21829d4a2d60c059ee476637c33b3907f105a77b58bb9ea2f6f2561f6c94e` |
-| `stage4/innovation/sprint_base.py` | 3,401 | `18d1d6173f19a91df368c8d4585610d86551d74863b47f7b43f4c26108ac6294` |
+| `stage4/innovation/sentinel/sentinel_model_v1_1.json` | 8,872 | `1766285b82c1b49c425a99fb7ec81b8cfffda76ffe1360ea20ec6af24dd3c297` |
+| `stage4/innovation/sprint_base.py` | 3,535 | `9656032245268b7a933b3f61c28f9188c48e6ce3ffe6d1a11ad239bd4ea2c728` |
 | `stage4/innovation/sprint_features.py` | 14,414 | `909f2244e7251b51386c25d66eeebf5560829a629337e2920b4abd584cecb0fd` |
-| `stage4/innovation/tests/test_identity_and_sentinel.py` | 17,876 | `5adf79ca4ab0ffea9b939dc064f9ff895d79ecd6e8ad21f11883fa2a53c11e1e` |
-| `stage4/innovation/tests/test_sprint_safeguards.py` | 12,880 | `5da24f9f6ddc479edbe2eb3e8bcde08e83a51399a6e03a199fc04f30cff678a9` |
+| `stage4/innovation/tests/test_compliance.py` | 8,126 | `2609f40a972dea76b6ec5544c58be24e6eb6fc8df298e972985e3af446a7a628` |
+| `stage4/innovation/tests/test_identity_and_sentinel.py` | 19,731 | `7ddfec183dc60bae893ad602ffc73cf35ab631e36b3d2ee09bc82463ecbc7cae` |
+| `stage4/innovation/tests/test_sprint_safeguards.py` | 13,316 | `4f9fdd9a2a32ed554971457067bcea0378dd408d4ebac169055a83dd25760af7` |
+| `stage4/innovation/tests/test_userdata_loader.py` | 8,752 | `13ce82b00264031c4900a3347768eab8a2d4b1d53af73db59610e0bb18ef8df8` |
 | `stage4/innovation/update_trials_log.py` | 7,552 | `de360dc8d754439d2a72ff6240adfec9334c3fdd953a041bc09be69aaba181b0` |
 
-88 tracked files under `stage4/innovation/`.
+121 tracked files under `stage4/innovation/`.
 
 ## Not committed, on purpose
 

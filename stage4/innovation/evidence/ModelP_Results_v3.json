@@ -1,0 +1,230 @@
+{
+  "_meta": {
+    "scored_campaigns": [
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66
+    ],
+    "seed": 42,
+    "n_boot": 2000,
+    "max_campaign": 66,
+    "eligible_rows": 21047,
+    "cold_start_rows": 12669,
+    "eligible_persons": 933,
+    "eligible_share_of_scored": 0.6242436825246174
+  },
+  "baseline_SPR_A3_on_eligible": {
+    "n": 21047,
+    "base_rate": 0.43607164916615193,
+    "pr_auc": 0.6169930365934454,
+    "roc_auc": 0.7007380784209607,
+    "brier": 0.2177453714973049
+  },
+  "baseline_hand_local_on_eligible": {
+    "n": 21047,
+    "base_rate": 0.43607164916615193,
+    "pr_auc": 0.5367911990809937,
+    "roc_auc": 0.6138318174171328,
+    "brier": 0.23801493853335493,
+    "brier_note": "Platt-scaled on training campaigns only; the raw hand score emits points, not a probability, so an unscaled Brier would be a unit mismatch."
+  },
+  "SPR-P1": {
+    "eligible": {
+      "n": 21047,
+      "base_rate": 0.43607164916615193,
+      "pr_auc": 0.6187166968578608,
+      "roc_auc": 0.6982940317761407,
+      "brier": 0.2207686274092848
+    },
+    "cold_start": {
+      "n": 12669,
+      "base_rate": 0.39521667061330806,
+      "pr_auc": 0.5505461789159867,
+      "roc_auc": 0.6655804556992698,
+      "brier": 0.23415577996182252
+    },
+    "delta_pr_auc": 0.0017236602644153942,
+    "delta_pr_auc_ci": [
+      -0.008852367832249738,
+      0.012702828146658835
+    ],
+    "delta_brier": 0.003023255911979883,
+    "delta_roc": -0.0024440466448200082,
+    "campaigns_ahead": 18,
+    "campaigns_scored": 29,
+    "campaigns_ahead_share": 0.6207,
+    "delta_after_dropping_top3": -0.002013436579800465,
+    "top3_campaigns": [
+      40,
+      51,
+      50
+    ],
+    "cold_start_identical_to_a3": true,
+    "promotion_criteria": {
+      "1_pr_auc_gain_and_interval_excludes_zero": false,
+      "2_brier_not_worse_by_more_than_0.002": false,
+      "3_ahead_in_at_least_70pct_and_robust_to_dropping_top3": false,
+      "4_cold_start_unharmed": true,
+      "5_coverage_does_not_fall": true,
+      "6_explainable": true
+    },
+    "promoted": false
+  },
+  "SPR-P2": {
+    "eligible": {
+      "n": 21047,
+      "base_rate": 0.43607164916615193,
+      "pr_auc": 0.6165815638458181,
+      "roc_auc": 0.7003600227154719,
+      "brier": 0.2205485521041248
+    },
+    "cold_start": {
+      "n": 12669,
+      "base_rate": 0.39521667061330806,
+      "pr_auc": 0.5505461789159867,
+      "roc_auc": 0.6655804556992698,
+      "brier": 0.23415577996182252
+    },
+    "delta_pr_auc": -0.0004114727476273172,
+    "delta_pr_auc_ci": [
+      -0.009184213968772939,
+      0.008209278537839166
+    ],
+    "delta_brier": 0.0028031806068198883,
+    "delta_roc": -0.00037805570548876677,
+    "campaigns_ahead": 21,
+    "campaigns_scored": 29,
+    "campaigns_ahead_share": 0.7241,
+    "delta_after_dropping_top3": -0.004076311323684023,
+    "top3_campaigns": [
+      66,
+      51,
+      50
+    ],
+    "cold_start_identical_to_a3": true,
+    "promotion_criteria": {
+      "1_pr_auc_gain_and_interval_excludes_zero": false,
+      "2_brier_not_worse_by_more_than_0.002": false,
+      "3_ahead_in_at_least_70pct_and_robust_to_dropping_top3": false,
+      "4_cold_start_unharmed": true,
+      "5_coverage_does_not_fall": true,
+      "6_explainable": true
+    },
+    "promoted": false
+  },
+  "SPR-P3": {
+    "eligible": {
+      "n": 21047,
+      "base_rate": 0.43607164916615193,
+      "pr_auc": 0.6194460738038107,
+      "roc_auc": 0.7006034368690486,
+      "brier": 0.21981585299580625
+    },
+    "cold_start": {
+      "n": 12669,
+      "base_rate": 0.39521667061330806,
+      "pr_auc": 0.5505461789159867,
+      "roc_auc": 0.6655804556992698,
+      "brier": 0.23415577996182252
+    },
+    "delta_pr_auc": 0.002453037210365272,
+    "delta_pr_auc_ci": [
+      -0.0025513428948181734,
+      0.007955685638736885
+    ],
+    "delta_brier": 0.0020704814985013364,
+    "delta_roc": -0.00013464155191211802,
+    "campaigns_ahead": 15,
+    "campaigns_scored": 29,
+    "campaigns_ahead_share": 0.5172,
+    "delta_after_dropping_top3": 0.00015895669164411874,
+    "top3_campaigns": [
+      61,
+      50,
+      44
+    ],
+    "cold_start_identical_to_a3": true,
+    "promotion_criteria": {
+      "1_pr_auc_gain_and_interval_excludes_zero": false,
+      "2_brier_not_worse_by_more_than_0.002": false,
+      "3_ahead_in_at_least_70pct_and_robust_to_dropping_top3": false,
+      "4_cold_start_unharmed": true,
+      "5_coverage_does_not_fall": true,
+      "6_explainable": true
+    },
+    "promoted": false
+  },
+  "SPR-P4": {
+    "eligible": {
+      "n": 21047,
+      "base_rate": 0.43607164916615193,
+      "pr_auc": 0.6186378675621462,
+      "roc_auc": 0.6983304576081436,
+      "brier": 0.2206841782919258
+    },
+    "cold_start": {
+      "n": 12669,
+      "base_rate": 0.39521667061330806,
+      "pr_auc": 0.5505461789159867,
+      "roc_auc": 0.6655804556992698,
+      "brier": 0.23415577996182252
+    },
+    "delta_pr_auc": 0.0016448309687008278,
+    "delta_pr_auc_ci": [
+      -0.008966840517913669,
+      0.012790146664936252
+    ],
+    "delta_brier": 0.002938806794620885,
+    "delta_roc": -0.0024076208128170906,
+    "campaigns_ahead": 18,
+    "campaigns_scored": 29,
+    "campaigns_ahead_share": 0.6207,
+    "delta_after_dropping_top3": -0.0020652126855568165,
+    "top3_campaigns": [
+      40,
+      51,
+      50
+    ],
+    "cold_start_identical_to_a3": true,
+    "promotion_criteria": {
+      "1_pr_auc_gain_and_interval_excludes_zero": false,
+      "2_brier_not_worse_by_more_than_0.002": false,
+      "3_ahead_in_at_least_70pct_and_robust_to_dropping_top3": false,
+      "4_cold_start_unharmed": true,
+      "5_coverage_does_not_fall": true,
+      "6_explainable": true
+    },
+    "promoted": false
+  },
+  "_decision": {
+    "configurations_passing_all_six": [],
+    "decision": "RETAIN SPR-A3 - personalisation rejected",
+    "selection_rule": "highest PR-AUC on eligible rows, ties broken by lower Brier"
+  }
+}

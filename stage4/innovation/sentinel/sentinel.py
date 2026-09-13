@@ -51,6 +51,8 @@ REASONS = [
      lambda f: f["mkt_vol_30m"] > f["mkt_vol_30m"].quantile(0.80)),
 ]
 
+COMPLIANCE_ALERT = "COMPLIANCE ALERT — multiple accounts/profile detected"
+
 ACTIONS = {
     "Critical": "Review this account before its next ticket. Consider reducing B-book "
                 "exposure or routing subsequent fills. Decision support, not an instruction.",
@@ -73,6 +75,10 @@ def load_artifact(path: str | Path) -> dict:
     # re-freezing an identical model must reproduce an identical artifact_sha256, or the
     # hash cannot tell tampering from a rebuild.
     prov = art.pop("provenance", None)
+    unchanged = art.pop("model_unchanged_since", None)
+    # model_sha256 STAYS in the hashed body -- it is part of what was frozen. Only the
+    # non-determining metadata is removed before hashing.
+    stated_model = art.get("model_sha256")
     body = json.dumps(art, indent=2, sort_keys=True)
     actual = hashlib.sha256(body.encode()).hexdigest()
     if stated != actual:
@@ -80,7 +86,17 @@ def load_artifact(path: str | Path) -> dict:
             f"ARTEFACT HASH MISMATCH: the file states {stated} but its model-determining "
             f"content hashes to {actual}. The model on disk is not the model that was frozen. "
             f"Refusing to score.")
+    if stated_model is not None:
+        model_keys = ["target", "model", "features", "cohort_habit_constants", "bands"]
+        actual_model = hashlib.sha256(json.dumps(
+            {k: art[k] for k in model_keys}, indent=2, sort_keys=True).encode()).hexdigest()
+        if stated_model != actual_model:
+            raise SentinelError(
+                f"MODEL HASH MISMATCH: the file states {stated_model} but its "
+                f"score-determining content hashes to {actual_model}. Refusing to score.")
     art["artifact_sha256"], art["provenance"] = stated, prov
+    if unchanged is not None:
+        art["model_unchanged_since"] = unchanged
     return art
 
 
@@ -109,8 +125,15 @@ def check_frame(feats: pd.DataFrame, art: dict) -> pd.DataFrame:
 def score(feats: pd.DataFrame, art: dict, abstain: np.ndarray,
           fade_eligible: np.ndarray | None = None,
           person_ref: pd.Series | None = None,
-          previous_score: pd.Series | None = None) -> pd.DataFrame:
-    """One reason-coded decision row per trade."""
+          previous_score: pd.Series | None = None,
+          compliance_breach: np.ndarray | None = None,
+          linked_account_count: np.ndarray | None = None) -> pd.DataFrame:
+    """One reason-coded decision row per trade.
+
+    `compliance_breach` is a DIRECT rule finding carried alongside the score. It never
+    reaches `feats`, never moves the band, and a test asserts the score is identical with
+    and without it.
+    """
     check_frame(feats, art)
     order = art["features"]["order"]
     med = pd.Series(art["features"]["imputation_median"]).reindex(order)
@@ -143,6 +166,15 @@ def score(feats: pd.DataFrame, art: dict, abstain: np.ndarray,
     out["fade_eligible"] = (fade_eligible if fade_eligible is not None else False)
     out["fade_note"] = ("fade eligibility is a SEPARATE question from breach risk and is "
                         "never an input to it")
+    cb = (np.zeros(len(feats), bool) if compliance_breach is None
+          else np.asarray(compliance_breach, bool))
+    out["multiple_account_compliance_breach"] = cb
+    out["linked_account_count"] = (np.ones(len(feats), int) if linked_account_count is None
+                                   else np.asarray(linked_account_count, int))
+    out["compliance_status"] = np.where(cb, COMPLIANCE_ALERT, "OK")
+    out["compliance_note"] = (
+        "deterministic rule finding (one account and one challenge cycle per trader); "
+        "NOT a prediction, NOT a model input, and it does not change the risk band")
     fired = {}
     for code, _, pred in REASONS:
         fired[code] = pred(feats).fillna(False).to_numpy()

@@ -18,6 +18,8 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 OUT = REPO / "stage4" / "innovation" / "Stage4_Identity_Correction_Manifest.md"
+ARTEFACTS = ["stage4/innovation/sentinel/sentinel_model_v1.json",
+             "stage4/innovation/sentinel/sentinel_model_v1_1.json"]
 LOCKED = ["stage4/spec/C22_Stage4_Protocol_LOCKED_v1.3.md", "stage4/code/run_holdout.py",
           "stage4/code/seal.py", "stage4/code/validate.py", "stage4/code/walkforward.py",
           "stage4/code/strategy.py", "stage4/code/features.py", "stage4/code/s4config.py",
@@ -63,6 +65,32 @@ def build() -> str:
         L.append(f"| `{rel}` | `{sha(p)}` | {'yes' if ok else '**NO**'} |")
     L += ["", f"**All {len(LOCKED)} locked artefacts unchanged: "
               f"{'yes' if all_ok else '**NO**'}.**", "",
+          "## Frozen model and product hashes", "",
+          "| artefact | model_version | product_version | model_sha256 | artifact_sha256 |",
+          "|---|---|---|---|---|"]
+    import json as _json
+    models = {}
+    for rel in ARTEFACTS:
+        q = REPO / rel
+        if not q.exists():
+            continue
+        a = _json.loads(q.read_text())
+        ms = a.get("model_sha256")
+        if ms is None:
+            keys = ["target", "model", "features", "cohort_habit_constants", "bands"]
+            ms = hashlib.sha256(_json.dumps({k: a[k] for k in keys}, indent=2,
+                                            sort_keys=True).encode()).hexdigest()
+        models[rel] = ms
+        L.append(f"| `{rel}` | {a.get('model_version', 'sentinel-risk-model-1.0.0')} | "
+                 f"{a.get('product_version', a.get('version'))} | `{ms}` | "
+                 f"`{a.get('artifact_sha256')}` |")
+    same_model = len(set(models.values())) == 1 if len(models) > 1 else None
+    L += ["", f"**The MODEL is unchanged across product versions: "
+              f"{'yes' if same_model else '**NO**' if same_model is False else 'n/a'}** -- "
+              f"the model hash is computed identically over both artefacts and covers only "
+              f"target, coefficients, preprocessing, feature set and order, bands and cohort "
+              f"constants. v1.0.0's single `artifact_sha256` mixed model content with product "
+              f"metadata and is not comparable.", "",
           "## Identity-correction artefacts", "", "| file | bytes | sha256 |", "|---|---:|---|"]
     files = tracked()
     for rel in files:

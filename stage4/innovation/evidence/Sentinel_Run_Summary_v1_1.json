@@ -1,0 +1,30 @@
+{
+  "product_version": "sentinel-risk-product-1.1.0",
+  "model_version": "sentinel-risk-model-1.0.0",
+  "model_sha256": "07682fe5f1562d053c675334be09924584defd967b7c28c2652ab73623986564",
+  "compliance_breach_rows": 138,
+  "compliance_breach_accounts_trading": 28,
+  "compliance_breach_accounts_in_roster": 118,
+  "compliance_breach_people": 51,
+  "compliance_note": "deterministic rule finding, isolated from the ML score and from fade eligibility",
+  "artifact_sha256": "23bd28b23736dbb1502aff97c777d6339c21a1725e67b96734b43e0f08c58566",
+  "scorer_sha256": "3696b1c23a3c11bf1511c39d643d9b10fa84bb77fbd9f2e017e09fb85b7cc8bf",
+  "campaigns": [
+    33,
+    66
+  ],
+  "trades": 46520,
+  "scored": 38355,
+  "abstained": 8165,
+  "abstention_rate": 0.1755,
+  "distinct_anonymous_refs": 3579,
+  "fade_eligible_rows": 5650,
+  "fade_and_critical": 1070,
+  "band_shares": {
+    "Green": 0.5,
+    "Amber": 0.25,
+    "Red": 0.15,
+    "Critical": 0.1
+  },
+  "note": "risk_score is a RANKING over a realised-equity breach PROXY, not a breach probability. Fade eligibility is reported beside the risk band and is never an input to it."
+}

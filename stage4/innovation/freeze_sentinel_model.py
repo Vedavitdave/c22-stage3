@@ -37,9 +37,30 @@ import run_model_a as MA                  # noqa: E402
 import sprint_features as sf              # noqa: E402
 
 CACHE = Path(os.environ.get("C22_SPRINT_CACHE", Path.home() / "c22_sprint_cache"))
-OUT = Path("stage4/innovation/sentinel/sentinel_model_v1.json")
-VERSION = "sentinel-risk-1.0.0"
+OUT = Path("stage4/innovation/sentinel/sentinel_model_v1_1.json")
+HISTORICAL = Path("stage4/innovation/sentinel/sentinel_model_v1.json")
+# MODEL version vs PRODUCT version -- deliberately separate.
+#   MODEL   the coefficients, preprocessing and feature set. Unchanged: SPR-A3's inputs are
+#           all campaign-local, so the identity fix cannot move them, and that is asserted
+#           mechanically rather than assumed. Its model-determining hash is PRESERVED.
+#   PRODUCT the scorer, the compliance layer and the identity handling around the model.
+#           These changed, so the product version moves to 1.1.0.
+MODEL_VERSION = "sentinel-risk-model-1.0.0"
+PRODUCT_VERSION = "sentinel-risk-product-1.1.0"
+VERSION = PRODUCT_VERSION
 BAND_QUANTILES = {"Green": 0.00, "Amber": 0.50, "Red": 0.75, "Critical": 0.90}
+# The MODEL hash covers only what decides a score: coefficients, preprocessing, feature set
+# and order, band thresholds, cohort constants and the target definition. Product metadata --
+# the compliance layer, the identity handling, provenance -- is deliberately OUTSIDE it.
+# v1.0.0's single artifact_sha256 mixed the two, so adding a product field changed what
+# looked like a model hash. That is the defect this split fixes, and it is the reason the
+# two hashes are reported separately from here on.
+MODEL_KEYS = ["target", "model", "features", "cohort_habit_constants", "bands"]
+
+
+def model_hash(art: dict) -> str:
+    body = {k: art[k] for k in MODEL_KEYS}
+    return hashlib.sha256(json.dumps(body, indent=2, sort_keys=True).encode()).hexdigest()
 
 
 def main() -> int:
@@ -65,6 +86,36 @@ def main() -> int:
 
     art = {
         "version": VERSION,
+        "model_version": MODEL_VERSION,
+        "product_version": PRODUCT_VERSION,
+        "supersedes": {
+            "artefact": "sentinel_model_v1.json",
+            "product_version": "sentinel-risk-1.0.0",
+            "reason": ("the User Data loader globbed *.xlsx only and read 20 of 34 campaigns. "
+                       "The MODEL is unaffected -- every SPR-A3 input is campaign-local and "
+                       "the predictions are bit-identical -- so its coefficients, "
+                       "preprocessing and feature set are unchanged and its hash is "
+                       "preserved. What changed is the product around it: the corrected "
+                       "dual-format loader and the deterministic multiple-account compliance "
+                       "layer."),
+            "historical_artefact_preserved": True},
+        "compliance_layer": {
+            "rule": "one account and one challenge cycle per trader (C22 Phase 1 rules)",
+            "finding_type": "deterministic rule-based detection, NOT a prediction",
+            "computed_from": "distinct account ids per (campaign, person_id) after exact "
+                             "duplicate identity rows are resolved",
+            "is_a_model_feature": False,
+            "affects_risk_band": False,
+            "affects_fade_eligibility": False,
+            "isolation_guard": "compliance.assert_not_a_feature, strict on presence"},
+        "identity": {
+            "user_data_formats": [".xlsx", ".csv"],
+            "user_data_campaigns_required": [33, 66],
+            "user_data_files_required": 34,
+            "resolver": "identity.resolve_user_data_files -- proves every campaign present "
+                        "exactly once, by filename, before opening anything",
+            "fields_read": ["account", "email"],
+            "fields_never_loaded": ["ip_address", "telegram_username", "challenge_type_id"]},
         "trained_on_campaigns": [int(base["campaign"].min()), int(base["campaign"].max())],
         "campaigns_67_82": "SEALED - never loaded, never scored, never used to fit anything",
         "target": {
@@ -130,6 +181,7 @@ def main() -> int:
     # an identical model is re-frozen cannot distinguish tampering from re-freezing -- which
     # is the only thing it exists to do. Re-running this script on unchanged data now
     # reproduces the same artifact_sha256 exactly.
+    art["model_sha256"] = model_hash(art)
     body = json.dumps(art, indent=2, sort_keys=True)
     art["artifact_sha256"] = hashlib.sha256(body.encode()).hexdigest()
     scorer = Path("stage4/innovation/sentinel/sentinel.py")
@@ -145,7 +197,27 @@ def main() -> int:
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(art, indent=2, sort_keys=True), encoding="utf-8")
     print(f"wrote {OUT}")
-    print(f"  version   {VERSION}")
+    print(f"  model version    {MODEL_VERSION}")
+    print(f"  product version  {PRODUCT_VERSION}")
+    print(f"  model_sha256     {art['model_sha256']}")
+    print(f"  artifact_sha256  {art['artifact_sha256']}")
+    if HISTORICAL.exists():
+        old = json.loads(HISTORICAL.read_text())
+        old_model = model_hash(old)
+        same = old_model == art["model_sha256"]
+        # added AFTER the artefact hash on purpose: a comparison note is not model content,
+        # and load_artifact strips it before verifying.
+        art["model_unchanged_since"] = {
+            "artefact": HISTORICAL.name,
+            "model_sha256": old_model,
+            "identical": bool(same),
+            "note": ("v1.0.0 carried a single artifact_sha256 that mixed model content with "
+                     "product metadata, so it is not comparable to this artefact's "
+                     "artifact_sha256. The MODEL hash above is computed the same way over "
+                     "both files and is the comparison that means something.")}
+        OUT.write_text(json.dumps(art, indent=2, sort_keys=True), encoding="utf-8")
+        print(f"  model content vs {HISTORICAL.name}: "
+              f"{'IDENTICAL' if same else '*** CHANGED ***'}  ({old_model[:16]}...)")
     print(f"  features  {len(feature_order)}")
     print(f"  nonzero coefficients {sum(1 for v in art['model']['coefficients'].values() if v != 0)}")
     print(f"  bands     {json.dumps(cuts)}")

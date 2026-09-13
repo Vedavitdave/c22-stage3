@@ -136,17 +136,17 @@ def test_only_account_and_email_are_returned(udata):
 def test_csv_only_extra_columns_are_never_loaded(tmp_path):
     p = tmp_path / "Campaign 44 Data X (1D).csv"
     _write_csv(p, [{"account": "D#1000001", "challenge_type_id": "7",
-                    "email": "a@b.co", "telegram_username": "@someone",
-                    "ip_address": "10.0.0.1"}])
+                    "email": "a@example.com", "telegram_username": "@example_handle",
+                    "ip_address": "192.0.2.1"}])
     d = I._read_account_email(p)
     assert list(d.columns) == ["account", "email"]
     blob = d.to_csv(index=False)
-    assert "10.0.0.1" not in blob and "someone" not in blob and "7" not in blob.split(",")[0]
+    assert "192.0.2.1" not in blob and "example_handle" not in blob and "7" not in blob.split(",")[0]
 
 
 def test_a_missing_required_column_hard_fails(tmp_path):
     p = tmp_path / "Campaign 44 Data X (1D).csv"
-    _write_csv(p, [{"account": "D#1", "ip_address": "1.2.3.4"}],
+    _write_csv(p, [{"account": "D#1", "ip_address": "192.0.2.4"}],
                cols=["account", "ip_address"])
     with pytest.raises(I.IdentityError, match="missing required column"):
         I._read_account_email(p)
@@ -154,7 +154,7 @@ def test_a_missing_required_column_hard_fails(tmp_path):
 
 def test_an_unexpected_column_hard_fails(tmp_path):
     p = tmp_path / "Campaign 44 Data X (1D).csv"
-    _write_csv(p, [{"account": "D#1", "email": "a@b.co", "surprise": "x"}],
+    _write_csv(p, [{"account": "D#1", "email": "a@example.com", "surprise": "x"}],
                cols=["account", "email", "surprise"])
     with pytest.raises(I.IdentityError, match="UNEXPECTED User Data column"):
         I._read_account_email(p)
@@ -167,10 +167,10 @@ def test_column_names_are_normalised_conservatively():
 
 def test_account_ids_survive_as_exact_strings(tmp_path, udata):
     p = tmp_path / "Campaign 44 Data X (1D).csv"
-    _write_csv(p, [{"account": "D#1671051", "challenge_type_id": "1",
-                    "email": "a@b.co", "telegram_username": "t", "ip_address": "i"}])
+    _write_csv(p, [{"account": "D#0000001", "challenge_type_id": "1",
+                    "email": "a@example.com", "telegram_username": "t", "ip_address": "i"}])
     d = I._read_account_email(p)
-    assert d["account"].iloc[0] == "D#1671051"
+    assert d["account"].iloc[0] == "D#0000001"
     assert d["account"].dtype == object
     # and on the real data: nothing became scientific notation
     assert not udata["accountId"].str.contains(r"[Ee]\+?\d", regex=True).any()

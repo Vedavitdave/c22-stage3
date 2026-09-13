@@ -6,7 +6,38 @@ single fresh-data test is spent.
 **Campaigns 67–82: sealed.** Not opened, not read, not counted, not used. `STAGE4_HOLDOUT_AUTHORIZED`
 is still `False` and 13 tests assert every locked v1.3 file is byte-identical to `0251f76`.
 
-## Identity correction (v2, September 12)
+## Corrected ingestion (v3, September 13) — read this first
+
+The User Data loader globbed `*.xlsx` and read **20 of the 34** development campaigns;
+44–56 and 59 are `.csv`. Nothing was missing from C22's data. Every identity figure below
+dated September 12 is superseded.
+
+| | flawed | **corrected** |
+|---|---:|---:|
+| User Data campaigns | 20 of 34 | **34 of 34** (20 xlsx + 14 csv) |
+| trade rows matched to a person | 60.4% | **99.69%** |
+| distinct persons | 2,331 | **3,550** |
+| people in >1 campaign | 886 | **1,313** (all using >1 account id) |
+| people breaching the one-account rule | 26 | **51** |
+| personalisation eligible rows | 10,678 | **21,047** |
+
+**What survived:** SPR-A3 bit-identical on nine mechanical checks; locked v1.3 fade
+selections identical (5,650, zero differences); hand score unchanged. **What changed:**
+person clusters 1,877 → 1,436, fade SE 6.561 → 6.664. **Personalisation rerun and rejected
+again** — the direction flipped from negative to slightly positive, but no configuration
+clears criteria fixed beforehand.
+
+**Versions:** model `sentinel-risk-model-1.0.0` unchanged (`model_sha256 07682fe5…`);
+product `sentinel-risk-product-1.1.0` (`artifact_sha256 23bd28b2…`) for the corrected loader
+and the new compliance layer.
+
+Read: [audit v3](C22_Stage4_Identity_and_Join_Audit_v3.md) ·
+[memo v3](C22_Stage4_Identity_Correction_Decision_Memo_v3.md) ·
+[before/after v3](C22_Stage4_Identity_Before_After_Report_v3.md) ·
+[protocol amendment](C22_Stage4_Personalised_Sentinel_Protocol_AMENDMENT_v2.md) ·
+[67–82 protocol v2](C22_Stage4_Holdout_Evaluation_Protocol_PREREGISTERED_v2.md)
+
+## Identity correction (v2, September 12) — SUPERSEDED by the above
 
 C22 confirmed that **account ids are reused and reassigned each campaign** and that **email
 identifies the person**. Everything below was re-run on that basis.
@@ -81,7 +112,7 @@ python stage4/innovation/run_model_c.py
 python stage4/innovation/make_comparison_table.py
 python stage4/innovation/make_charts.py
 
-C22_TRADES_DIR="$DEV" python -m pytest stage4/innovation/tests -q     # 119 tests
+C22_TRADES_DIR="$DEV" python -m pytest stage4/innovation/tests -q     # 158 tests
 ```
 
 Every script prints and asserts `max campaign == 66` before doing anything.

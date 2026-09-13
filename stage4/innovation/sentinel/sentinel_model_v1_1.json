@@ -1,0 +1,220 @@
+{
+  "abstention": {
+    "development_rate": 0.1755159071367154,
+    "meaning": "no resolved history for this account in this campaign. The output is UNKNOWN, never SAFE: a brand-new account is the one you know least about.",
+    "rule": "n_prior_closed_campaign == 0"
+  },
+  "artifact_sha256": "23bd28b23736dbb1502aff97c777d6339c21a1725e67b96734b43e0f08c58566",
+  "bands": {
+    "definition": "quantiles of the development score distribution over non-abstaining rows",
+    "order": [
+      "Green",
+      "Amber",
+      "Red",
+      "Critical"
+    ],
+    "quantiles": {
+      "Amber": 0.5,
+      "Critical": 0.9,
+      "Green": 0.0,
+      "Red": 0.75
+    },
+    "thresholds": {
+      "Amber": 0.5065737175351313,
+      "Critical": 0.6997293640867487,
+      "Red": 0.6109729552055152
+    }
+  },
+  "campaigns_67_82": "SEALED - never loaded, never scored, never used to fit anything",
+  "cohort_habit_constants": {
+    "ell_sl": -6.928422312445901,
+    "ell_tp": -6.251981394391235,
+    "p_sl": 0.47095872742906275,
+    "p_tp": 0.5499140154772141
+  },
+  "cold_start": {
+    "personalisation": "REJECTED on campaigns 33-66. All four personalised configurations failed the pre-registered promotion criteria; see C22_Stage4_Personalised_Sentinel_Protocol_LOCKED.md and evidence/ModelP_Results.json.",
+    "rule": "this model is campaign-local, so it needs no person history and has no cold-start penalty beyond abstention"
+  },
+  "compliance_layer": {
+    "affects_fade_eligibility": false,
+    "affects_risk_band": false,
+    "computed_from": "distinct account ids per (campaign, person_id) after exact duplicate identity rows are resolved",
+    "finding_type": "deterministic rule-based detection, NOT a prediction",
+    "is_a_model_feature": false,
+    "isolation_guard": "compliance.assert_not_a_feature, strict on presence",
+    "rule": "one account and one challenge cycle per trader (C22 Phase 1 rules)"
+  },
+  "features": {
+    "banned_on_presence": [
+      "ACCOUNT",
+      "EMAIL",
+      "IP ADDRESS",
+      "accountId",
+      "account_key",
+      "closeDateTime",
+      "closePrice",
+      "commission",
+      "durationSec",
+      "email",
+      "email_domain",
+      "email_ok",
+      "n_prior_stops_account",
+      "netProfit",
+      "normalized_email",
+      "person_id",
+      "person_matched",
+      "pl_per_lot",
+      "profit",
+      "reverseProfit",
+      "slPrice",
+      "swap",
+      "tpPrice"
+    ],
+    "imputation_median": {
+      "drawdown_used_frac": -0.016925000000001092,
+      "ell_hat_sl": -6.928422312445901,
+      "ell_hat_tp": -6.251981394391235,
+      "equity_at_open": 5003.385,
+      "history_eligible": 1.0,
+      "in_drawdown": 0.0,
+      "log_size_ratio": 2.2204460492503128e-16,
+      "mkt_bar_age_min": 0.48333333333333334,
+      "mkt_vol_30m": 0.00037180126685368905,
+      "n_prior_closed_campaign": 3.0,
+      "n_prior_open_campaign": 3.0,
+      "n_prior_stops_campaign": 1.0,
+      "p_sl": 0.47095872742906275,
+      "p_tp": 0.5499140154772141,
+      "prior_loss": 0.0,
+      "prior_loss_streak": 0.0,
+      "size_ratio": 1.0000000000000002,
+      "trade_number": 4.0
+    },
+    "n": 18,
+    "order": [
+      "size_ratio",
+      "log_size_ratio",
+      "prior_loss",
+      "prior_loss_streak",
+      "trade_number",
+      "n_prior_open_campaign",
+      "n_prior_closed_campaign",
+      "equity_at_open",
+      "in_drawdown",
+      "drawdown_used_frac",
+      "history_eligible",
+      "p_sl",
+      "p_tp",
+      "ell_hat_sl",
+      "ell_hat_tp",
+      "n_prior_stops_campaign",
+      "mkt_vol_30m",
+      "mkt_bar_age_min"
+    ],
+    "standardisation_mean": {
+      "drawdown_used_frac": -0.2300339423903697,
+      "ell_hat_sl": -7.0137207861237005,
+      "ell_hat_tp": -6.276894602044134,
+      "equity_at_open": 5046.006788478074,
+      "history_eligible": 0.8244840928632846,
+      "in_drawdown": 0.30429922613929494,
+      "log_size_ratio": 0.13862581369466057,
+      "mkt_bar_age_min": 0.48936228145600463,
+      "mkt_vol_30m": 0.0004340883598126377,
+      "n_prior_closed_campaign": 6.390477214101462,
+      "n_prior_open_campaign": 6.390713671539123,
+      "n_prior_stops_campaign": 3.1186801375752364,
+      "p_sl": 0.49221730066550295,
+      "p_tp": 0.5510852982436754,
+      "prior_loss": 0.39391659501289766,
+      "prior_loss_streak": 0.7078030954428203,
+      "size_ratio": 1.4037936231086068,
+      "trade_number": 7.390713671539123
+    },
+    "standardisation_sd": {
+      "drawdown_used_frac": 0.6090902785919542,
+      "ell_hat_sl": 0.4450646000068832,
+      "ell_hat_tp": 0.3451957597729845,
+      "equity_at_open": 121.81805571839085,
+      "history_eligible": 0.3804118613453233,
+      "in_drawdown": 0.4601149399497516,
+      "log_size_ratio": 0.5180730631535692,
+      "mkt_bar_age_min": 0.29286122179084795,
+      "mkt_vol_30m": 0.0002381890386674944,
+      "n_prior_closed_campaign": 9.577342434640219,
+      "n_prior_open_campaign": 9.577369825560478,
+      "n_prior_stops_campaign": 5.6791506344231575,
+      "p_sl": 0.2361105227026491,
+      "p_tp": 0.22935142810155096,
+      "prior_loss": 0.48862198417444763,
+      "prior_loss_streak": 1.179800610238463,
+      "size_ratio": 2.23555005892476,
+      "trade_number": 9.577369825560478
+    }
+  },
+  "identity": {
+    "campaign_local_key": "(campaign, accountId)",
+    "note": "accountId is reused across campaigns and is never a persistent key. This model uses only campaign-local history, so it is unaffected by that.",
+    "person_id_is_a_feature": false,
+    "person_key": "person_id (salted hash of the normalized email; salt not committed)"
+  },
+  "model": {
+    "coefficients": {
+      "drawdown_used_frac": 0.5030136695114947,
+      "ell_hat_sl": -0.08307011555703575,
+      "ell_hat_tp": -0.1622745529580616,
+      "equity_at_open": -0.18198127464980293,
+      "history_eligible": 0.01437282497804616,
+      "in_drawdown": -0.008145365893556012,
+      "log_size_ratio": 0.044079214707671496,
+      "mkt_bar_age_min": -0.002578027222053533,
+      "mkt_vol_30m": 0.0033620359728493802,
+      "n_prior_closed_campaign": -0.003883337547772685,
+      "n_prior_open_campaign": 0.0,
+      "n_prior_stops_campaign": 0.1224989518360163,
+      "p_sl": -0.17308497941030807,
+      "p_tp": -0.10220315321925372,
+      "prior_loss": 0.010994111401134363,
+      "prior_loss_streak": 2.683000243833927e-05,
+      "size_ratio": 0.0004298451068948495,
+      "trade_number": 0.0
+    },
+    "form": "logistic regression, L1 penalty, C=0.1, class_weight=balanced",
+    "intercept": -0.04940999962130462,
+    "interpret_as": "ranking score",
+    "why_not_a_probability": "class_weight=balanced inflates predicted values; the development calibration curve runs high in the middle deciles. Bands are quantile-defined for this reason."
+  },
+  "model_sha256": "07682fe5f1562d053c675334be09924584defd967b7c28c2652ab73623986564",
+  "model_unchanged_since": {
+    "artefact": "sentinel_model_v1.json",
+    "identical": true,
+    "model_sha256": "07682fe5f1562d053c675334be09924584defd967b7c28c2652ab73623986564",
+    "note": "v1.0.0 carried a single artifact_sha256 that mixed model content with product metadata, so it is not comparable to this artefact's artifact_sha256. The MODEL hash above is computed the same way over both files and is the comparison that means something."
+  },
+  "model_version": "sentinel-risk-model-1.0.0",
+  "product_version": "sentinel-risk-product-1.1.0",
+  "provenance": {
+    "created_utc": "2026-09-13T03:15:18.737494+00:00",
+    "git_commit": "3eefb41a4038cf2ed4528065a1272baaf1fec9e0",
+    "note": "excluded from artifact_sha256 on purpose; see the comment in this script",
+    "scorer_sha256": "3696b1c23a3c11bf1511c39d643d9b10fa84bb77fbd9f2e017e09fb85b7cc8bf"
+  },
+  "supersedes": {
+    "artefact": "sentinel_model_v1.json",
+    "historical_artefact_preserved": true,
+    "product_version": "sentinel-risk-1.0.0",
+    "reason": "the User Data loader globbed *.xlsx only and read 20 of 34 campaigns. The MODEL is unaffected -- every SPR-A3 input is campaign-local and the predictions are bit-identical -- so its coefficients, preprocessing and feature set are unchanged and its hash is preserved. What changed is the product around it: the corrected dual-format loader and the deterministic multiple-account compliance layer."
+  },
+  "target": {
+    "caveat": "NOT the platform's breach event. Only realised close-to-close P&L is observable, so a float-through-and-recover is invisible; breached accounts stop trading, so the panel truncates at the moment of interest. Treat the output as a RANKING, not as a breach probability.",
+    "definition": "account-campaign realised equity falls below $4,800 (4% of the $5,000 start balance) at some point AFTER this trade opens",
+    "is_a_proxy": true,
+    "name": "realised_equity_breach_proxy"
+  },
+  "trained_on_campaigns": [
+    33,
+    66
+  ],
+  "version": "sentinel-risk-product-1.1.0"
+}

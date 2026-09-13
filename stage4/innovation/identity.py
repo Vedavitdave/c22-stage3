@@ -55,7 +55,7 @@ ONLY TWO FIELDS ARE READ
 `account` and `email`, selected AT FILE-READ TIME. `ip_address`, `telegram_username` and
 `challenge_type_id` are never loaded into memory, so they cannot leak from a place they
 were never put. Account ids are read as STRINGS: a spreadsheet or CSV reader that infers a
-numeric type turns `D#1671051` into something else, and a mangled id joins to nothing while
+numeric type turns `D#<7 digits>` into something else, and a mangled id joins to nothing while
 looking perfectly healthy.
 
 UNMATCHED ACCOUNTS ARE NOT PEOPLE

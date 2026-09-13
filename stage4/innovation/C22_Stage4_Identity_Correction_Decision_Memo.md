@@ -1,5 +1,17 @@
 # Decision memo — identity correction and the Stage 4 product
 
+> **SUPERSEDED — XLSX-ONLY INGESTION DEFECT.** The User Data loader behind this document
+> resolved its input with `glob("*.xlsx")` and read **20 of the 34** development campaigns;
+> C22 supplies all 34, with campaigns 44–56 and 59 as `.csv`. Every identity count, coverage
+> figure and personalisation result below is therefore built on 60.4% coverage instead of
+> **99.69%**. This file is preserved unchanged as the historical record of that run
+> (commit `254b96c`). The corrected versions are
+> `C22_Stage4_Identity_and_Join_Audit_v3.md`,
+> `C22_Stage4_Identity_Before_After_Report_v3.md`,
+> `C22_Stage4_Identity_Correction_Decision_Memo_v3.md` and
+> `C22_Stage4_Holdout_Evaluation_Protocol_PREREGISTERED_v2.md`.
+
+
 **To:** Vedavit Dave · **Branch:** `stage4-innovation-sprint` · **Date:** 12 September 2026
 **Scope accessed:** campaigns **33–66 only**. Campaigns 67–82 not opened, loaded, inspected,
 hashed, copied or scored. `STAGE4_HOLDOUT_AUTHORIZED` is `False`; 20 locked artefacts are

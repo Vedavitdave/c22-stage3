@@ -87,3 +87,31 @@ Historical records are not rewritten. `ModelA_Results.json`, `ModelB_Results.jso
 `ModelC_Results.json` and the v1 comparison table keep the numbers they were produced with;
 the corrected run is written beside them as a **new version** (`*_v2_identity_corrected.*`),
 and the v1 documents carry a pointer to it. A log that edits its own history is worth nothing.
+
+
+---
+
+## Addendum (v3) — the ingestion defect, which was not an `accountId` misuse at all
+
+This map catalogued every *use* of `accountId` and found 8 invalid cross-campaign uses. It
+was correct as far as it went, and it missed the larger problem entirely, because the larger
+problem was not in how identity was **used** — it was in how identity was **loaded**.
+
+`identity.load_user_data` resolved its input with `glob("*.xlsx")` and read 20 of the 34
+development User Data files. Campaigns 44–56 and 59 are `.csv`. The loader raised nothing.
+
+**A code-use audit cannot find a bug in the data that never arrived.** Every classification
+in the table above is still accurate; every *number* computed under it was built on 60.4%
+identity coverage instead of 99.69%. The corrected figures are in
+`C22_Stage4_Identity_and_Join_Audit_v3.md`.
+
+What the fix added, and where:
+
+| site | what | why |
+|---|---|---|
+| `identity.resolve_user_data_files` | proves all 34 campaigns present exactly once **by filename, before opening anything**; hard-fails on a gap, a duplicate or an unrecognised extension | the defect failed by producing *less*, silently; this function refuses to produce a smaller set |
+| `identity._read_account_email` | reads `account` and `email` only, at read time, from either format; account ids forced to string | `ip_address`, `telegram_username` and `challenge_type_id` are never loaded, so they cannot leak; a numeric-inferred id joins to nothing while looking healthy |
+| `compliance.detect` / `flag_accounts` | deterministic multiple-account rule on `(campaign, person_id)`, computed on the **full roster** | a person whose second account never traded still breaches the rule; deriving it from the trade panel undercounted 28 against 118 |
+| `compliance.assert_not_a_feature` | refuses any compliance column in a model feature frame, on presence | the flag reads C22's rule directly off the identity table; in a model it would inflate PR-AUC for free |
+
+**New category-2 sites: none.** The fix changed how identity is loaded, not how it is used.

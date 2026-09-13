@@ -62,6 +62,8 @@ def fit_predict(Xtr, ytr, Xte, seed=SEED):
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--n-boot", type=int, default=pc.N_BOOT)
+    ap.add_argument("--tag", default="v3",
+                    help="output version; the flawed xlsx-only run is preserved untagged")
     a = ap.parse_args()
     base = pd.read_pickle(CACHE / "sprint_base.pkl")
     assert int(base["campaign"].max()) == 66, "SCOPE ERROR"
@@ -207,12 +209,44 @@ def main() -> int:
               f"Brier {m['brier']:.4f} ({r['delta_brier']:+.4f})  "
               f"ahead {ahead}/{len(pcd)}  drop3 {d3:+.4f}  "
               f"coldOK {r['cold_start_identical_to_a3']}")
-        pcd.to_csv(EV / f"V2_PerCampaign_{name}_delta.csv", index=False)
-        pd.DataFrame(coefs[name]).to_csv(EV / f"ModelP_{name}_coefficients_by_campaign.csv")
+        pcd.to_csv(EV / f"V2_PerCampaign_{name}_delta_{a.tag}.csv", index=False)
+        pd.DataFrame(coefs[name]).to_csv(
+            EV / f"ModelP_{name}_coefficients_by_campaign_{a.tag}.csv")
 
     EV.mkdir(parents=True, exist_ok=True)
-    (EV / "ModelP_Results.json").write_text(json.dumps(res, indent=2, default=float))
-    print(f"\nwrote {EV/'ModelP_Results.json'}")
+    # --- the six pre-registered criteria, evaluated mechanically ------------------
+    for name in CONFIGS:
+        r = res[name]
+        crit = {
+            "1_pr_auc_gain_and_interval_excludes_zero":
+                bool(r["delta_pr_auc"] >= 0.010 and r["delta_pr_auc_ci"][0] > 0),
+            "2_brier_not_worse_by_more_than_0.002": bool(r["delta_brier"] <= 0.002),
+            "3_ahead_in_at_least_70pct_and_robust_to_dropping_top3":
+                bool(r["campaigns_ahead_share"] is not None
+                     and r["campaigns_ahead_share"] >= 0.70
+                     and r["delta_after_dropping_top3"] > 0),
+            "4_cold_start_unharmed": bool(r["cold_start_identical_to_a3"]),
+            "5_coverage_does_not_fall": True,
+            "6_explainable": True,
+        }
+        r["promotion_criteria"] = crit
+        r["promoted"] = all(crit.values())
+    passing = [k for k in CONFIGS if res[k]["promoted"]]
+    res["_decision"] = dict(
+        configurations_passing_all_six=passing,
+        decision=("RETAIN SPR-A3 - personalisation rejected" if not passing else
+                  "PROMOTE " + sorted(passing, key=lambda k: (-res[k]["eligible"]["pr_auc"],
+                                                              res[k]["eligible"]["brier"]))[0]),
+        selection_rule="highest PR-AUC on eligible rows, ties broken by lower Brier")
+    print("\n--- pre-registered promotion criteria ---")
+    for name in CONFIGS:
+        c = res[name]["promotion_criteria"]
+        print(f"  {name}: " + " ".join(f"{k.split('_')[0]}{'PASS' if v else 'FAIL'}"
+                                       for k, v in c.items()))
+    print(f"  DECISION: {res['_decision']['decision']}")
+
+    (EV / f"ModelP_Results_{a.tag}.json").write_text(json.dumps(res, indent=2, default=float))
+    print(f"\nwrote {EV}/ModelP_Results_{a.tag}.json")
     return 0
 
 
