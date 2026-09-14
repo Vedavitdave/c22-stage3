@@ -1085,3 +1085,60 @@ def test_the_output_directory_is_not_created_until_preflight_passes(tmp_path, mo
     assert R.main(_rehearsal_argv(out)) == 2
     assert not out.exists()
     assert not out.parent.exists(), "not even the parent may be created by a refusal"
+
+
+# ===================================================================================
+# porcelain parsing: the third way the authorised run could not have run
+# ===================================================================================
+#
+# `_git` strips its output, which eats the LEADING SPACE of the first `git status
+# --porcelain` line. An unstaged modification is reported as " M path"; after stripping it
+# reads "M path", and the original `line[3:]` returned the path with two characters missing.
+# The seal-edit exemption therefore never matched its own file, and an authorised run was
+# refused for "uncommitted changes beyond seal.py" whose only listed change WAS seal.py.
+#
+# No test that supplies the status text itself can see this, because such a test writes the
+# leading space back in. It was found by the end-to-end test that makes the real edit on
+# disk and lets git report it, which is the argument for having that test at all.
+
+@pytest.mark.parametrize("line,expected", [
+    (" M stage4/code/seal.py", "stage4/code/seal.py"),          # unstaged, as git emits it
+    ("M stage4/code/seal.py", "stage4/code/seal.py"),           # after an upstream .strip()
+    ("M  stage4/code/seal.py", "stage4/code/seal.py"),          # staged
+    ("MM stage4/code/seal.py", "stage4/code/seal.py"),          # staged AND unstaged
+    ("?? stage4/innovation/onelook/staged_identity.py",
+     "stage4/innovation/onelook/staged_identity.py"),           # untracked
+    ("A  stage4/innovation/onelook/freeze_ref.json",
+     "stage4/innovation/onelook/freeze_ref.json"),              # added
+    ("R  old/path.py -> new/path.py", "new/path.py"),           # rename
+    (' M "spaced path/with quotes.py"', "spaced path/with quotes.py"),
+])
+def test_porcelain_paths_parse_regardless_of_the_leading_space(line, expected):
+    assert PF.porcelain_path(line) == expected
+
+
+def test_a_stripped_first_porcelain_line_still_matches_the_seal_exemption(monkeypatch):
+    """The exact regression. Note the ABSENT leading space -- that is the bug."""
+    monkeypatch.setenv(PF.AUTHORIZED_COMMIT_ENV, "a" * 40)
+    monkeypatch.setattr(PF, "_git", lambda *a: {
+        ("rev-parse", "--abbrev-ref", "HEAD"): PF.BRANCH,
+        ("rev-parse", "HEAD"): "a" * 40,
+        ("rev-parse", f"origin/{PF.BRANCH}"): "a" * 40,
+        ("rev-parse", "main"): PF.LOCKED_MAIN_COMMIT,
+        ("status", "--porcelain"): "M stage4/code/seal.py",
+    }[a])
+    PF.check_git_state(_rep(), allow_seal_edit=True)            # must not raise
+
+
+def test_an_authorised_run_requires_the_seal_edit_to_actually_be_present(monkeypatch):
+    """The other half: a clean tree is not an authorised tree."""
+    monkeypatch.setenv(PF.AUTHORIZED_COMMIT_ENV, "a" * 40)
+    monkeypatch.setattr(PF, "_git", lambda *a: {
+        ("rev-parse", "--abbrev-ref", "HEAD"): PF.BRANCH,
+        ("rev-parse", "HEAD"): "a" * 40,
+        ("rev-parse", f"origin/{PF.BRANCH}"): "a" * 40,
+        ("rev-parse", "main"): PF.LOCKED_MAIN_COMMIT,
+        ("status", "--porcelain"): "",
+    }[a])
+    with pytest.raises(PF.PreflightError, match="authorisation edit"):
+        PF.check_git_state(_rep(), allow_seal_edit=True)

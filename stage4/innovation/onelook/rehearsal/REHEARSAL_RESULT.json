@@ -1,6 +1,6 @@
 {
-  "run_utc_started": "2026-09-14T09:46:58.391493+00:00",
-  "run_utc_finished": "2026-09-14T09:47:50.898524+00:00",
+  "run_utc_started": "2026-09-14T10:02:43.365951+00:00",
+  "run_utc_finished": "2026-09-14T10:03:35.312666+00:00",
   "rehearsal": true,
   "campaigns": [
     51,
@@ -66,7 +66,7 @@
         {
           "check": "working tree",
           "status": "PASS",
-          "detail": "SKIPPED -- rehearsal only (20 uncommitted path(s)); enforced for the real run"
+          "detail": "SKIPPED -- rehearsal only (3 uncommitted path(s)); enforced for the real run"
         },
         {
           "check": "locked v1.3 artefacts byte-identical (working-tree bytes)",
@@ -108,8 +108,8 @@
       "n_checks": 16
     },
     "git": {
-      "head": "cabdf7c016de507e39cc49be904d54dfb6cf30ae",
-      "origin": "cabdf7c016de507e39cc49be904d54dfb6cf30ae",
+      "head": "bdc7cb0560515a50e5ea08516530127c2def1810",
+      "origin": "bdc7cb0560515a50e5ea08516530127c2def1810",
       "main": "0251f76658c8e8134e37b6e86afb0de63e83b0d6",
       "branch": "stage4-innovation-sprint",
       "authorised_commit": "",
@@ -136,7 +136,7 @@
         "stage4/code/walkforward.py": "4586999b76403843c29c851f387007cdda4a5b25aadf1ad1cd2ac3905b3ea78f",
         "stage4/innovation/compliance.py": "797336c4b057bd405ec671cf14efb9cc13f5493361e80e130bac8f7a732d8c7e",
         "stage4/innovation/identity.py": "5117e165a84f23b9d362e5804f5a8a8ea867b344945b831918c71f783b1e6697",
-        "stage4/innovation/onelook/preflight.py": "58b7fdcf621c37fb235e8067fa4a7f98c584b60cd2b030e7c87607092c092c3a",
+        "stage4/innovation/onelook/preflight.py": "f97c925222876e936d96fb69444ce23366fe13cf5098848a3bb574c7c6bf64cc",
         "stage4/innovation/onelook/sentinel_holdout.py": "7d06aa5047961d4b43db27cd39811d9e1b6b5501408c22222058a540a18ef93d",
         "stage4/innovation/onelook/staged_identity.py": "982cb4542de6f33d05ca6e1d338176c242830c987bfed4be71ca05f645478f20",
         "stage4/innovation/person_cluster.py": "d05dc366521dab984bfd9afaaaca5a842ee71524d8adf0055804f6b6ac16216f",

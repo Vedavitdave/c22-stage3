@@ -165,6 +165,28 @@ def canonical_sha(rel: str, ref: str = "HEAD") -> str:
     return hashlib.sha256(canonical_bytes(rel, ref)).hexdigest()
 
 
+_PORCELAIN = re.compile(r"^\s*[A-Z?!ARMDCU ]{1,2}\s+(.*)$")
+
+
+def porcelain_path(line: str) -> str:
+    """The path out of one `git status --porcelain` line, robustly.
+
+    `_git` strips its output, which eats the LEADING SPACE of the first porcelain line --
+    an unstaged modification is reported as " M path", so after stripping it reads
+    "M path". The original code took `line[3:]`, which on that first line silently returned
+    "ath..." with two characters missing. The seal-edit exemption therefore never matched
+    its own file, and an authorised run was refused for "uncommitted changes beyond
+    seal.py" whose only listed change WAS seal.py.
+
+    That is a third, independent way the authorised run could not have run, and it is
+    invisible to any test that supplies the status text itself. It was found by the
+    end-to-end test that makes the real edit and lets git report it.
+    """
+    m = _PORCELAIN.match(line)
+    path = m.group(1) if m else line.strip()
+    return path.split(" -> ")[-1].strip().strip('"')
+
+
 def pin_current_hashes() -> dict:
     """Record the current bytes of every implementation file the run depends on."""
     pins = {rel: sha(REPO / rel) for rel in PINNED_SOURCES}
@@ -416,6 +438,7 @@ def check_git_state(rep: PreflightReport, *, allow_seal_edit: bool,
     rep.ok("locked main commit", main[:12])
 
     dirty = [l for l in _git("status", "--porcelain").splitlines() if l.strip()]
+    dirty_paths = [porcelain_path(l) for l in dirty]
     if rehearsal_skip_provenance:
         rep.ok("working tree",
                f"SKIPPED -- rehearsal only ({len(dirty)} uncommitted path(s)); "
@@ -423,12 +446,15 @@ def check_git_state(rep: PreflightReport, *, allow_seal_edit: bool,
     elif allow_seal_edit:
         # The ONLY edit an authorised run may carry is the deliberate flip of the source
         # authorisation flag, and only in that one file.
-        dirty = [l for l in dirty if l[3:].strip() != "stage4/code/seal.py"]
-        if len(dirty) == 0:
-            rep.ok("working tree",
-                   "clean except for the deliberate seal.py authorisation edit")
-        else:
-            rep.fail("working tree", f"uncommitted changes beyond seal.py: {dirty[:5]}")
+        beyond = [q for q in dirty_paths if q != SEAL_REL]
+        if beyond:
+            rep.fail("working tree", f"uncommitted changes beyond {SEAL_REL}: {beyond[:5]}")
+        if SEAL_REL not in dirty_paths:
+            rep.fail("working tree",
+                     f"an authorised run must carry the {SEAL_REL} authorisation edit, and "
+                     f"git reports no modification to it")
+        rep.ok("working tree",
+               f"clean except for the deliberate {SEAL_REL} authorisation edit")
     else:
         if dirty:
             rep.fail("working tree", f"uncommitted changes: {dirty[:5]}")

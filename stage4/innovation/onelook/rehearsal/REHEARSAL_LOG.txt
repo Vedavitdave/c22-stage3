@@ -2,7 +2,7 @@
 ==============================================================================
 C22 STAGE 4 -- COMBINED ONE-LOOK RUN  *** REHEARSAL, SEAL CLOSED ***
 ==============================================================================
-started (UTC)   : 2026-09-14T09:46:58.391493+00:00
+started (UTC)   : 2026-09-14T10:02:43.365951+00:00
 python 3.10.12  pandas 2.3.3  numpy 2.2.6
 campaigns       : 51-66
 seal            : INTACT
@@ -100,7 +100,7 @@ C22 STAGE 4 -- DEVELOPMENT REHEARSAL OF THE ONE-LOOK WORKFLOW
 *** No campaign above 66 is read. The seal stays closed. Every number
 *** below is development data and carries no verdict weight.
 
-run started (UTC): 2026-09-14T09:47:36.775256+00:00
+run started (UTC): 2026-09-14T10:03:21.165633+00:00
 python 3.10.12  pandas 2.3.3  numpy 2.2.6
 Campaigns 67-82 seal: INTACT
 artifact sha256 : c2db51e173aa01b5d4cb47c157bffad6f53c8a41b0df966b844d2b7c6323fca6
@@ -260,4 +260,4 @@ POST-RUN RE-VERIFICATION
   10 integrity checks re-run after the computation, by the same code that ran before it
   every pinned implementation file is unchanged since preflight
 
-finished (UTC): 2026-09-14T09:47:50.898524+00:00
+finished (UTC): 2026-09-14T10:03:35.312666+00:00
