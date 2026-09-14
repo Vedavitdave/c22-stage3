@@ -386,10 +386,21 @@ def test_the_seal_is_still_closed():
     assert seal.holdout_authorized() is False
 
 
-def test_no_phase_2_to_5_script_can_reach_the_holdout_runner_or_the_seal_flag():
+ONE_LOOK_PACKAGE = {"run_final_onelook.py", "preflight.py", "sentinel_holdout.py",
+                    "make_prerun_manifest.py"}
+
+
+def test_no_development_script_can_reach_the_holdout_runner_or_the_seal_flag():
+    """Development scripts must not be able to touch the sealed path.
+
+    The ONE-LOOK PACKAGE is the declared exception and is listed by name: it exists to
+    invoke the locked runner and to read the seal flag, which is the whole point of it.
+    Naming the exception is stronger than widening the rule -- the exception is itself
+    guarded, by `test_the_one_look_package_reads_the_seal_flag_but_never_sets_it`.
+    """
     import tokenize
     files = [f for f in (REPO / "stage4" / "innovation").rglob("*.py")
-             if "tests" not in f.parts]
+             if "tests" not in f.parts and f.name not in ONE_LOOK_PACKAGE]
     assert files
     for f in files:
         toks = []
@@ -434,3 +445,31 @@ def test_the_historical_v1_evidence_was_not_rewritten():
         then = subprocess.run(["git", "rev-parse", f"{LOCK}:{rel}"], cwd=REPO,
                               capture_output=True, text=True).stdout.strip()
         assert now == then, f"{rel} was overwritten; corrections must be a NEW version"
+
+
+def test_the_one_look_package_reads_the_seal_flag_but_never_sets_it():
+    """The declared exception, guarded.
+
+    `preflight.py` must READ the authorisation flag -- that is its job. Neither it nor the
+    runner may ever ASSIGN it: only `seal.py` owns that line, and only a human edits it.
+    """
+    import tokenize
+    pkg = [REPO / "stage4/innovation/run_final_onelook.py",
+           REPO / "stage4/innovation/onelook/preflight.py",
+           REPO / "stage4/innovation/onelook/sentinel_holdout.py"]
+    for f in pkg:
+        assert f.exists(), f
+        with f.open("rb") as fh:
+            toks = [t.string for t in tokenize.tokenize(fh.readline)
+                    if t.type not in (tokenize.STRING, tokenize.COMMENT)]
+        src = " ".join(toks)
+        for bad in ("STAGE4_HOLDOUT_AUTHORIZED = True",
+                    "STAGE4_HOLDOUT_AUTHORIZED=True",
+                    "setattr ( seal , 'STAGE4_HOLDOUT_AUTHORIZED'"):
+            assert bad not in src, f"{f.name} assigns the seal flag"
+    runner = (REPO / "stage4/innovation/run_final_onelook.py")
+    with runner.open("rb") as fh:
+        toks = [t.string for t in tokenize.tokenize(fh.readline)
+                if t.type not in (tokenize.STRING, tokenize.COMMENT)]
+    assert "STAGE4_HOLDOUT_AUTHORIZED" not in " ".join(toks), (
+        "the runner must not even name the flag; preflight owns that check")

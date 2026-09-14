@@ -1,0 +1,35 @@
+{
+  "campaigns_67_82": "SEALED - not read, not used",
+  "cohort_habit_constants": {
+    "ell_sl": -6.928422312445901,
+    "ell_tp": -6.251981394391235,
+    "p_sl": 0.47095872742906275,
+    "p_tp": 0.5499140154772141
+  },
+  "constants_sha256": "d1a2016e7f42514858d3e09c4b57b4e0db2c691abd73b37bdeb24a630ee523d3",
+  "declared_weights": {
+    "IN_DRAWDOWN": 15,
+    "LOSS_STATE": 15,
+    "LOSS_STREAK": 10,
+    "NEAR_BREACH": 25,
+    "NO_STOP_HABIT": 15,
+    "SIZE_ESCALATION": 25,
+    "SIZE_ESCALATION_HIGH": 35,
+    "VOL_SPIKE": 10,
+    "WIDE_STOP_HABIT": 10
+  },
+  "fitted_on_campaigns": [
+    33,
+    66
+  ],
+  "platt_calibration": "the hand score emits POINTS, not a probability. For the Brier comparison it is Platt-scaled on campaigns 33-66 only; the mapping is fitted in the runner from development rows and never from campaigns 67-82.",
+  "provenance": {
+    "created_utc": "2026-09-14T07:46:54.435719+00:00",
+    "note": "excluded from constants_sha256 so a re-freeze reproduces it"
+  },
+  "purpose": "the two distribution-dependent cuts of the identity-corrected hand score (arm B of the v2 holdout protocol), frozen on campaigns 33-66 so the comparison arm has no free parameter at run time",
+  "version": "sentinel-baseline-handscore-1.0.0",
+  "vol_cut": 0.0005573497274608489,
+  "weights_note": "declared, never fitted; unchanged from prototype/breach_score.py",
+  "wide_stop_ell_cut": -6.924616396783577
+}

@@ -1,0 +1,660 @@
+{
+  "run_utc_started": "2026-09-14T07:55:19.878446+00:00",
+  "run_utc_finished": "2026-09-14T07:56:10.117949+00:00",
+  "rehearsal": true,
+  "campaigns": [
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66
+  ],
+  "preflight": {
+    "report": {
+      "checks": [
+        {
+          "check": "authorisation (rehearsal)",
+          "status": "PASS",
+          "detail": "both gates closed, as required"
+        },
+        {
+          "check": "branch",
+          "status": "PASS",
+          "detail": "stage4-innovation-sprint"
+        },
+        {
+          "check": "local equals remote",
+          "status": "PASS",
+          "detail": "SKIPPED -- rehearsal only; enforced for the real run"
+        },
+        {
+          "check": "locked main commit",
+          "status": "PASS",
+          "detail": "0251f76658c8"
+        },
+        {
+          "check": "working tree",
+          "status": "PASS",
+          "detail": "SKIPPED -- rehearsal only (5 uncommitted path(s)); enforced for the real run"
+        },
+        {
+          "check": "locked v1.3 artefacts byte-identical",
+          "status": "PASS",
+          "detail": "20 files"
+        },
+        {
+          "check": "sentinel model_sha256",
+          "status": "PASS",
+          "detail": "07682fe5f1562d05"
+        },
+        {
+          "check": "sentinel artifact_sha256",
+          "status": "PASS",
+          "detail": "23bd28b23736dbb1"
+        },
+        {
+          "check": "sentinel versions",
+          "status": "PASS",
+          "detail": "sentinel-risk-model-1.0.0 / sentinel-risk-product-1.1.0"
+        },
+        {
+          "check": "scorer re-verifies the artefact",
+          "status": "PASS",
+          "detail": "load_artifact accepted it"
+        },
+        {
+          "check": "hand-score baseline constants",
+          "status": "PASS",
+          "detail": "d1a2016e7f425148"
+        },
+        {
+          "check": "pinned implementation hashes",
+          "status": "PASS",
+          "detail": "15 files unchanged"
+        }
+      ],
+      "all_passed": true,
+      "n_checks": 12
+    },
+    "git": {
+      "head": "01b6b960c95310e54a79a573732eb181fb0b7ecd",
+      "origin": "01b6b960c95310e54a79a573732eb181fb0b7ecd",
+      "main": "0251f76658c8e8134e37b6e86afb0de63e83b0d6",
+      "branch": "stage4-innovation-sprint"
+    },
+    "locked": {
+      "locked_files_verified": 20,
+      "lock_commit": "0251f76658c8e8134e37b6e86afb0de63e83b0d6"
+    },
+    "models": {
+      "model_sha256": "07682fe5f1562d053c675334be09924584defd967b7c28c2652ab73623986564",
+      "artifact_sha256": "23bd28b23736dbb1502aff97c777d6339c21a1725e67b96734b43e0f08c58566",
+      "baseline_constants_sha256": "d1a2016e7f42514858d3e09c4b57b4e0db2c691abd73b37bdeb24a630ee523d3",
+      "scorer_sha256": "3696b1c23a3c11bf1511c39d643d9b10fa84bb77fbd9f2e017e09fb85b7cc8bf",
+      "identity_loader_sha256": "5117e165a84f23b9d362e5804f5a8a8ea867b344945b831918c71f783b1e6697",
+      "pinned_sources": {
+        "stage4/code/features.py": "8bf38e6ef6444ba01d10b6c8ae6d578e55f791aaddce31ad4cc2ba9241d3ac4d",
+        "stage4/code/run_holdout.py": "1bd03591b8e67da803b997c0f44f8413ebc85d701d4f7b70e292e1bd5b89ce0b",
+        "stage4/code/s4loader.py": "4c4fd223251adc8bf07d4e99b04e2d34c742ffc8428f167302b830f5fb44177d",
+        "stage4/code/seal.py": "9b5f85e701b4925dbb37970ff639cc067a8ae732cd231c8d282430018e0eeff5",
+        "stage4/code/strategy.py": "b1c6d0a42b56921bc5ecb72c3400016b6cf5ccb2a8a45e16da4ebf252d233a6d",
+        "stage4/code/validate.py": "7a97ff55d00df8b0841c5938a0e98489029828d03cc87ac197c0345f9892b79a",
+        "stage4/code/walkforward.py": "4586999b76403843c29c851f387007cdda4a5b25aadf1ad1cd2ac3905b3ea78f",
+        "stage4/innovation/compliance.py": "797336c4b057bd405ec671cf14efb9cc13f5493361e80e130bac8f7a732d8c7e",
+        "stage4/innovation/identity.py": "5117e165a84f23b9d362e5804f5a8a8ea867b344945b831918c71f783b1e6697",
+        "stage4/innovation/onelook/sentinel_holdout.py": "4a63313c9344f12614c4fef6d2c11b6c646ce7dec26f32022fda2ad047917738",
+        "stage4/innovation/person_cluster.py": "d05dc366521dab984bfd9afaaaca5a842ee71524d8adf0055804f6b6ac16216f",
+        "stage4/innovation/run_model_a.py": "984fbefe81ae26423e6d4d2fa12a815cbfaafa5282e9a9d7bbc84a508c48916e",
+        "stage4/innovation/sentinel/sentinel.py": "3696b1c23a3c11bf1511c39d643d9b10fa84bb77fbd9f2e017e09fb85b7cc8bf",
+        "stage4/innovation/sprint_features.py": "909f2244e7251b51386c25d66eeebf5560829a629337e2920b4abd584cecb0fd",
+        "stage4/model/stage4_model_artifact.json": "e4aaed43c0dc9d74031cc4226f67c6dc688a6aa79b7df859cdc787800343c8df"
+      }
+    },
+    "holdout_scope": {},
+    "rehearsal": true
+  },
+  "post_run_verification": {
+    "model_sha256": "07682fe5f1562d053c675334be09924584defd967b7c28c2652ab73623986564",
+    "artifact_sha256": "23bd28b23736dbb1502aff97c777d6339c21a1725e67b96734b43e0f08c58566",
+    "baseline_constants_sha256": "d1a2016e7f42514858d3e09c4b57b4e0db2c691abd73b37bdeb24a630ee523d3",
+    "scorer_sha256": "3696b1c23a3c11bf1511c39d643d9b10fa84bb77fbd9f2e017e09fb85b7cc8bf",
+    "identity_loader_sha256": "5117e165a84f23b9d362e5804f5a8a8ea867b344945b831918c71f783b1e6697"
+  },
+  "sentinel": {
+    "scope": {
+      "campaigns": [
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66
+      ],
+      "trades": 23507,
+      "scored": 19416,
+      "abstained": 4091,
+      "abstention_rate": 0.17403326668651892,
+      "abstention_rule": "n_prior_closed_campaign == 0"
+    },
+    "identity_coverage": {
+      "trade_rows_matched": 23446,
+      "trade_row_match_rate": 0.9974050282894457,
+      "distinct_persons": 1930,
+      "distinct_campaign_accounts": 4091
+    },
+    "arm_A_sentinel": {
+      "n": 19416,
+      "base_rate": 0.41970539761021836,
+      "pr_auc": 0.5999950961023506,
+      "roc_auc": 0.6993005254938085,
+      "brier": 0.21999260789928604
+    },
+    "arm_B_hand_score_corrected": {
+      "n": 19416,
+      "base_rate": 0.41970539761021836,
+      "pr_auc": 0.5098359304231772,
+      "roc_auc": 0.6036448455146922,
+      "brier": 0.2359970929464554
+    },
+    "arm_C_note": "campaign-local SPR-A3 is the frozen artefact itself; arm C is identical to arm A by construction and is stated so that no third thing can later be claimed to have been tested",
+    "primary": {
+      "metric": "PR-AUC of the frozen Sentinel ranking against the realised-equity breach proxy, non-abstaining rows",
+      "value": 0.5999950961023506,
+      "criterion": "PR-AUC >= 0.55 AND strictly greater than the corrected hand score",
+      "threshold": 0.55,
+      "hand_score_pr_auc": 0.5098359304231772,
+      "meets_threshold": true,
+      "beats_hand_score": true,
+      "SUCCESS": true
+    },
+    "calibration_deciles": {
+      "sentinel": {
+        "mean_predicted": [
+          0.17480057783039607,
+          0.2882165572832274,
+          0.3697134251208921,
+          0.4323704335883389,
+          0.4883531583174322,
+          0.5383606475781025,
+          0.5786366991812422,
+          0.6184553902401447,
+          0.6727659424143494,
+          0.7660743898513321
+        ],
+        "observed_rate": [
+          0.10504634397528322,
+          0.22914521112255407,
+          0.3044822256568779,
+          0.37538619979402676,
+          0.41318907779495107,
+          0.4490216271884655,
+          0.4724368882019577,
+          0.5205973223480947,
+          0.6099948480164864,
+          0.717816683831102
+        ],
+        "n": [
+          1942,
+          1942,
+          1941,
+          1942,
+          1941,
+          1942,
+          1941,
+          1942,
+          1941,
+          1942
+        ]
+      },
+      "hand_score_platt": {
+        "mean_predicted": [
+          0.3245621644340652,
+          0.3560899317573909,
+          0.3863293411529854,
+          0.4119387987997714,
+          0.43946785796197074,
+          0.46893995830529367,
+          0.4915283720170852,
+          0.5206176146812748,
+          0.5801624888032548
+        ],
+        "observed_rate": [
+          0.2819332566168009,
+          0.38650121065375304,
+          0.29293381037567084,
+          0.416911045943304,
+          0.4321963394342762,
+          0.4512040557667934,
+          0.5826330532212886,
+          0.533289817232376,
+          0.5846403461330449
+        ],
+        "n": [
+          2607,
+          3304,
+          2236,
+          2046,
+          2404,
+          2367,
+          1071,
+          1532,
+          1849
+        ]
+      }
+    },
+    "band_table": {
+      "Green": {
+        "alerts": 9412,
+        "observed_breach_proxy_rate": 0.279749,
+        "share_of_scored": 0.484755,
+        "lift_vs_base": 0.666537,
+        "alerts_per_campaign": 588.25,
+        "false_alerts_per_breach_caught": 2.57463
+      },
+      "Amber": {
+        "alerts": 4811,
+        "observed_breach_proxy_rate": 0.463937,
+        "share_of_scored": 0.247785,
+        "lift_vs_base": 1.105387,
+        "alerts_per_campaign": 300.6875,
+        "false_alerts_per_breach_caught": 1.155466
+      },
+      "Red": {
+        "alerts": 3016,
+        "observed_breach_proxy_rate": 0.577255,
+        "share_of_scored": 0.155336,
+        "lift_vs_base": 1.375381,
+        "alerts_per_campaign": 188.5,
+        "false_alerts_per_breach_caught": 0.732338
+      },
+      "Critical": {
+        "alerts": 2177,
+        "observed_breach_proxy_rate": 0.708774,
+        "share_of_scored": 0.112124,
+        "lift_vs_base": 1.688741,
+        "alerts_per_campaign": 136.0625,
+        "false_alerts_per_breach_caught": 0.410888
+      }
+    },
+    "alert_volume_by_campaign": {
+      "51": {
+        "Green": 416,
+        "Amber": 239,
+        "Red": 178,
+        "Critical": 116
+      },
+      "52": {
+        "Green": 460,
+        "Amber": 173,
+        "Red": 94,
+        "Critical": 63
+      },
+      "53": {
+        "Green": 342,
+        "Amber": 227,
+        "Red": 177,
+        "Critical": 106
+      },
+      "54": {
+        "Green": 642,
+        "Amber": 298,
+        "Red": 176,
+        "Critical": 121
+      },
+      "55": {
+        "Green": 455,
+        "Amber": 306,
+        "Red": 156,
+        "Critical": 91
+      },
+      "56": {
+        "Green": 789,
+        "Amber": 304,
+        "Red": 199,
+        "Critical": 146
+      },
+      "57": {
+        "Green": 424,
+        "Amber": 272,
+        "Red": 193,
+        "Critical": 160
+      },
+      "58": {
+        "Green": 608,
+        "Amber": 211,
+        "Red": 126,
+        "Critical": 97
+      },
+      "59": {
+        "Green": 653,
+        "Amber": 289,
+        "Red": 161,
+        "Critical": 112
+      },
+      "60": {
+        "Green": 649,
+        "Amber": 287,
+        "Red": 188,
+        "Critical": 145
+      },
+      "61": {
+        "Green": 502,
+        "Amber": 396,
+        "Red": 232,
+        "Critical": 176
+      },
+      "62": {
+        "Green": 625,
+        "Amber": 313,
+        "Red": 208,
+        "Critical": 161
+      },
+      "63": {
+        "Green": 687,
+        "Amber": 363,
+        "Red": 219,
+        "Critical": 171
+      },
+      "64": {
+        "Green": 667,
+        "Amber": 367,
+        "Red": 237,
+        "Critical": 156
+      },
+      "65": {
+        "Green": 771,
+        "Amber": 349,
+        "Red": 191,
+        "Critical": 133
+      },
+      "66": {
+        "Green": 722,
+        "Amber": 417,
+        "Red": 281,
+        "Critical": 223
+      }
+    },
+    "band_share_vs_development_design": {
+      "development_design": {
+        "Green": 0.5,
+        "Amber": 0.25,
+        "Red": 0.15,
+        "Critical": 0.1
+      },
+      "observed": {
+        "Green": 0.48475484136794394,
+        "Amber": 0.24778533168520808,
+        "Red": 0.15533580552121962,
+        "Critical": 0.11212402142562834
+      },
+      "note": "a drifted share is a finding about the population, not a model failure"
+    },
+    "mean_predicted_shift_vs_development": {
+      "development_mean_predicted_by_band": null,
+      "holdout_mean_predicted": 0.49276759552659477,
+      "note": "development band means are in evidence/V2_RiskBand_Calibration_v3.csv"
+    },
+    "cohorts": {
+      "returning_person": {
+        "n": 13565,
+        "base_rate": 0.42594913380022115,
+        "pr_auc": 0.6061648387408931,
+        "roc_auc": 0.7032801293953057,
+        "brier": 0.21743765234032417,
+        "band_table": {
+          "Green": {
+            "alerts": 7029,
+            "observed_breach_proxy_rate": 0.289799,
+            "share_of_scored": 0.518172,
+            "lift_vs_base": 0.680362,
+            "alerts_per_campaign": 439.3125,
+            "false_alerts_per_breach_caught": 2.450663
+          },
+          "Amber": {
+            "alerts": 3063,
+            "observed_breach_proxy_rate": 0.49494,
+            "share_of_scored": 0.225802,
+            "lift_vs_base": 1.161969,
+            "alerts_per_campaign": 191.4375,
+            "false_alerts_per_breach_caught": 1.020449
+          },
+          "Red": {
+            "alerts": 1975,
+            "observed_breach_proxy_rate": 0.589873,
+            "share_of_scored": 0.145595,
+            "lift_vs_base": 1.384845,
+            "alerts_per_campaign": 123.4375,
+            "false_alerts_per_breach_caught": 0.695279
+          },
+          "Critical": {
+            "alerts": 1498,
+            "observed_breach_proxy_rate": 0.70761,
+            "share_of_scored": 0.110431,
+            "lift_vs_base": 1.661255,
+            "alerts_per_campaign": 93.625,
+            "false_alerts_per_breach_caught": 0.413208
+          }
+        }
+      },
+      "first_appearance": {
+        "n": 5799,
+        "base_rate": 0.4014485256078634,
+        "pr_auc": 0.5926856735645958,
+        "roc_auc": 0.7038125667657695,
+        "brier": 0.2247945791802783,
+        "band_table": {
+          "Green": {
+            "alerts": 2349,
+            "observed_breach_proxy_rate": 0.240954,
+            "share_of_scored": 0.40507,
+            "lift_vs_base": 0.60021,
+            "alerts_per_campaign": 146.8125,
+            "false_alerts_per_breach_caught": 3.150177
+          },
+          "Amber": {
+            "alerts": 1740,
+            "observed_breach_proxy_rate": 0.408046,
+            "share_of_scored": 0.300052,
+            "lift_vs_base": 1.016434,
+            "alerts_per_campaign": 108.75,
+            "false_alerts_per_breach_caught": 1.450704
+          },
+          "Red": {
+            "alerts": 1037,
+            "observed_breach_proxy_rate": 0.552555,
+            "share_of_scored": 0.178824,
+            "lift_vs_base": 1.376404,
+            "alerts_per_campaign": 64.8125,
+            "false_alerts_per_breach_caught": 0.809773
+          },
+          "Critical": {
+            "alerts": 673,
+            "observed_breach_proxy_rate": 0.711738,
+            "share_of_scored": 0.116054,
+            "lift_vs_base": 1.772926,
+            "alerts_per_campaign": 42.0625,
+            "false_alerts_per_breach_caught": 0.40501
+          }
+        }
+      },
+      "unmatched_account": {
+        "n": 52,
+        "base_rate": 0.8269230769230769,
+        "pr_auc": 0.7752310891460797,
+        "roc_auc": 0.26356589147286824,
+        "brier": 0.35097992903089814,
+        "band_table": {
+          "Green": {
+            "alerts": 34,
+            "observed_breach_proxy_rate": 0.882353,
+            "share_of_scored": 0.653846,
+            "lift_vs_base": 1.067031,
+            "alerts_per_campaign": 34.0,
+            "false_alerts_per_breach_caught": 0.133333
+          },
+          "Amber": {
+            "alerts": 8,
+            "observed_breach_proxy_rate": 0.75,
+            "share_of_scored": 0.153846,
+            "lift_vs_base": 0.906977,
+            "alerts_per_campaign": 8.0,
+            "false_alerts_per_breach_caught": 0.333333
+          },
+          "Red": {
+            "alerts": 4,
+            "observed_breach_proxy_rate": 0.75,
+            "share_of_scored": 0.076923,
+            "lift_vs_base": 0.906977,
+            "alerts_per_campaign": 4.0,
+            "false_alerts_per_breach_caught": 0.333333
+          },
+          "Critical": {
+            "alerts": 6,
+            "observed_breach_proxy_rate": 0.666667,
+            "share_of_scored": 0.115385,
+            "lift_vs_base": 0.806202,
+            "alerts_per_campaign": 6.0,
+            "false_alerts_per_breach_caught": 0.5
+          }
+        }
+      },
+      "_expectation": "development: returning 0.6141, first appearance 0.5493. If returning does not score highest here, that is a finding to report, not a number to explain away."
+    },
+    "lead_time": {
+      "breaching_account_campaigns": 1829,
+      "recall_before_breach_red": 0.5664297430289775,
+      "median_trades_of_warning_red": 2.0,
+      "median_hours_of_warning_red": 0.3401388888888889,
+      "too_late_alert_rate_red": 0.3590733590733591,
+      "recall_before_breach_critical": 0.33351558228540185,
+      "median_trades_of_warning_critical": 2.0,
+      "median_hours_of_warning_critical": 0.11763888888888888,
+      "too_late_alert_rate_critical": 0.48688524590163934
+    },
+    "uncertainty": {
+      "primary_person_clustered": {
+        "difference": 0.09015916567917337,
+        "n_clusters": 1592,
+        "ci": [
+          0.0664974810517838,
+          0.11293288557629703
+        ],
+        "n_boot_effective": 2000
+      },
+      "primary_account_clustered_sensitivity": {
+        "difference": 0.09015916567917337,
+        "n_clusters": 3258,
+        "ci": [
+          0.0693700938644746,
+          0.11072580349000131
+        ],
+        "n_boot_effective": 2000
+      },
+      "band_rates_person_clustered": {
+        "Green": {
+          "ci": [
+            0.251421396003781,
+            0.30910983097830064
+          ]
+        },
+        "Amber": {
+          "ci": [
+            0.4295820439267501,
+            0.4969531410179678
+          ]
+        },
+        "Red": {
+          "ci": [
+            0.5392348067789292,
+            0.6146084030501591
+          ]
+        },
+        "Critical": {
+          "ci": [
+            0.6582793863367384,
+            0.7518027972724105
+          ]
+        }
+      },
+      "unmatched_row_share": 0.0026782035434693035,
+      "note": "unmatched rows form singleton clusters, which mildly understates correlated uncertainty; their share is stated above"
+    },
+    "statements": {
+      "ranking_not_probability": "The Sentinel output is a RANKING, not a literal probability. class_weight=balanced inflates predicted values and the development calibration curve runs high in the middle deciles; the bands are quantile-defined for this reason.",
+      "proxy_not_platform_event": "The target is the REALISED-EQUITY PROXY -- account-campaign realised equity below $4,800 after the trade opens -- and NOT C22's official platform breach event. Only realised close-to-close P&L is observable, so a float-through-and-recover is invisible, and breached accounts stop trading so the panel truncates at the moment of interest.",
+      "isolation": "Fade eligibility is not an input to any number above. The compliance flag is not an input to any number above."
+    },
+    "settings": {
+      "n_boot": 2000,
+      "seed": 42,
+      "model_sha256": "07682fe5f1562d053c675334be09924584defd967b7c28c2652ab73623986564",
+      "artifact_sha256": "23bd28b23736dbb1502aff97c777d6339c21a1725e67b96734b43e0f08c58566",
+      "baseline_constants_sha256": "d1a2016e7f42514858d3e09c4b57b4e0db2c691abd73b37bdeb24a630ee523d3"
+    }
+  },
+  "compliance": {
+    "rule": "one account and one challenge cycle per trader (C22 Phase 1 rules)",
+    "finding_type": "deterministic rule-based compliance finding, NOT a prediction",
+    "people_examined": 4253,
+    "person_campaign_blocks": 7492,
+    "person_campaign_blocks_in_breach": 27,
+    "distinct_people_in_breach": 26,
+    "accounts_flagged": 58,
+    "max_accounts_one_person_held_in_one_campaign": 4,
+    "linked_account_count_distribution": {
+      "1": 7465,
+      "2": 24,
+      "3": 2,
+      "4": 1
+    },
+    "campaigns_with_at_least_one_breach": 15,
+    "breaches_by_campaign": {
+      "51": 1,
+      "52": 7,
+      "53": 2,
+      "54": 2,
+      "55": 1,
+      "56": 1,
+      "57": 3,
+      "58": 1,
+      "59": 2,
+      "60": 2,
+      "61": 1,
+      "62": 1,
+      "63": 0,
+      "64": 1,
+      "65": 1,
+      "66": 1
+    },
+    "exact_duplicate_identity_rows_collapsed": 0,
+    "excluded_unmatched_accounts": 270,
+    "isolation": "never a feature of SPR-A3 or any personalised model; never an input to fade eligibility; never a component of a predictive metric",
+    "scope": "campaigns 51-66",
+    "flagged_accounts_that_traded": 15
+  },
+  "fade_stdout_file": "fade/FADE_STDOUT.txt",
+  "python": "3.10.12",
+  "pandas": "2.3.3",
+  "numpy": "2.2.6"
+}

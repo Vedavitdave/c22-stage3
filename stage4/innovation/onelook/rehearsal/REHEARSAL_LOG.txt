@@ -1,0 +1,256 @@
+
+==============================================================================
+C22 STAGE 4 -- COMBINED ONE-LOOK RUN  *** REHEARSAL, SEAL CLOSED ***
+==============================================================================
+started (UTC)   : 2026-09-14T07:55:19.878446+00:00
+python 3.10.12  pandas 2.3.3  numpy 2.2.6
+campaigns       : 51-66
+seal            : INTACT
+preflight       : 12 checks, all passed
+
+*** PROVENANCE CHECKS SKIPPED (--rehearsal-allow-dirty). Clean-tree and
+*** local-equals-remote were NOT verified. This is permitted for a rehearsal
+*** only and is refused outright for the real run.
+
+*** THIS IS A REHEARSAL ON CAMPAIGNS 51-66. NOT THE OFFICIAL RUN. ***
+*** No campaign above 66 is read. Every number below is development
+*** data and carries no verdict weight whatsoever.
+
+==============================================================================
+IDENTITY COVERAGE -- reported before any outcome is read
+==============================================================================
+  trade rows                : 23,507
+  matched to a person       : 23,446 (99.74%)
+  distinct persons          : 1,930
+  distinct campaign-accounts: 4,091
+  User Data rows read       : 15,874 ({'xlsx': 8874, 'csv': 7000})
+  Coverage is unknown in advance and is not guessed; it is measured here and
+  reported before a single metric is computed.
+
+==============================================================================
+REHEARSAL -- 1. SENTINEL -- PRIMARY RESULT (reported first, per the v2 protocol)
+==============================================================================
+  PRIMARY PR-AUC            : 0.6000
+  criterion                 : PR-AUC >= 0.55 AND strictly greater than the corrected hand score
+  >= 0.55                   : True
+  > corrected hand score    : True (hand score 0.5098)
+  SUCCESS                   : True
+
+  arm A Sentinel   PR-AUC 0.6000  ROC 0.6993  Brier 0.2200  n 19,416  base 0.4197
+  arm B hand score PR-AUC 0.5098  ROC 0.6036  Brier 0.2360
+  arm C            campaign-local SPR-A3 is the frozen artefact itself; arm C is identical to arm A by construction and is stated so that no third thing can later be claimed to have been tested
+
+  PR-AUC difference A-B, person-clustered : +0.0902 CI [+0.0665, +0.1129] over 1,592 persons
+  (campaign, accountId) sensitivity        : +0.0902 CI [+0.0694, +0.1107] over 3,258 accounts
+  unmatched row share                      : 0.0027
+
+  BANDS (alerts, observed proxy rate, lift, alerts per campaign, false alerts per breach caught):
+    Green     n= 9,412  rate 0.2797  lift 0.667  588.2/campaign  2.57 false per caught
+    Amber     n= 4,811  rate 0.4639  lift 1.105  300.7/campaign  1.16 false per caught
+    Red       n= 3,016  rate 0.5773  lift 1.375  188.5/campaign  0.73 false per caught
+    Critical  n= 2,177  rate 0.7088  lift 1.689  136.1/campaign  0.41 false per caught
+
+  CALIBRATION (decile mean predicted -> observed):
+    0.175 -> 0.105  (n=1,942)
+    0.288 -> 0.229  (n=1,942)
+    0.370 -> 0.304  (n=1,941)
+    0.432 -> 0.375  (n=1,942)
+    0.488 -> 0.413  (n=1,941)
+    0.538 -> 0.449  (n=1,942)
+    0.579 -> 0.472  (n=1,941)
+    0.618 -> 0.521  (n=1,942)
+    0.673 -> 0.610  (n=1,941)
+    0.766 -> 0.718  (n=1,942)
+
+  COHORTS:
+    returning_person     n=13,565  PR-AUC 0.6062  ROC 0.7033  Brier 0.2174
+    first_appearance     n= 5,799  PR-AUC 0.5927  ROC 0.7038  Brier 0.2248
+    unmatched_account    n=    52  PR-AUC 0.7752  ROC 0.2636  Brier 0.3510
+    expectation: development: returning 0.6141, first appearance 0.5493. If returning does not score highest here, that is a finding to report, not a number to explain away.
+
+  LEAD TIME BEFORE THE BREACH PROXY:
+    breaching_account_campaigns            1829
+    recall_before_breach_red               0.5664297430289775
+    median_trades_of_warning_red           2.0
+    median_hours_of_warning_red            0.3401388888888889
+    too_late_alert_rate_red                0.3590733590733591
+    recall_before_breach_critical          0.33351558228540185
+    median_trades_of_warning_critical      2.0
+    median_hours_of_warning_critical       0.11763888888888888
+    too_late_alert_rate_critical           0.48688524590163934
+
+  The Sentinel output is a RANKING, not a literal probability. class_weight=balanced inflates predicted values and the development calibration curve runs high in the middle deciles; the bands are quantile-defined for this reason.
+  The target is the REALISED-EQUITY PROXY -- account-campaign realised equity below $4,800 after the trade opens -- and NOT C22's official platform breach event. Only realised close-to-close P&L is observable, so a float-through-and-recover is invisible, and breached accounts stop trading so the panel truncates at the moment of interest.
+
+==============================================================================
+REHEARSAL -- 2. FADE -- LOCKED v1.3 CONFIRMATORY TEST (separate verdict)
+==============================================================================
+  Produced by the LOCKED stage4/code/run_holdout.py, unchanged. Its verdict is
+  its own and is not affected by anything in section 1.
+
+==============================================================================
+C22 STAGE 4 -- DEVELOPMENT REHEARSAL OF THE ONE-LOOK WORKFLOW
+==============================================================================
+*** THIS IS A REHEARSAL ON CAMPAIGNS 51-66. NOT THE OFFICIAL RUN. ***
+*** No campaign above 66 is read. The seal stays closed. Every number
+*** below is development data and carries no verdict weight.
+
+run started (UTC): 2026-09-14T07:55:56.239253+00:00
+python 3.10.12  pandas 2.3.3  numpy 2.2.6
+Campaigns 67-82 seal: INTACT
+artifact sha256 : c2db51e173aa01b5d4cb47c157bffad6f53c8a41b0df966b844d2b7c6323fca6
+locked rule     : P4_GATE -- prior_loss == 1 AND size_ratio > 1.3
+PRIMARY estimand: sum(reverseProfit) / sum(amount) over the selected trades
+hurdle          : exactly 0.0 -- exactly zero. reverseProfit is already net of the master spread, C22's execution spread and C22's commission (C22 glossary), so break-even IS zero. The $7/lot is inside the number and is never subtracted or required again. The additional materiality floor proposed in protocol v1.0 was removed by C22's ruling of 9 September 2026.
+campaign signs  : >= 11 of 16
+family size     : 1 (one confirmatory test; Holm at family size 1 is an uncorrected alpha = 0.05)
+
+==============================================================================
+1. LOAD
+==============================================================================
+REHEARSAL: development loader, campaigns 33-66 only.
+rows 46,520 | campaigns 33-66 | accounts 502
+holdout rows 23,507 across 16 campaigns, 499 accounts
+
+==============================================================================
+2. WALK FORWARD -- campaign 67 first, each step seeing only what preceded it
+==============================================================================
+scored 23,507 holdout trades
+  equal_timestamp_excluded     1
+  prior_still_open_at_t        0
+  zero_duration_rows           6
+  rows                         23,507
+  accounts                     499
+
+==============================================================================
+3. COVERAGE -- both denominators, as pre-declared
+==============================================================================
+  n_selected                   2,987
+  n_all_trades                 23,507
+  n_history_eligible           19,416
+  coverage_all_trades          0.12707
+  coverage_history_eligible    0.15384
+  n_no_prior_open              4,091
+  n_no_prior_closed            4,091
+  n_prior_loss_defined         19,416
+  n_prior_loss_true            9,480
+
+  expected from development: ~12.15% of all trades
+
+==============================================================================
+4. PRIMARY CONFIRMATORY RESULT
+==============================================================================
+--- P4_GATE  [exploratory/development]
+    n=2,987  coverage=12.71% of all trades  accounts=467  lots=833.8
+    PRIMARY lot-weighted  = +2.05/lot   95% CI [-12.86, +17.92]   p = 0.7951
+    (Stage 3 equal-weighted, comparability only) +7.62/lot
+    campaigns positive: 8/16   (required 11; estimable in 16, zero-selection in 0; sign-test p on estimable = 1.0000)
+    verdict    = INDETERMINATE -- positive point estimate, neither significant nor consistent
+
+  per-campaign:
+ campaign   n  accounts  lots  effect_per_lot  contribution_per_lot
+       51 141        58 34.36          -42.59                 -1.75
+       52 135        55 31.90           28.02                  1.07
+       53 155        77 34.35           40.53                  1.67
+       54 168        79 42.05           -7.22                 -0.36
+       55 156        61 38.73          -24.17                 -1.12
+       56 218        96 61.98          -15.81                 -1.18
+       57 153        66 43.38          -42.67                 -2.22
+       58 104        63 30.60           25.32                  0.93
+       59 153        78 43.92           80.27                  4.23
+       60 153        84 37.93           61.17                  2.78
+       61 257        94 74.58            0.07                  0.01
+       62 205        92 60.76           -0.24                 -0.02
+       63 205        85 58.96          -16.35                 -1.16
+       64 255        99 75.31            3.02                  0.27
+       65 254       108 73.71          -33.54                 -2.96
+       66 275       103 91.31           17.06                  1.87
+
+==============================================================================
+5. THE ONE PRE-REGISTERED SECONDARY TEST (one-sided, positive)
+==============================================================================
+  slope      : +22.46 $/lot per unit of log(size_ratio)
+  95% CI     : [-5.85, +49.30]  one-sided 95% lower bound -0.91
+  one-sided p: 0.0510  -> NOT supported
+
+==============================================================================
+6. DESCRIPTIVE ESCALATION TIERS (no verdict; cannot replace the primary)
+==============================================================================
+     tier    n  accounts  lot_weighted_per_lot  ci_low  ci_high  equal_weighted_per_lot                    note
+1.3x-2.0x 1942       437                 -7.56  -26.98    11.69                   -5.81 descriptive; no verdict
+2.0x-2.5x  368       224                 24.73  -12.37    63.08                   36.94 descriptive; no verdict
+    >2.5x  677       323                 12.72  -20.34    45.55                   30.23 descriptive; no verdict
+
+==============================================================================
+7. AFTER-A-WIN ESCALATION -- registered DO-NOT-FADE, descriptive only
+==============================================================================
+  n=2,671  accounts=458  lot-weighted -14.47/lot  95% CI [-31.40, +3.96]
+  Descriptive. No confirmatory profit test and no verdict attaches.
+
+==============================================================================
+8. STAGE 3 COMPARABILITY READOUT (carries no verdict)
+==============================================================================
+  equal-trade-weighted mean per-lot +7.62/lot  95% CI [-14.80, +30.54]
+
+==============================================================================
+11. RESULT RECORD
+==============================================================================
+{
+  "candidate": "P4_GATE",
+  "n_selected": 2987,
+  "coverage_all": 0.12706853277747054,
+  "accounts": 467,
+  "effect_per_lot": 2.053955842317979,
+  "ci_low": -12.863074903925241,
+  "ci_high": 17.92024651249225,
+  "p_value": 0.7951024487756122,
+  "campaigns_positive": 8,
+  "verdict": "INDETERMINATE"
+}
+
+A null here is a null AT THIS DESIGN'S POWER. Report it as a failure to
+validate, never as proof that no edge exists.
+
+==============================================================================
+REHEARSAL -- 2b. HISTORICAL / DESCRIPTIVE ONLY -- the superseded risk prototype
+==============================================================================
+  stage4/code/run_holdout.py section 9 evaluates the hand-built prototype that
+  Sentinel replaced. It is part of a LOCKED file and was not edited, so its
+  output is captured rather than suppressed. It is NOT a fourth headline, carries
+  NO verdict, and is not compared with Sentinel. Full text:
+      fade/FADE_STDOUT.txt  (section 9)
+
+==============================================================================
+REHEARSAL -- 3. COMPLIANCE -- DIRECT DETECTION, NOT A PREDICTION
+==============================================================================
+  rule         : one account and one challenge cycle per trader (C22 Phase 1 rules)
+  finding type : deterministic rule-based compliance finding, NOT a prediction
+  people with multiple accounts in one campaign : 26
+  person-campaign breach blocks                 : 27
+  campaign-accounts flagged                     : 58
+  maximum accounts held by one person           : 4
+  flagged accounts that traded                  : 15
+  scope                                         : campaigns 51-66
+  by campaign                                   : {51: 1, 52: 7, 53: 2, 54: 2, 55: 1, 56: 1, 57: 3, 58: 1, 59: 2, 60: 2, 61: 1, 62: 1, 63: 0, 64: 1, 65: 1, 66: 1}
+
+  No PR-AUC, probability, confidence interval or predictive verdict is assigned
+  to compliance, and none can be: it reads a stated rule directly off the identity
+  table. It is not a feature of any model and not an input to fade eligibility.
+
+==============================================================================
+REHEARSAL -- ISOLATION, RESTATED
+==============================================================================
+  The Sentinel result did not alter the fade verdict.
+  Fade eligibility did not enter any Sentinel number.
+  The compliance flag entered neither predictive metric.
+
+==============================================================================
+POST-RUN RE-VERIFICATION
+==============================================================================
+  model_sha256    : 07682fe5f1562d053c675334be09924584defd967b7c28c2652ab73623986564
+  artifact_sha256 : 23bd28b23736dbb1502aff97c777d6339c21a1725e67b96734b43e0f08c58566
+  scorer_sha256   : 3696b1c23a3c11bf1511c39d643d9b10fa84bb77fbd9f2e017e09fb85b7cc8bf
+  identity loader : 5117e165a84f23b9d362e5804f5a8a8ea867b344945b831918c71f783b1e6697
+  every pinned implementation file is unchanged since preflight
+
+finished (UTC): 2026-09-14T07:56:10.117949+00:00

@@ -1,0 +1,17 @@
+{
+  "stage4/code/features.py": "8bf38e6ef6444ba01d10b6c8ae6d578e55f791aaddce31ad4cc2ba9241d3ac4d",
+  "stage4/code/run_holdout.py": "1bd03591b8e67da803b997c0f44f8413ebc85d701d4f7b70e292e1bd5b89ce0b",
+  "stage4/code/s4loader.py": "4c4fd223251adc8bf07d4e99b04e2d34c742ffc8428f167302b830f5fb44177d",
+  "stage4/code/seal.py": "9b5f85e701b4925dbb37970ff639cc067a8ae732cd231c8d282430018e0eeff5",
+  "stage4/code/strategy.py": "b1c6d0a42b56921bc5ecb72c3400016b6cf5ccb2a8a45e16da4ebf252d233a6d",
+  "stage4/code/validate.py": "7a97ff55d00df8b0841c5938a0e98489029828d03cc87ac197c0345f9892b79a",
+  "stage4/code/walkforward.py": "4586999b76403843c29c851f387007cdda4a5b25aadf1ad1cd2ac3905b3ea78f",
+  "stage4/innovation/compliance.py": "797336c4b057bd405ec671cf14efb9cc13f5493361e80e130bac8f7a732d8c7e",
+  "stage4/innovation/identity.py": "5117e165a84f23b9d362e5804f5a8a8ea867b344945b831918c71f783b1e6697",
+  "stage4/innovation/onelook/sentinel_holdout.py": "4a63313c9344f12614c4fef6d2c11b6c646ce7dec26f32022fda2ad047917738",
+  "stage4/innovation/person_cluster.py": "d05dc366521dab984bfd9afaaaca5a842ee71524d8adf0055804f6b6ac16216f",
+  "stage4/innovation/run_model_a.py": "984fbefe81ae26423e6d4d2fa12a815cbfaafa5282e9a9d7bbc84a508c48916e",
+  "stage4/innovation/sentinel/sentinel.py": "3696b1c23a3c11bf1511c39d643d9b10fa84bb77fbd9f2e017e09fb85b7cc8bf",
+  "stage4/innovation/sprint_features.py": "909f2244e7251b51386c25d66eeebf5560829a629337e2920b4abd584cecb0fd",
+  "stage4/model/stage4_model_artifact.json": "e4aaed43c0dc9d74031cc4226f67c6dc688a6aa79b7df859cdc787800343c8df"
+}

@@ -1,6 +1,6 @@
 # Stage 4 identity-correction manifest
 
-Generated 2026-09-13T03:28:35.063919+00:00 by `stage4/innovation/make_manifest.py`.
+Generated 2026-09-14T08:06:15.672718+00:00 by `stage4/innovation/make_manifest.py`.
 
 **Campaigns 67–82 outcome seal: INTACT.** Nothing listed here was produced from, or informed by, any campaign 67–82 trade, User Data row, market row or filename beyond the refusal count in the User Data audit. `STAGE4_HOLDOUT_AUTHORIZED` is `False`.
 
@@ -136,6 +136,7 @@ Hashes are of the WORKING-TREE bytes as git stores them; `.gitattributes` normal
 | `stage4/innovation/figures/ModelB_Archetype_Profiles.png` | 105,914 | `a404fa2f65ded6cfdbf9cb4ed4cea14d1be1cc5b2982d70315f5320d8392f329` |
 | `stage4/innovation/figures/ModelC_Concentration.png` | 87,089 | `03c3648d118e69c3bc137bb2102829bbe96c14c32b2bad9ae05be5e473a8fad2` |
 | `stage4/innovation/figures/ModelC_Per_Campaign.png` | 50,546 | `71ccf51db0fbb572528353118488ac2ddf1bc27fb609a8c8bd94d766a910ae88` |
+| `stage4/innovation/freeze_baseline_constants.py` | 3,683 | `249f7a0c882c2219275b4f86c084e3e365234d6b8af13ea6788bba0c80bfb216` |
 | `stage4/innovation/freeze_sentinel_model.py` | 13,053 | `8bd2633b17ce300eb3b31077571223694998fca2a2b62fdbf5dea89aec9394bd` |
 | `stage4/innovation/identity.py` | 17,972 | `5117e165a84f23b9d362e5804f5a8a8ea867b344945b831918c71f783b1e6697` |
 | `stage4/innovation/make_before_after_report.py` | 12,760 | `fc4642181c13b3747376b86095e7f3f388a56a724a7d53b6b96fb76cd53765ba` |
@@ -146,9 +147,33 @@ Hashes are of the WORKING-TREE bytes as git stores them; `.gitattributes` normal
 | `stage4/innovation/make_notebook.py` | 11,787 | `92e45b34b4312b1a31746702be7a874daaf36d871b43257a23115cc8203a270c` |
 | `stage4/innovation/notebooks/C22_Stage4_Innovation_Sprint.ipynb` | 15,071 | `a635a02da483aa66c06509fc39318da58bf7b18a99a1cfd532c809d20d0dc0b6` |
 | `stage4/innovation/notebooks/C22_Stage4_Innovation_Sprint_EXECUTED.ipynb` | 52,222 | `6d7b11d3204c269639bfd1f2ba00f7a34554770afc38be558e3cd8f90e8f0060` |
+| `stage4/innovation/onelook/COMBINED_EXECUTION_PLAN.md` | 7,190 | `fa60d9cde85c912cb9b9148ffc8e644a0eb0542559a8bb7f20c71f11da2f4f6c` |
+| `stage4/innovation/onelook/EXECUTION_COMMAND.md` | 3,289 | `d559abb8c5d8d1a90fd2b87d781ae72a5d4139247039e19489741a7ba0c600e1` |
+| `stage4/innovation/onelook/FAILURE_PROCEDURE.md` | 3,353 | `5c3f582654a15896cf3181993b541c8b463cbe0ab422662349198cd884758796` |
+| `stage4/innovation/onelook/PRERUN_MANIFEST.md` | 5,558 | `cd85e2f890b3b8b82a1193881d0a5bc3980dcf108913c81eed6902b26a1cccb7` |
+| `stage4/innovation/onelook/REHEARSAL_LOG.md` | 3,806 | `2824be44e7c1e146470ebadaae3341cfbf6ddc14dd40f416372b427f76a82331` |
+| `stage4/innovation/onelook/make_prerun_manifest.py` | 5,615 | `44b5467e697e08fde96bb48544f2ac24bb8034010a4e74a35f923bb11d85c791` |
+| `stage4/innovation/onelook/pinned_hashes.json` | 1,560 | `44e13975b3a1b0a2e01dd72a07d0983baa045d90a6c3621b7ba1e8937f838478` |
+| `stage4/innovation/onelook/preflight.py` | 15,327 | `932aa9e144b3b1c74d5b1083b53da80d0374eb12f81e2c06417b5d36f53d0ad6` |
+| `stage4/innovation/onelook/rehearsal/REHEARSAL_LOG.txt` | 14,590 | `9a611c361524a37e4cadef00a5fa319036dd6db828d654b0e8a1e81529eb6ae9` |
+| `stage4/innovation/onelook/rehearsal/REHEARSAL_RESULT.json` | 20,780 | `208d6de85a66a895e9faf5e161fc742c47bbb513e888197b9f56bd88b40f2da1` |
+| `stage4/innovation/onelook/rehearsal/RESULT_MANIFEST.md` | 1,658 | `db71e54f119c86ef8983375eeef982c5e85166aea0aa6a1d1a739c233290cea4` |
+| `stage4/innovation/onelook/rehearsal/fade/FADE_STDOUT.txt` | 9,626 | `077c5824ffb8640dba85332e70bdabffa91b8a11c3bf6c07fa276ac2f11ffab5` |
+| `stage4/innovation/onelook/rehearsal/fade/Rehearsal_Stage4_Holdout_Engine_ByCampaign.csv` | 6,024 | `1ef2c42c5139405316d18fc89eec2fc75d179c1f6a4184288f68bdef331cd868` |
+| `stage4/innovation/onelook/rehearsal/fade/Rehearsal_Stage4_Holdout_Escalation_Tiers.csv` | 429 | `16b4b6f87c28682f8acaa8fdab0a32ff56219875ac211b6d9e0410896c987bef` |
+| `stage4/innovation/onelook/rehearsal/fade/Rehearsal_Stage4_Holdout_PerCampaign.csv` | 959 | `0e9370e347281c75c3dbf53bb377b5f88403857fdc53cf7e9bba0186ffbf6bf0` |
+| `stage4/innovation/onelook/rehearsal/fade/Rehearsal_Stage4_Holdout_Result.json` | 3,489 | `552113c50a31e8e221454c077544a157a8e6d4ff72f3ff44345d18d7a45129fd` |
+| `stage4/innovation/onelook/rehearsal/fade/Rehearsal_Stage4_Holdout_Risk_ActionSummary.csv` | 710 | `24ebbf2959c131afd3226645a8df6f8bf3333e149b62946b1594055d3b74e830` |
+| `stage4/innovation/onelook/rehearsal/fade/Rehearsal_Stage4_Holdout_Risk_Evaluation.json` | 729 | `f0b2f4d1788b36e577493a72abd75c3cc8ab7f84796ea754897a087e28691a4f` |
+| `stage4/innovation/onelook/rehearsal/fade/Rehearsal_Stage4_Holdout_Risk_TierDistribution.csv` | 305 | `b7275a01409651aaea549a27f5170cee01ecf922e6d8d24169c750cb2be08e48` |
+| `stage4/innovation/onelook/sentinel_holdout.py` | 17,584 | `4a63313c9344f12614c4fef6d2c11b6c646ce7dec26f32022fda2ad047917738` |
+| `stage4/innovation/onelook/templates/COMPLIANCE_RESULT_TEMPLATE.md` | 1,655 | `d5000c43563fcb3bcc80659b969e9c51057311deb4ccd67ca1564da1ae2751ab` |
+| `stage4/innovation/onelook/templates/FADE_RESULT_TEMPLATE.md` | 1,473 | `ae1c5063d9c9236f6781f83cc43a328fa532346c3078ba823eff4b8350931575` |
+| `stage4/innovation/onelook/templates/SENTINEL_RESULT_TEMPLATE.md` | 3,393 | `28d6bafe04f2f88a3cb52dac4205be37a3fe1931300de97f9c22a32eff1c52d3` |
 | `stage4/innovation/person_cluster.py` | 7,730 | `d05dc366521dab984bfd9afaaaca5a842ee71524d8adf0055804f6b6ac16216f` |
 | `stage4/innovation/person_history.py` | 4,719 | `cf88b79dfc07e5530b824058e2a66744fa921fc01cf860029fe68c1782e2fac3` |
 | `stage4/innovation/requirements.txt` | 170 | `45923269bab352379f6c429ec66be11f24a8cabe739fde0ad7201fbbc3dcadf7` |
+| `stage4/innovation/run_final_onelook.py` | 22,215 | `8543e6c7dc6f5b6b07b3c28cf05f78e8e40468e5c3cebde1e67a11f55c9631a6` |
 | `stage4/innovation/run_identity_audit.py` | 7,865 | `97ab7826e69f6a7640da698a7ab03ca9f8061cdc1a79f01d8a570876f625d09a` |
 | `stage4/innovation/run_model_a.py` | 12,767 | `984fbefe81ae26423e6d4d2fa12a815cbfaafa5282e9a9d7bbc84a508c48916e` |
 | `stage4/innovation/run_model_b.py` | 10,014 | `df2609385cfcd4499ff829a01d635d44d380a7ed9ca94c9db76e8bd036ea031a` |
@@ -158,17 +183,19 @@ Hashes are of the WORKING-TREE bytes as git stores them; `.gitattributes` normal
 | `stage4/innovation/run_revalidation_v2b.py` | 9,634 | `1e2d5ed6d815edc27fac45204463e04f0660d0c09af945112c0ab39af050745a` |
 | `stage4/innovation/sentinel/run_sentinel.py` | 9,693 | `3705253f7b62f2ad426619c1e165817a17f437fb4a37cc186e965bd2515154a0` |
 | `stage4/innovation/sentinel/sentinel.py` | 9,368 | `3696b1c23a3c11bf1511c39d643d9b10fa84bb77fbd9f2e017e09fb85b7cc8bf` |
+| `stage4/innovation/sentinel/sentinel_baseline_constants.json` | 1,416 | `7cd30120fd33f728f5411f1284da07928c5bddcd6962deeb28fecd1057b6dc80` |
 | `stage4/innovation/sentinel/sentinel_model_v1.json` | 7,169 | `08e21829d4a2d60c059ee476637c33b3907f105a77b58bb9ea2f6f2561f6c94e` |
 | `stage4/innovation/sentinel/sentinel_model_v1_1.json` | 8,872 | `1766285b82c1b49c425a99fb7ec81b8cfffda76ffe1360ea20ec6af24dd3c297` |
 | `stage4/innovation/sprint_base.py` | 3,535 | `9656032245268b7a933b3f61c28f9188c48e6ce3ffe6d1a11ad239bd4ea2c728` |
 | `stage4/innovation/sprint_features.py` | 14,414 | `909f2244e7251b51386c25d66eeebf5560829a629337e2920b4abd584cecb0fd` |
 | `stage4/innovation/tests/test_compliance.py` | 8,126 | `2609f40a972dea76b6ec5544c58be24e6eb6fc8df298e972985e3af446a7a628` |
-| `stage4/innovation/tests/test_identity_and_sentinel.py` | 19,731 | `7ddfec183dc60bae893ad602ffc73cf35ab631e36b3d2ee09bc82463ecbc7cae` |
-| `stage4/innovation/tests/test_sprint_safeguards.py` | 13,316 | `4f9fdd9a2a32ed554971457067bcea0378dd408d4ebac169055a83dd25760af7` |
+| `stage4/innovation/tests/test_identity_and_sentinel.py` | 21,703 | `232729cc657cb01d0f2edae3bc855e594d75380ec28ec712d383bd9a229a78fa` |
+| `stage4/innovation/tests/test_onelook_runner.py` | 19,805 | `11cf8b502be3de794ba467b08fe74f21d9c83a7dca8638797ee3d8ffb59fab23` |
+| `stage4/innovation/tests/test_sprint_safeguards.py` | 13,643 | `ae4f3722b1046132a4ee933e03773ddb9e80012938a85c99ef85639a824d6672` |
 | `stage4/innovation/tests/test_userdata_loader.py` | 8,752 | `13ce82b00264031c4900a3347768eab8a2d4b1d53af73db59610e0bb18ef8df8` |
 | `stage4/innovation/update_trials_log.py` | 7,552 | `de360dc8d754439d2a72ff6240adfec9334c3fdd953a041bc09be69aaba181b0` |
 
-121 tracked files under `stage4/innovation/`.
+148 tracked files under `stage4/innovation/`.
 
 ## Not committed, on purpose
 
