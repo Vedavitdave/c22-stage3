@@ -387,7 +387,7 @@ def test_the_seal_is_still_closed():
 
 
 ONE_LOOK_PACKAGE = {"run_final_onelook.py", "preflight.py", "sentinel_holdout.py",
-                    "make_prerun_manifest.py"}
+                    "make_prerun_manifest.py", "staged_identity.py"}
 
 
 def test_no_development_script_can_reach_the_holdout_runner_or_the_seal_flag():
@@ -456,7 +456,8 @@ def test_the_one_look_package_reads_the_seal_flag_but_never_sets_it():
     import tokenize
     pkg = [REPO / "stage4/innovation/run_final_onelook.py",
            REPO / "stage4/innovation/onelook/preflight.py",
-           REPO / "stage4/innovation/onelook/sentinel_holdout.py"]
+           REPO / "stage4/innovation/onelook/sentinel_holdout.py",
+           REPO / "stage4/innovation/onelook/staged_identity.py"]
     for f in pkg:
         assert f.exists(), f
         with f.open("rb") as fh:

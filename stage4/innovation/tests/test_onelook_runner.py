@@ -24,6 +24,7 @@ for p in ("stage4/innovation", "stage4/innovation/onelook", "stage4/innovation/s
 import compliance as CMP                   # noqa: E402
 import preflight as PF                     # noqa: E402
 import seal                                # noqa: E402
+import staged_identity as SI               # noqa: E402
 import sentinel as S                       # noqa: E402
 import sentinel_holdout as SH              # noqa: E402
 
@@ -41,6 +42,16 @@ def _fake_dir(tmp, campaigns, ext=".xlsx", label="XAUUSD only"):
 
 def _rep():
     return PF.PreflightReport()
+
+
+def _tree_clean() -> bool:
+    return subprocess.run(["git", "status", "--porcelain"], cwd=REPO,
+                          capture_output=True, text=True).stdout.strip() == ""
+
+
+def _needs_clean_tree():
+    if not _tree_clean():
+        pytest.skip("compares committed bytes; needs a clean tree to be meaningful")
 
 
 # --- refusal: authorisation -------------------------------------------------------
@@ -86,6 +97,7 @@ def test_the_rehearsal_relaxation_can_never_apply_to_the_real_run():
 # --- refusal: git state -----------------------------------------------------------
 
 def test_a_dirty_working_tree_refuses(monkeypatch):
+    monkeypatch.setenv(PF.AUTHORIZED_COMMIT_ENV, "a" * 40)
     monkeypatch.setattr(PF, "_git", lambda *a: {
         ("rev-parse", "--abbrev-ref", "HEAD"): PF.BRANCH,
         ("rev-parse", "HEAD"): "a" * 40,
@@ -98,6 +110,7 @@ def test_a_dirty_working_tree_refuses(monkeypatch):
 
 
 def test_only_the_seal_edit_is_tolerated_in_an_authorised_run(monkeypatch):
+    monkeypatch.setenv(PF.AUTHORIZED_COMMIT_ENV, "a" * 40)
     monkeypatch.setattr(PF, "_git", lambda *a: {
         ("rev-parse", "--abbrev-ref", "HEAD"): PF.BRANCH,
         ("rev-parse", "HEAD"): "a" * 40,
@@ -109,6 +122,7 @@ def test_only_the_seal_edit_is_tolerated_in_an_authorised_run(monkeypatch):
 
 
 def test_a_local_remote_mismatch_refuses(monkeypatch):
+    monkeypatch.setenv(PF.AUTHORIZED_COMMIT_ENV, "a" * 40)
     monkeypatch.setattr(PF, "_git", lambda *a: {
         ("rev-parse", "--abbrev-ref", "HEAD"): PF.BRANCH,
         ("rev-parse", "HEAD"): "a" * 40,
@@ -121,6 +135,7 @@ def test_a_local_remote_mismatch_refuses(monkeypatch):
 
 
 def test_a_wrong_locked_main_commit_refuses(monkeypatch):
+    monkeypatch.setenv(PF.AUTHORIZED_COMMIT_ENV, "a" * 40)
     monkeypatch.setattr(PF, "_git", lambda *a: {
         ("rev-parse", "--abbrev-ref", "HEAD"): PF.BRANCH,
         ("rev-parse", "HEAD"): "a" * 40,
@@ -133,6 +148,7 @@ def test_a_wrong_locked_main_commit_refuses(monkeypatch):
 
 
 def test_the_wrong_branch_refuses(monkeypatch):
+    monkeypatch.setenv(PF.AUTHORIZED_COMMIT_ENV, "a" * 40)
     monkeypatch.setattr(PF, "_git", lambda *a: "main")
     with pytest.raises(PF.PreflightError, match="branch"):
         PF.check_git_state(_rep(), allow_seal_edit=False)
@@ -208,11 +224,23 @@ def test_a_baseline_constants_mismatch_refuses(monkeypatch):
 
 
 def test_a_scorer_or_loader_edit_refuses(monkeypatch):
+    """Working-tree comparison: the mode a rehearsal uses while the package is being built."""
     pins = dict(PF.load_pins())
     pins["stage4/innovation/sentinel/sentinel.py"] = "0" * 64
     monkeypatch.setattr(PF, "load_pins", lambda: pins)
     with pytest.raises(PF.PreflightError, match="pinned implementation hashes"):
-        PF.check_model_and_sources(_rep())
+        PF.check_model_and_sources(_rep(), canonical=False)
+
+
+def test_a_scorer_or_loader_edit_refuses_against_committed_bytes_too(monkeypatch):
+    """Committed comparison: the mode the REAL run uses. Needs a clean tree to mean
+    anything, because `canonical` asks git what the commit says."""
+    _needs_clean_tree()
+    pins = dict(PF.load_pins())
+    pins["stage4/innovation/sentinel/sentinel.py"] = "0" * 64
+    monkeypatch.setattr(PF, "load_pins", lambda: pins)
+    with pytest.raises(PF.PreflightError, match="pinned implementation hashes"):
+        PF.check_model_and_sources(_rep(), canonical=True)
 
 
 def test_every_implementation_file_that_decides_a_number_is_pinned():
@@ -431,7 +459,9 @@ def test_a_preflight_refusal_writes_nothing_at_all(tmp_path, monkeypatch):
     out = tmp_path / "refused"
     rc = R.main(_rehearsal_argv(out))
     assert rc == 2
-    assert list(out.iterdir()) == [], f"a refusal wrote {list(out.iterdir())}"
+    assert not out.exists(), (
+        "a refusal must not even create the output directory; found "
+        f"{sorted(q.name for q in out.iterdir())}")
 
 
 # --- determinism -------------------------------------------------------------------
@@ -462,3 +492,596 @@ def test_a_repeated_rehearsal_reproduces_every_headline_number(tmp_path):
     for section in ("primary", "arm_A_sentinel", "arm_B_hand_score_corrected",
                     "band_table", "lead_time", "uncertainty"):
         assert new[section] == old[section], f"{section} differs between runs"
+
+
+# ===================================================================================
+# the exact-diff authorisation contract
+# ===================================================================================
+#
+# The first version of this package could not be authorised at all. `seal.py` is both a
+# LOCKED artefact and a PINNED source, and both checks hashed the WORKING TREE -- so the
+# one edit an authorised run is required to make was also the edit that refused it. These
+# tests pin the corrected contract: the COMMITTED bytes are what the hashes are written
+# against, and the working-tree difference must be exactly the authorisation line.
+
+SEAL_SRC = REPO / "stage4/code/seal.py"
+
+
+def _committed_seal() -> bytes:
+    return PF.canonical_bytes(PF.SEAL_REL)
+
+
+def test_the_committed_seal_is_the_locked_false_version():
+    import hashlib
+    assert hashlib.sha256(_committed_seal()).hexdigest() == PF.EXPECTED_SEAL_SHA
+    assert PF.AUTH_LINE_FALSE.encode() in _committed_seal()
+    assert PF.AUTH_LINE_TRUE.encode() not in _committed_seal()
+
+
+def test_an_unedited_working_tree_classifies_as_canonical():
+    state, why = PF.classify_seal_edit(_committed_seal(), _committed_seal())
+    assert state == "canonical", why
+
+
+def test_the_single_authorisation_line_classifies_as_the_authorised_edit():
+    c = _committed_seal()
+    w = c.replace(PF.AUTH_LINE_FALSE.encode(), PF.AUTH_LINE_TRUE.encode())
+    state, why = PF.classify_seal_edit(c, w)
+    assert state == "authorised-edit", why
+
+
+@pytest.mark.parametrize("mutate,reason", [
+    (lambda c: c.replace(PF.AUTH_LINE_FALSE.encode(), PF.AUTH_LINE_TRUE.encode())
+     .replace(b"DEV_MAX_CAMPAIGN = 66", b"DEV_MAX_CAMPAIGN = 82"), "a second edit"),
+    (lambda c: c.replace(PF.AUTH_LINE_FALSE.encode(),
+                         b"  " + PF.AUTH_LINE_TRUE.encode()), "changed indentation"),
+    (lambda c: c.replace(PF.AUTH_LINE_FALSE.encode(),
+                         PF.AUTH_LINE_TRUE.encode() + b"\n"), "an added line"),
+    (lambda c: c.replace(b"DEV_MAX_CAMPAIGN = 66", b"DEV_MAX_CAMPAIGN = 82"),
+     "an edit that is not the authorisation line"),
+    (lambda c: c.replace(PF.AUTH_LINE_FALSE.encode(),
+                         b"STAGE4_HOLDOUT_AUTHORIZED = bool(1)"), "an obfuscated True"),
+])
+def test_anything_other_than_the_one_line_is_rejected(mutate, reason):
+    state, why = PF.classify_seal_edit(_committed_seal(), mutate(_committed_seal()))
+    assert state == "rejected", f"{reason} was accepted: {why}"
+
+
+def test_patching_the_flag_in_memory_without_editing_the_source_refuses(monkeypatch):
+    """The whole point of a source-level gate is that it lives in the source."""
+    monkeypatch.setattr(seal, "STAGE4_HOLDOUT_AUTHORIZED", True)
+    with pytest.raises(PF.PreflightError, match="agrees with the source file"):
+        PF.check_seal_exact_diff(_rep(), expect_authorised=False)
+
+
+def test_locked_and_pinned_checks_compare_committed_bytes_not_the_working_tree():
+    """The regression test for the bug this patch exists to fix.
+
+    With the authorisation edit in the working tree, the locked-artefact check and the
+    pinned-hash check must both still pass, because both ask about the COMMIT.
+    """
+    _needs_clean_tree()
+    original = SEAL_SRC.read_bytes()
+    assert PF.AUTH_LINE_FALSE.encode() in original, "refusing to run from an edited tree"
+    try:
+        SEAL_SRC.write_bytes(
+            original.replace(PF.AUTH_LINE_FALSE.encode(), PF.AUTH_LINE_TRUE.encode()))
+        PF.check_locked_artefacts(_rep())          # must not raise
+        PF.check_model_and_sources(_rep())         # must not raise
+    finally:
+        SEAL_SRC.write_bytes(original)
+    assert SEAL_SRC.read_bytes() == original
+
+
+def test_a_second_edit_alongside_the_authorisation_line_is_caught_by_the_real_checks():
+    original = SEAL_SRC.read_bytes()
+    try:
+        SEAL_SRC.write_bytes(
+            original.replace(PF.AUTH_LINE_FALSE.encode(), PF.AUTH_LINE_TRUE.encode())
+            .replace(b"HOLDOUT_MAX_CAMPAIGN = 82", b"HOLDOUT_MAX_CAMPAIGN = 99"))
+        with pytest.raises(PF.PreflightError, match="working-tree diff"):
+            PF.check_seal_exact_diff(_rep(), expect_authorised=True)
+    finally:
+        SEAL_SRC.write_bytes(original)
+    assert SEAL_SRC.read_bytes() == original
+
+
+# ===================================================================================
+# the complete authorised preflight path, with the REAL source edit
+# ===================================================================================
+
+def _freeze_ref_available():
+    return (REPO / PF.FREEZE_REF_FILE).exists()
+
+
+def _needs_pushed_head():
+    """The authorised path requires HEAD == origin. Until the package is pushed, that check
+    fires before the one under test, so these tests would be asserting the wrong refusal."""
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO,
+                          capture_output=True, text=True).stdout.strip()
+    remote = subprocess.run(["git", "rev-parse", "origin/" + PF.BRANCH], cwd=REPO,
+                            capture_output=True, text=True).stdout.strip()
+    if head != remote or not remote:
+        pytest.skip("HEAD is not pushed yet; the authorised path requires local == remote")
+    return head
+
+
+def test_the_fully_authorised_preflight_path_succeeds_end_to_end(tmp_path, monkeypatch):
+    """The whole real preflight, with the real file edited, in a synthetic environment.
+
+    This is deliberately NOT a monkeypatch of `seal.STAGE4_HOLDOUT_AUTHORIZED`. The source
+    file is edited on disk exactly as `EXECUTION_COMMAND.md` instructs, the module is
+    reloaded so the flag comes from that source, the real phrase and the real authorised
+    commit are exported, and the real git, hash, freeze and scope checks all run.
+
+    The campaign 67-82 directories are SYNTHETIC: sixteen empty files with the right names.
+    `assert_holdout_scope` resolves by filename and opens nothing, so this exercises the
+    real gate without going anywhere near the sealed data.
+    """
+    import importlib
+    if subprocess.run(["git", "diff", "--quiet"], cwd=REPO).returncode != 0:
+        pytest.skip("working tree is dirty; this test needs a clean tree to be meaningful")
+
+    head = _needs_pushed_head()
+    if not _freeze_ref_available():
+        pytest.skip("freeze_ref.json is written by the manifest commit")
+
+    trades = _fake_dir(tmp_path / "t", range(67, 83), ext=".csv")
+    udata = _fake_dir(tmp_path / "u", range(67, 83), ext=".csv", label="User Data")
+
+    original = SEAL_SRC.read_bytes()
+    assert PF.AUTH_LINE_FALSE.encode() in original
+    try:
+        SEAL_SRC.write_bytes(
+            original.replace(PF.AUTH_LINE_FALSE.encode(), PF.AUTH_LINE_TRUE.encode()))
+        importlib.reload(seal)
+        importlib.reload(PF)
+        assert PF.seal.STAGE4_HOLDOUT_AUTHORIZED is True, "the source edit must be real"
+        monkeypatch.setenv(PF.seal.AUTH_ENV_VAR, PF.seal.AUTHORIZATION_PHRASE)
+        monkeypatch.setenv(PF.AUTHORIZED_COMMIT_ENV, head)
+
+        result = PF.run(str(trades), str(udata), rehearsing=False)
+
+        assert result["report"]["all_passed"]
+        assert result["seal_source"]["working_tree_state"] == "authorised-edit"
+        assert result["git"]["authorised_commit"] == head
+        assert result["holdout_scope"]["n_trade_files"] == 16
+        assert result["holdout_scope"]["n_user_data_files"] == 16
+        names = [c["check"] for c in result["report"]["checks"]]
+        assert any("committed seal.py" in n for n in names)
+        assert any("authorised commit" in n for n in names)
+        assert any("implementation unchanged since the freeze" in n for n in names)
+    finally:
+        SEAL_SRC.write_bytes(original)
+        importlib.reload(seal)
+        importlib.reload(PF)
+    assert SEAL_SRC.read_bytes() == original
+    assert seal.STAGE4_HOLDOUT_AUTHORIZED is False
+
+
+def test_the_authorised_path_refuses_without_the_commit_variable(tmp_path, monkeypatch):
+    import importlib
+    if subprocess.run(["git", "diff", "--quiet"], cwd=REPO).returncode != 0:
+        pytest.skip("working tree is dirty")
+    _needs_pushed_head()
+    trades = _fake_dir(tmp_path / "t", range(67, 83), ext=".csv")
+    udata = _fake_dir(tmp_path / "u", range(67, 83), ext=".csv", label="User Data")
+    original = SEAL_SRC.read_bytes()
+    try:
+        SEAL_SRC.write_bytes(
+            original.replace(PF.AUTH_LINE_FALSE.encode(), PF.AUTH_LINE_TRUE.encode()))
+        importlib.reload(seal)
+        importlib.reload(PF)
+        monkeypatch.setenv(PF.seal.AUTH_ENV_VAR, PF.seal.AUTHORIZATION_PHRASE)
+        monkeypatch.delenv(PF.AUTHORIZED_COMMIT_ENV, raising=False)
+        with pytest.raises(PF.PreflightError, match="authorised commit"):
+            PF.run(str(trades), str(udata), rehearsing=False)
+    finally:
+        SEAL_SRC.write_bytes(original)
+        importlib.reload(seal)
+        importlib.reload(PF)
+    assert seal.STAGE4_HOLDOUT_AUTHORIZED is False
+
+
+def test_the_authorised_path_refuses_a_commit_that_is_not_head(tmp_path, monkeypatch):
+    import importlib
+    if subprocess.run(["git", "diff", "--quiet"], cwd=REPO).returncode != 0:
+        pytest.skip("working tree is dirty")
+    _needs_pushed_head()
+    trades = _fake_dir(tmp_path / "t", range(67, 83), ext=".csv")
+    udata = _fake_dir(tmp_path / "u", range(67, 83), ext=".csv", label="User Data")
+    original = SEAL_SRC.read_bytes()
+    try:
+        SEAL_SRC.write_bytes(
+            original.replace(PF.AUTH_LINE_FALSE.encode(), PF.AUTH_LINE_TRUE.encode()))
+        importlib.reload(seal)
+        importlib.reload(PF)
+        monkeypatch.setenv(PF.seal.AUTH_ENV_VAR, PF.seal.AUTHORIZATION_PHRASE)
+        monkeypatch.setenv(PF.AUTHORIZED_COMMIT_ENV, "0" * 40)
+        with pytest.raises(PF.PreflightError, match="authorised commit"):
+            PF.run(str(trades), str(udata), rehearsing=False)
+    finally:
+        SEAL_SRC.write_bytes(original)
+        importlib.reload(seal)
+        importlib.reload(PF)
+
+
+def test_the_runner_and_evaluator_and_preflight_are_all_pinned():
+    pins = PF.load_pins()
+    for must in ("stage4/innovation/run_final_onelook.py",
+                 "stage4/innovation/onelook/preflight.py",
+                 "stage4/innovation/onelook/sentinel_holdout.py",
+                 "stage4/innovation/onelook/staged_identity.py"):
+        assert must in pins, f"{must} decides a number and is not pinned"
+
+
+# ===================================================================================
+# nothing is fitted on the holdout path
+# ===================================================================================
+
+HOLDOUT_PATH_MODULES = [
+    "stage4/innovation/run_final_onelook.py",
+    "stage4/innovation/onelook/sentinel_holdout.py",
+    "stage4/innovation/onelook/staged_identity.py",
+    "stage4/innovation/onelook/preflight.py",
+    "stage4/innovation/sentinel/sentinel.py",
+]
+TRAINING_TOKENS = ("fit", "fit_transform", "partial_fit", "fit_predict", "fit_resample")
+ESTIMATOR_NAMES = ("LogisticRegression", "LinearRegression", "RandomForestClassifier",
+                   "GradientBoostingClassifier", "HistGradientBoostingClassifier",
+                   "IsotonicRegression", "CalibratedClassifierCV", "SGDClassifier",
+                   "StandardScaler", "QuantileTransformer", "KMeans")
+
+
+def _code_tokens(path: Path) -> list[str]:
+    """Tokens with STRINGS AND COMMENTS STRIPPED.
+
+    A grep would trip over this module's own docstrings, which discuss the very thing they
+    forbid. A previous version of a sibling guard did exactly that. Tokenising is the fix.
+    """
+    import tokenize
+    with path.open("rb") as fh:
+        return [t.string for t in tokenize.tokenize(fh.readline)
+                if t.type not in (tokenize.STRING, tokenize.COMMENT, tokenize.NL,
+                                  tokenize.NEWLINE, tokenize.INDENT, tokenize.DEDENT)]
+
+
+@pytest.mark.parametrize("rel", HOLDOUT_PATH_MODULES)
+def test_no_estimator_is_trained_anywhere_on_the_holdout_path(rel):
+    toks = _code_tokens(REPO / rel)
+    for i, t in enumerate(toks):
+        if t in TRAINING_TOKENS and i > 0 and toks[i - 1] == ".":
+            raise AssertionError(
+                f"{rel} calls .{t}() on the holdout path. Every constant must be frozen "
+                f"before the seal opens; a fit at run time is a parameter that can move "
+                f"after the data is seen.")
+    found = sorted(set(toks) & set(ESTIMATOR_NAMES))
+    assert not found, f"{rel} names estimator(s) {found} in code on the holdout path"
+
+
+def test_the_holdout_path_imports_no_sklearn_estimator_module():
+    src = (REPO / "stage4/innovation/onelook/sentinel_holdout.py").read_text()
+    assert "from sklearn.linear_model import" not in src
+    assert "sklearn.metrics" in src, "the metrics import is expected and is not a fitter"
+
+
+def test_a_fit_call_anywhere_in_a_rehearsal_is_a_hard_failure(tmp_path, monkeypatch):
+    """Runtime proof, not just a source scan: make training itself explode, then run.
+
+    If any code on this path constructs an estimator and trains it, `BaseEstimator.fit`
+    raises and the rehearsal fails. It passing is evidence that nothing trained.
+    """
+    import run_final_onelook as R
+    from sklearn.base import BaseEstimator
+    if not Path(os.environ.get("C22_TRADES_DIR",
+                               Path.home() / "c22_devdata" / "trades")).is_dir():
+        pytest.skip("development trades view not reachable")
+
+    def forbidden(self, *a, **k):
+        raise AssertionError(
+            f"{type(self).__name__}.fit() was called during the run. Nothing may be "
+            f"trained on the evaluation path.")
+
+    monkeypatch.setattr(BaseEstimator, "fit", forbidden, raising=False)
+    out = tmp_path / "nofit"
+    assert R.main(_rehearsal_argv(out)) == 0
+    assert (out / "REHEARSAL_RESULT.json").exists()
+
+
+def test_the_frozen_platt_mapping_reproduces_the_estimator_it_replaced():
+    """The freeze must be a change of mechanism, not of numbers."""
+    bl = json.loads((REPO / PF.BASELINE_CONSTANTS).read_text())
+    cal = bl["platt_calibration"]
+    assert isinstance(cal, dict), "the baseline must carry the frozen slope and intercept"
+    assert isinstance(cal["platt_slope"], float)
+    assert isinstance(cal["platt_intercept"], float)
+    assert cal["fitted_on_campaigns"] == [33, 66]
+
+    from sklearn.linear_model import LogisticRegression
+    rng = np.random.default_rng(11)
+    scores = rng.normal(40, 18, 4000)
+    m = LogisticRegression(C=1e6, solver="liblinear", max_iter=1000)
+    m.coef_ = np.array([[cal["platt_slope"]]])
+    m.intercept_ = np.array([cal["platt_intercept"]])
+    m.classes_ = np.array([0, 1])
+    expected = m.predict_proba(scores.reshape(-1, 1))[:, 1]
+    got = SH.apply_frozen_platt(scores, bl)
+    assert np.allclose(got, expected, rtol=0, atol=1e-12), np.abs(got - expected).max()
+
+
+def test_the_evaluator_refuses_a_baseline_without_the_frozen_mapping():
+    bad = {"platt_calibration": "a prose note, as the superseded constants file had"}
+    with pytest.raises(RuntimeError, match="FROZEN CALIBRATION MISSING"):
+        SH.apply_frozen_platt(np.array([1.0, 2.0]), bad)
+
+
+def test_the_runner_no_longer_depends_on_the_development_pickle_cache():
+    toks = " ".join(_code_tokens(RUNNER))
+    assert "read_pickle" not in toks, (
+        "the holdout path must not depend on an unverified external cache")
+    assert "C22_SPRINT_CACHE" not in (REPO / "stage4/innovation/run_final_onelook.py"
+                                      ).read_text()
+
+
+# ===================================================================================
+# identity coverage is computed before any outcome column is opened
+# ===================================================================================
+
+def test_the_staged_reader_returns_only_identity_columns(tmp_path):
+    dev = Path(os.environ.get("C22_TRADES_DIR", Path.home() / "c22_devdata" / "trades"))
+    if not dev.is_dir():
+        pytest.skip("development trades view not reachable")
+    ledger = SI.ColumnLedger()
+    frame = SI.read_identity_only(dev, max_campaign=66, allow_holdout=False,
+                                  campaigns=[51, 52], ledger=ledger)
+    assert list(frame.columns) == ["campaign", "accountId"]
+    assert sorted(frame["campaign"].unique().tolist()) == [51, 52]
+    assert ledger.entries[0]["columns"] == ["accountId", "campaign"]
+    assert not (set(frame.columns) & SI.OUTCOME_COLUMNS)
+
+
+def test_the_staged_reader_refuses_a_frame_carrying_an_outcome_column():
+    bad = pd.DataFrame({"campaign": [51], "accountId": ["D#1234567"], "netProfit": [1.0]})
+    with pytest.raises(SI.StagedReadError, match="netProfit"):
+        SI.assert_identity_only(bad)
+
+
+def test_a_population_mismatch_between_the_two_reads_refuses():
+    staged = pd.DataFrame({"campaign": [51, 51], "accountId": ["D#1", "D#2"]})
+    panel = pd.DataFrame({"campaign": [51], "accountId": ["D#1"]})
+    with pytest.raises(SI.StagedReadError, match="STAGED READ MISMATCH"):
+        SI.assert_same_population(staged, panel)
+
+
+def test_no_outcome_column_is_materialised_before_coverage_is_computed(tmp_path,
+                                                                      monkeypatch):
+    """Instrumented: every pandas read on the run path is recorded, in order.
+
+    The runner's own ledger is a self-report. This test does not trust it -- it wraps the
+    readers themselves and independently reconstructs which columns existed when.
+    """
+    import run_final_onelook as R
+    if not Path(os.environ.get("C22_TRADES_DIR",
+                               Path.home() / "c22_devdata" / "trades")).is_dir():
+        pytest.skip("development trades view not reachable")
+
+    observed: list[set] = []
+    marker = {"coverage_at": None}
+    real_csv, real_xlsx = pd.read_csv, pd.read_excel
+
+    def spy(fn):
+        def wrapped(*a, **k):
+            df = fn(*a, **k)
+            try:
+                observed.append(set(map(str, df.columns)))
+            except Exception:                       # not a frame; irrelevant here
+                pass
+            return df
+        return wrapped
+
+    monkeypatch.setattr(pd, "read_csv", spy(real_csv))
+    monkeypatch.setattr(pd, "read_excel", spy(real_xlsx))
+
+    real_coverage = R._coverage
+
+    def watched(*a, **k):
+        if marker["coverage_at"] is None:
+            marker["coverage_at"] = len(observed)
+        return real_coverage(*a, **k)
+
+    monkeypatch.setattr(R, "_coverage", watched)
+
+    out = tmp_path / "staged"
+    assert R.main(_rehearsal_argv(out)) == 0
+    assert marker["coverage_at"] is not None, "coverage was never computed"
+
+    before = set().union(*observed[:marker["coverage_at"]]) if marker["coverage_at"] else set()
+    leaked = sorted(before & SI.OUTCOME_COLUMNS)
+    assert not leaked, (
+        f"outcome column(s) {leaked} were read before identity coverage was computed")
+    after = set().union(*observed[marker["coverage_at"]:])
+    assert after & SI.OUTCOME_COLUMNS, (
+        "the full panel should have been read after coverage; the instrumentation is "
+        "measuring nothing if no outcome column is ever seen")
+
+    rec = json.loads((out / "REHEARSAL_RESULT.json").read_text())
+    ledger = rec["column_ledger"]
+    stages = [e["stage"] for e in ledger]
+    assert stages.index("coverage_computed") < stages.index("full_panel_load")
+    pre = [c for e in ledger[:stages.index("coverage_computed")]
+           for c in e.get("columns", [])]
+    assert not (set(pre) & SI.OUTCOME_COLUMNS)
+    assert rec["identity_coverage_pre_outcome"]["trade_rows"] > 0
+
+
+# ===================================================================================
+# atomic failure: no partial result survives, at any injection point
+# ===================================================================================
+#
+# The locked fade runner writes files of its own as it goes. Before this patch, a failure
+# in compliance -- which runs after fade -- left a complete fade result sitting in the
+# output directory with no Sentinel result beside it: exactly the half-finished one-look
+# run the pre-registration exists to prevent. Every computation now happens in a private
+# staging directory and is published by one atomic rename.
+
+RESULT_ARTEFACT_NAMES = ("REHEARSAL_LOG.txt", "REHEARSAL_RESULT.json", "ONELOOK_LOG.txt",
+                         "ONELOOK_RESULT.json", "RESULT_MANIFEST.md", "FADE_STDOUT.txt")
+RESULT_ARTEFACT_SUFFIXES = (".json", ".csv", ".md", ".png", ".txt")
+
+
+def _assert_only_the_failure_file(out: Path, injected: str):
+    assert out.is_dir(), "the failure record must still be written"
+    survivors = sorted(q.relative_to(out).as_posix()
+                       for q in out.rglob("*") if q.is_file())
+    assert survivors == ["ONELOOK_FAILURE.txt"], (
+        f"failure injected {injected} left {survivors} behind; only ONELOOK_FAILURE.txt "
+        f"may survive")
+    assert not any(q.is_dir() for q in out.rglob("*")), (
+        f"failure injected {injected} left a directory (e.g. fade/) behind")
+    txt = (out / "ONELOOK_FAILURE.txt").read_text()
+    assert "Traceback" in txt and "NO RESULT IS REPORTED" in txt
+    assert "no partial output survives" in txt.lower()
+    for name in RESULT_ARTEFACT_NAMES:
+        assert not (out / name).exists(), name
+
+
+def _no_staging_left_behind(out: Path):
+    strays = [q.name for q in out.parent.iterdir()
+              if q.name.startswith(f".{out.name}-staging-")]
+    assert not strays, f"staging directories left behind: {strays}"
+
+
+def _dev_available():
+    return Path(os.environ.get("C22_TRADES_DIR",
+                               Path.home() / "c22_devdata" / "trades")).is_dir()
+
+
+def test_failure_after_sentinel_leaves_no_partial_result(tmp_path, monkeypatch):
+    import run_final_onelook as R
+    if not _dev_available():
+        pytest.skip("development trades view not reachable")
+    real = R.SH.evaluate
+
+    def after_sentinel(*a, **k):
+        real(*a, **k)
+        raise RuntimeError("INJECTED: failure immediately after Sentinel finished")
+
+    monkeypatch.setattr(R.SH, "evaluate", after_sentinel)
+    out = tmp_path / "f1"
+    assert R.main(_rehearsal_argv(out)) == 3
+    _assert_only_the_failure_file(out, "after Sentinel")
+    _no_staging_left_behind(out)
+
+
+def test_failure_after_the_fade_files_are_created_leaves_no_fade_artefact(tmp_path,
+                                                                         monkeypatch):
+    """The case the old runner got wrong: fade had already written a full result."""
+    import run_final_onelook as R
+    if not _dev_available():
+        pytest.skip("development trades view not reachable")
+    real = R.FADE.main
+    seen = {"wrote": 0}
+
+    def after_fade(argv):
+        rc = real(argv)
+        out_dir = Path(argv[argv.index("--out-dir") + 1])
+        seen["wrote"] = len([q for q in out_dir.rglob("*") if q.is_file()])
+        raise RuntimeError("INJECTED: failure after the fade runner wrote its outputs")
+
+    monkeypatch.setattr(R.FADE, "main", after_fade)
+    out = tmp_path / "f2"
+    assert R.main(_rehearsal_argv(out)) == 3
+    assert seen["wrote"] > 0, "the injection point is wrong: fade wrote nothing"
+    _assert_only_the_failure_file(out, "after fade wrote its outputs")
+    _no_staging_left_behind(out)
+
+
+def test_failure_during_compliance_leaves_no_partial_result(tmp_path, monkeypatch):
+    import run_final_onelook as R
+    if not _dev_available():
+        pytest.skip("development trades view not reachable")
+
+    def boom(*a, **k):
+        raise RuntimeError("INJECTED: failure inside the compliance detection")
+
+    monkeypatch.setattr(R.CMP, "detect", boom)
+    out = tmp_path / "f3"
+    assert R.main(_rehearsal_argv(out)) == 3
+    _assert_only_the_failure_file(out, "during compliance")
+    _no_staging_left_behind(out)
+
+
+def test_failure_during_post_run_verification_leaves_no_partial_result(tmp_path,
+                                                                      monkeypatch):
+    """Everything computed, everything correct -- and a hash moved during the run."""
+    import run_final_onelook as R
+    if not _dev_available():
+        pytest.skip("development trades view not reachable")
+
+    def boom(rep, **k):
+        raise R.PF.PreflightError(
+            "INJECTED: a pinned implementation file changed during the run")
+
+    monkeypatch.setattr(R.PF, "verify_integrity", boom)
+    out = tmp_path / "f4"
+    assert R.main(_rehearsal_argv(out)) == 3
+    _assert_only_the_failure_file(out, "during post-run verification")
+    _no_staging_left_behind(out)
+
+
+def test_failure_during_publication_leaves_no_partial_result(tmp_path, monkeypatch):
+    """The last possible moment: every number is correct and the rename fails."""
+    import run_final_onelook as R
+    if not _dev_available():
+        pytest.skip("development trades view not reachable")
+
+    def boom(staging, out, **k):
+        raise OSError("INJECTED: the atomic publication rename failed")
+
+    monkeypatch.setattr(R, "_publish", boom)
+    out = tmp_path / "f5"
+    assert R.main(_rehearsal_argv(out)) == 3
+    _assert_only_the_failure_file(out, "during publication")
+    _no_staging_left_behind(out)
+
+
+def test_a_keyboard_interrupt_mid_run_also_leaves_nothing(tmp_path, monkeypatch):
+    """Ctrl-C is the most likely real interruption and is not an Exception."""
+    import run_final_onelook as R
+    if not _dev_available():
+        pytest.skip("development trades view not reachable")
+
+    def boom(*a, **k):
+        raise KeyboardInterrupt()
+
+    monkeypatch.setattr(R.SH, "evaluate", boom)
+    out = tmp_path / "f6"
+    assert R.main(_rehearsal_argv(out)) == 3
+    _assert_only_the_failure_file(out, "by KeyboardInterrupt")
+    _no_staging_left_behind(out)
+
+
+def test_a_successful_run_publishes_everything_and_leaves_no_staging(tmp_path):
+    import run_final_onelook as R
+    if not _dev_available():
+        pytest.skip("development trades view not reachable")
+    out = tmp_path / "good"
+    assert R.main(_rehearsal_argv(out)) == 0
+    names = sorted(q.relative_to(out).as_posix() for q in out.rglob("*") if q.is_file())
+    assert "REHEARSAL_RESULT.json" in names
+    assert "REHEARSAL_LOG.txt" in names
+    assert "RESULT_MANIFEST.md" in names
+    assert any(n.startswith("fade/") for n in names)
+    assert not (out / "ONELOOK_FAILURE.txt").exists()
+    _no_staging_left_behind(out)
+
+
+def test_the_output_directory_is_not_created_until_preflight_passes(tmp_path, monkeypatch):
+    import run_final_onelook as R
+    monkeypatch.setattr(R.PF, "run",
+                        lambda *a, **k: (_ for _ in ()).throw(
+                            R.PF.PreflightError("synthetic refusal")))
+    out = tmp_path / "never" / "created"
+    assert R.main(_rehearsal_argv(out)) == 2
+    assert not out.exists()
+    assert not out.parent.exists(), "not even the parent may be created by a refusal"

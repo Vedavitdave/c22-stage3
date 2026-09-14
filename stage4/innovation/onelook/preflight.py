@@ -16,6 +16,29 @@ seal so that scope can be proved before content is touched, and `assert_holdout_
 returns only counts and campaign numbers -- never a row, never a hash of a data file's
 contents.
 
+THE AUTHORISATION EDIT IS PART OF THE HASH CONTRACT, NOT AN EXCEPTION TO IT
+---------------------------------------------------------------------------
+An authorised run requires exactly one source edit: `STAGE4_HOLDOUT_AUTHORIZED` in
+`stage4/code/seal.py` goes from `False` to `True`. But `seal.py` is also a LOCKED artefact
+and a PINNED source, and the first version of this module hashed the WORKING TREE. The
+authorised run therefore refused itself -- twice, through two checks that would each have
+reported a different-looking failure.
+
+The fix is not to exempt `seal.py`. It is to hash the COMMITTED bytes, which are and must
+remain the `False` version, and to prove the working-tree difference is exactly the single
+authorisation line and nothing else:
+
+  * `HEAD:stage4/code/seal.py` must hash to the pinned `False` value;
+  * the working tree must be either byte-identical to that, or identical except for one
+    line, where the committed line is `STAGE4_HOLDOUT_AUTHORIZED = False` and the working
+    line is `STAGE4_HOLDOUT_AUTHORIZED = True`, same indentation, same line ending;
+  * putting the committed line back must restore the file byte for byte;
+  * and the LOADED module flag must agree with the file on disk, so patching the variable
+    in memory without editing the source is refused rather than accepted.
+
+Post-run verification applies the same function. A file that was canonical at preflight and
+edited during the run is caught at the end, before anything is published.
+
 A failure raises `PreflightError`. Nothing downstream catches it.
 """
 from __future__ import annotations
@@ -40,6 +63,21 @@ import seal                                # noqa: E402
 # --- what must be true, declared here and nowhere else --------------------------------
 BRANCH = "stage4-innovation-sprint"
 LOCKED_MAIN_COMMIT = "0251f76658c8e8134e37b6e86afb0de63e83b0d6"
+
+# The one commit Vedavit explicitly authorises, supplied out of band in the environment so
+# that the package cannot name itself. Preflight requires HEAD, origin/<branch> and this
+# value to be the same commit.
+AUTHORIZED_COMMIT_ENV = "C22_AUTHORIZED_ONELOOK_COMMIT"
+
+# The authorisation edit, declared here as data so the diff check cannot drift from it.
+SEAL_REL = "stage4/code/seal.py"
+AUTH_LINE_FALSE = "STAGE4_HOLDOUT_AUTHORIZED = False"
+AUTH_LINE_TRUE = "STAGE4_HOLDOUT_AUTHORIZED = True"
+EXPECTED_SEAL_SHA = "9b5f85e701b4925dbb37970ff639cc067a8ae732cd231c8d282430018e0eeff5"
+
+# Written by the manifest-only commit, which is why it is not itself a pinned source: the
+# implementation freeze cannot contain a reference to a commit that does not exist yet.
+FREEZE_REF_FILE = "stage4/innovation/onelook/freeze_ref.json"
 HOLDOUT_CAMPAIGNS = list(range(67, 83))          # 67..82
 N_HOLDOUT_CAMPAIGNS = 16
 TRADE_EXTENSIONS = (".csv", ".xlsx")
@@ -51,11 +89,14 @@ EXPECTED_ARTIFACT_SHA = "23bd28b23736dbb1502aff97c777d6339c21a1725e67b96734b43e0
 EXPECTED_MODEL_VERSION = "sentinel-risk-model-1.0.0"
 EXPECTED_PRODUCT_VERSION = "sentinel-risk-product-1.1.0"
 BASELINE_CONSTANTS = "stage4/innovation/sentinel/sentinel_baseline_constants.json"
-EXPECTED_BASELINE_SHA = "d1a2016e7f42514858d3e09c4b57b4e0db2c691abd73b37bdeb24a630ee523d3"
+EXPECTED_BASELINE_SHA = "7bc6dc35798813273bfe650992b4b6d8768fa0320cff7f0c814ea3d9009a82c3"
 
 # Implementation files whose bytes decide a number. Pinned so a silent edit cannot ride
 # into the one-look run. Filled by `pin_current_hashes` when the package is built.
 PINNED_SOURCES = {
+    "stage4/innovation/run_final_onelook.py": None,
+    "stage4/innovation/onelook/preflight.py": None,
+    "stage4/innovation/onelook/staged_identity.py": None,
     "stage4/innovation/sentinel/sentinel.py": None,
     "stage4/innovation/identity.py": None,
     "stage4/innovation/compliance.py": None,
@@ -105,6 +146,25 @@ def _git(*args) -> str:
     return r.stdout.strip()
 
 
+def _git_bytes(*args) -> bytes:
+    """Raw bytes from git. Used for content comparison, where text mode would lie."""
+    r = subprocess.run(["git", *args], cwd=REPO, capture_output=True)
+    if r.returncode != 0:
+        raise PreflightError(
+            f"git {' '.join(args)} failed: {r.stderr.decode(errors='replace').strip()}")
+    return r.stdout
+
+
+def canonical_bytes(rel: str, ref: str = "HEAD") -> bytes:
+    """The COMMITTED bytes of a tracked file. This, never the working tree, is what the
+    pinned and locked hash contracts are written against."""
+    return _git_bytes("show", f"{ref}:{rel}")
+
+
+def canonical_sha(rel: str, ref: str = "HEAD") -> str:
+    return hashlib.sha256(canonical_bytes(rel, ref)).hexdigest()
+
+
 def pin_current_hashes() -> dict:
     """Record the current bytes of every implementation file the run depends on."""
     pins = {rel: sha(REPO / rel) for rel in PINNED_SOURCES}
@@ -117,6 +177,158 @@ def load_pins() -> dict:
         raise PreflightError(
             f"no pinned hashes at {PIN_FILE}. Build the pre-run package before the run.")
     return json.loads(PIN_FILE.read_text())
+
+
+def classify_seal_edit(committed: bytes, working: bytes) -> tuple[str, str]:
+    """Return ("canonical" | "authorised-edit" | "rejected", reason).
+
+    "authorised-edit" is granted ONLY for the single False -> True authorisation line, with
+    identical indentation and identical line endings, in a file that is otherwise byte-for-
+    byte the committed version. Every other difference -- an extra blank line, a changed
+    comment, a reordered import, a second edit hiding behind the first -- is "rejected".
+    """
+    if working == committed:
+        return "canonical", "working tree identical to the committed False version"
+    try:
+        cl = committed.decode("utf-8").splitlines(keepends=True)
+        wl = working.decode("utf-8").splitlines(keepends=True)
+    except UnicodeDecodeError as e:
+        return "rejected", f"seal.py is not valid UTF-8: {e}"
+    if len(cl) != len(wl):
+        return "rejected", (f"line count changed ({len(cl)} committed, {len(wl)} working). "
+                            f"The authorisation edit changes one line in place and adds "
+                            f"none.")
+    diffs = [i for i, (a, b) in enumerate(zip(cl, wl)) if a != b]
+    if len(diffs) != 1:
+        return "rejected", (f"{len(diffs)} line(s) differ from the committed file; exactly "
+                            f"one is permitted. Differing line numbers: "
+                            f"{[i + 1 for i in diffs[:8]]}")
+    i = diffs[0]
+    c_line, w_line = cl[i], wl[i]
+    if c_line.strip() != AUTH_LINE_FALSE:
+        return "rejected", (f"line {i + 1} of the committed file is not the authorisation "
+                            f"line; the only permitted edit is to {AUTH_LINE_FALSE!r}")
+    if w_line.strip() != AUTH_LINE_TRUE:
+        return "rejected", (f"line {i + 1} was edited to something other than "
+                            f"{AUTH_LINE_TRUE!r}")
+    c_indent = c_line[:len(c_line) - len(c_line.lstrip())]
+    w_indent = w_line[:len(w_line) - len(w_line.lstrip())]
+    if c_indent != w_indent:
+        return "rejected", f"line {i + 1} indentation changed ({c_indent!r} -> {w_indent!r})"
+    rebuilt = list(wl)
+    rebuilt[i] = c_line
+    if "".join(rebuilt).encode("utf-8") != committed:
+        return "rejected", ("restoring the committed authorisation line does not restore "
+                            "the committed file byte for byte, so more than the "
+                            "authorisation line was changed")
+    return "authorised-edit", f"line {i + 1}: False -> True, and nothing else"
+
+
+def check_seal_exact_diff(rep: PreflightReport, *, expect_authorised: bool) -> dict:
+    """The committed seal is the False version; the working tree is it, or it plus the one
+    authorisation line. Also used unchanged by post-run verification."""
+    committed = canonical_bytes(SEAL_REL)
+    csha = hashlib.sha256(committed).hexdigest()
+    if csha != EXPECTED_SEAL_SHA:
+        rep.fail("committed seal.py is the locked False version",
+                 f"HEAD:{SEAL_REL} hashes to {csha}, expected {EXPECTED_SEAL_SHA}. The "
+                 f"authorisation flag must be False in every commit; an authorised run "
+                 f"carries the edit in the working tree only.")
+    if AUTH_LINE_FALSE not in committed.decode("utf-8"):
+        rep.fail("committed seal.py declares the flag False",
+                 f"{AUTH_LINE_FALSE!r} is not present in HEAD:{SEAL_REL}")
+    rep.ok("committed seal.py is the locked False version", csha[:16])
+
+    working = (REPO / SEAL_REL).read_bytes()
+    state, why = classify_seal_edit(committed, working)
+    if state == "rejected":
+        rep.fail("seal.py working-tree diff", why)
+    if expect_authorised and state != "authorised-edit":
+        rep.fail("seal.py carries the authorisation edit",
+                 f"an authorised run requires the working tree to differ from the commit "
+                 f"by exactly the {AUTH_LINE_FALSE!r} -> {AUTH_LINE_TRUE!r} line; found: "
+                 f"{why}")
+    if not expect_authorised and state != "canonical":
+        rep.fail("seal.py is unedited",
+                 f"an unauthorised or rehearsal run requires the working tree to be "
+                 f"byte-identical to the commit; found: {why}")
+    rep.ok(f"seal.py working-tree state: {state}", why)
+
+    # The loaded module and the file on disk must agree. Patching the variable in memory
+    # without editing the source is the exact thing this check exists to refuse.
+    source_says_true = state == "authorised-edit"
+    if bool(seal.STAGE4_HOLDOUT_AUTHORIZED) != source_says_true:
+        rep.fail("loaded flag agrees with the source file",
+                 f"seal.STAGE4_HOLDOUT_AUTHORIZED is "
+                 f"{bool(seal.STAGE4_HOLDOUT_AUTHORIZED)} in memory but the source file "
+                 f"says {source_says_true}. An in-memory patch is not an authorisation.")
+    rep.ok("loaded flag agrees with the source file", str(source_says_true))
+    return {"committed_sha256": csha, "working_tree_state": state, "detail": why}
+
+
+def check_working_tree_matches_committed(rep: PreflightReport, rels) -> dict:
+    """Every governed file's working bytes equal its committed bytes.
+
+    `seal.py` is the single exception, and only because `check_seal_exact_diff` has already
+    proved its difference is exactly the authorisation line. Nothing else gets an exception,
+    which is what stops "allow the seal edit" from quietly becoming "allow an edit".
+    """
+    drift = []
+    for rel in sorted(set(rels)):
+        if rel == SEAL_REL:
+            continue
+        if (REPO / rel).read_bytes() != canonical_bytes(rel):
+            drift.append(rel)
+    if drift:
+        rep.fail("working tree matches the commit",
+                 f"{len(drift)} governed file(s) differ from their committed bytes: "
+                 f"{drift[:5]}")
+    rep.ok("working tree matches the commit",
+           f"{len(set(rels)) - 1} file(s) identical to HEAD; {SEAL_REL} covered by the "
+           f"exact-diff check")
+    return {"checked": len(set(rels)), "drifted": drift}
+
+
+def check_implementation_freeze(rep: PreflightReport) -> dict:
+    """The implementation that runs is the one frozen before the manifest was written.
+
+    The manifest commit cannot name itself, so the package is built in two commits: an
+    implementation freeze, then a manifest-only commit that references it. This check proves
+    the second changed no implementation byte.
+    """
+    ref_path = REPO / FREEZE_REF_FILE
+    if not ref_path.exists():
+        rep.fail("implementation freeze reference",
+                 f"{FREEZE_REF_FILE} is missing; the manifest commit must record which "
+                 f"commit froze the implementation")
+    ref = json.loads(ref_path.read_text())
+    freeze = str(ref.get("implementation_freeze_commit", ""))
+    if not re.fullmatch(r"[0-9a-f]{40}", freeze):
+        rep.fail("implementation freeze reference",
+                 f"implementation_freeze_commit is not a full sha: {freeze!r}")
+    head = _git("rev-parse", "HEAD")
+    if _git("merge-base", "--is-ancestor", freeze, head) != "" or             subprocess.run(["git", "merge-base", "--is-ancestor", freeze, head],
+                           cwd=REPO).returncode != 0:
+        rep.fail("implementation freeze reference",
+                 f"{freeze[:12]} is not an ancestor of HEAD {head[:12]}")
+    mismatched = [rel for rel in PINNED_SOURCES
+                  if canonical_sha(rel, freeze) != canonical_sha(rel, head)]
+    if mismatched:
+        rep.fail("implementation unchanged since the freeze",
+                 f"{len(mismatched)} pinned file(s) changed between {freeze[:12]} and "
+                 f"HEAD: {mismatched[:5]}")
+    changed = [l for l in _git("diff", "--name-only", freeze, head).splitlines() if l.strip()]
+    allowed = set(ref.get("permitted_paths_changed_after_freeze", []))
+    stray = sorted(set(changed) - allowed)
+    if stray:
+        rep.fail("only the manifest changed after the freeze",
+                 f"paths changed between the freeze and HEAD that the freeze reference does "
+                 f"not permit: {stray[:8]}")
+    rep.ok("implementation unchanged since the freeze",
+           f"{len(PINNED_SOURCES)} pinned file(s) byte-identical at {freeze[:12]} and "
+           f"{head[:12]}; {len(changed)} documentation path(s) changed after the freeze")
+    return {"implementation_freeze_commit": freeze, "head": head,
+            "paths_changed_after_freeze": sorted(changed)}
 
 
 # --- the gates -------------------------------------------------------------------------
@@ -135,7 +347,9 @@ def check_authorisation(rep: PreflightReport, *, rehearsing: bool) -> None:
         return
     if not flag:
         rep.fail("authorisation gate 1 -- source flag",
-                 "STAGE4_HOLDOUT_AUTHORIZED is False in stage4/code/seal.py")
+                 "STAGE4_HOLDOUT_AUTHORIZED is False in stage4/code/seal.py. The edit is "
+                 "made in the WORKING TREE only and is never committed; check_seal_exact_"
+                 "diff proves it is exactly the one authorisation line.")
     if not phrase_ok:
         rep.fail("authorisation gate 2 -- environment phrase",
                  f"{seal.AUTH_ENV_VAR} is absent or does not match the declared phrase")
@@ -169,6 +383,32 @@ def check_git_state(rep: PreflightReport, *, allow_seal_edit: bool,
                      f"reproducible from a commit that exists outside this machine.")
         rep.ok("local equals remote", head[:12])
 
+    # The commit Vedavit authorised, supplied out of band. HEAD, the pushed branch and
+    # this value must be one and the same commit; the package cannot vouch for itself.
+    if rehearsal_skip_provenance:
+        rep.ok("authorised commit", "SKIPPED -- rehearsal only; enforced for the real run")
+        authorised = ""
+    else:
+        authorised = os.environ.get(AUTHORIZED_COMMIT_ENV, "").strip()
+        if not authorised:
+            rep.fail("authorised commit",
+                     f"{AUTHORIZED_COMMIT_ENV} is not set. The real run requires the exact "
+                     f"commit Vedavit authorised, named in the environment, so that the "
+                     f"thing that runs is the thing that was reviewed and pushed.")
+        if not re.fullmatch(r"[0-9a-f]{40}", authorised):
+            rep.fail("authorised commit",
+                     f"{AUTHORIZED_COMMIT_ENV} must be a full 40-character commit sha; got "
+                     f"{authorised[:16]!r}")
+        if authorised != head:
+            rep.fail("authorised commit",
+                     f"HEAD is {head[:12]} but {AUTHORIZED_COMMIT_ENV} names "
+                     f"{authorised[:12]}")
+        if authorised != remote:
+            rep.fail("authorised commit",
+                     f"origin/{BRANCH} is {remote[:12]} but {AUTHORIZED_COMMIT_ENV} names "
+                     f"{authorised[:12]}")
+        rep.ok("authorised commit", f"{authorised[:12]} == HEAD == origin/{BRANCH}")
+
     main = _git("rev-parse", "main")
     if main != LOCKED_MAIN_COMMIT:
         rep.fail("locked main commit",
@@ -193,26 +433,42 @@ def check_git_state(rep: PreflightReport, *, allow_seal_edit: bool,
         if dirty:
             rep.fail("working tree", f"uncommitted changes: {dirty[:5]}")
         rep.ok("working tree", "clean")
-    return {"head": head, "origin": remote, "main": main, "branch": branch}
+    return {"head": head, "origin": remote, "main": main, "branch": branch,
+            "authorised_commit": authorised,
+            "authorised_commit_env": AUTHORIZED_COMMIT_ENV}
 
 
-def check_locked_artefacts(rep: PreflightReport) -> dict:
-    """Every locked file byte-identical to the v1.3 lock commit."""
+def check_locked_artefacts(rep: PreflightReport, *, canonical: bool = True) -> dict:
+    """Every locked file byte-identical to the v1.3 lock commit.
+
+    `canonical=False` compares the WORKING TREE instead of the commit. It exists for one
+    situation only -- a rehearsal run while the package is still being built, when by
+    definition nothing is committed yet -- and `run()` refuses to pass it for the real run.
+    """
     from importlib import import_module
     mm = import_module("make_manifest")
     bad = []
     for rel in mm.LOCKED:
-        now = _git("hash-object", rel)
+        # COMMITTED blob at HEAD vs COMMITTED blob at the lock. Hashing the working tree
+        # here is what made the authorised run refuse itself: the deliberate seal.py
+        # authorisation edit is a working-tree edit and is never committed, so comparing
+        # commits is both the correct question and the one that survives authorisation.
+        now = _git("hash-object", rel) if not canonical else _git("rev-parse", f"HEAD:{rel}")
         then = _git("rev-parse", f"{mm.LOCK_COMMIT}:{rel}")
         if not now or not then or now != then:
             bad.append(rel)
     if bad:
         rep.fail("locked v1.3 artefacts byte-identical", f"changed: {bad}")
-    rep.ok("locked v1.3 artefacts byte-identical", f"{len(mm.LOCKED)} files")
-    return {"locked_files_verified": len(mm.LOCKED), "lock_commit": mm.LOCK_COMMIT}
+    rep.ok(f"locked v1.3 artefacts byte-identical "
+           f"({'committed' if canonical else 'working-tree'} bytes)",
+           f"{len(mm.LOCKED)} files == {mm.LOCK_COMMIT[:12]}")
+    if canonical:
+        check_working_tree_matches_committed(rep, mm.LOCKED)
+    return {"locked_files_verified": len(mm.LOCKED), "lock_commit": mm.LOCK_COMMIT,
+            "compared": "committed blob at HEAD vs committed blob at the lock commit"}
 
 
-def check_model_and_sources(rep: PreflightReport) -> dict:
+def check_model_and_sources(rep: PreflightReport, *, canonical: bool = True) -> dict:
     art_path = REPO / SENTINEL_ARTEFACT
     art = json.loads(art_path.read_text())
     if art.get("model_sha256") != EXPECTED_MODEL_SHA:
@@ -242,14 +498,23 @@ def check_model_and_sources(rep: PreflightReport) -> dict:
                  f"{bl.get('constants_sha256')} != {EXPECTED_BASELINE_SHA}")
     rep.ok("hand-score baseline constants", EXPECTED_BASELINE_SHA[:16])
 
+    # Pins are compared against the COMMITTED bytes, for the same reason the locked-file
+    # check is: the authorisation edit lives in the working tree and must not look like
+    # drift. Working-tree drift is caught separately, and exhaustively, by
+    # check_working_tree_matches_committed.
     pins = load_pins()
-    drift = {rel: {"pinned": h, "actual": sha(REPO / rel)}
-             for rel, h in pins.items() if sha(REPO / rel) != h}
+    current = (lambda rel: canonical_sha(rel)) if canonical else (lambda rel: sha(REPO / rel))
+    drift = {rel: {"pinned": h, "actual": current(rel)}
+             for rel, h in pins.items() if current(rel) != h}
     if drift:
         rep.fail("pinned implementation hashes",
                  f"{len(drift)} file(s) changed since the package was built: "
                  f"{sorted(drift)[:5]}")
-    rep.ok("pinned implementation hashes", f"{len(pins)} files unchanged")
+    rep.ok(f"pinned implementation hashes "
+           f"({'committed' if canonical else 'working-tree'} bytes)",
+           f"{len(pins)} files unchanged")
+    if canonical:
+        check_working_tree_matches_committed(rep, pins.keys())
     return {"model_sha256": EXPECTED_MODEL_SHA, "artifact_sha256": EXPECTED_ARTIFACT_SHA,
             "baseline_constants_sha256": EXPECTED_BASELINE_SHA,
             "scorer_sha256": pins["stage4/innovation/sentinel/sentinel.py"],
@@ -319,20 +584,44 @@ def assert_holdout_scope(rep: PreflightReport, trades_dir: str, user_data_dir: s
             "files_resolved_away_unopened": len(set(t_out)) + len(set(u_out))}
 
 
+def verify_integrity(rep: PreflightReport, *, authorised_run: bool,
+                     canonical: bool = True) -> dict:
+    """The integrity half of preflight, in one function so POST-RUN verification is the
+    SAME code rather than a second implementation that can drift from it.
+
+    Called once before any sealed byte is read, and once after every computation finishes
+    and before a single output file is published.
+    """
+    sealstate = check_seal_exact_diff(rep, expect_authorised=authorised_run)
+    locked = check_locked_artefacts(rep, canonical=canonical)
+    models = check_model_and_sources(rep, canonical=canonical)
+    return {"seal_source": sealstate, "locked": locked, "models": models}
+
+
 def run(trades_dir: str, user_data_dir: str, *, rehearsing: bool,
         rehearsal_skip_provenance: bool = False) -> dict:
-    """The whole gate. Returns the report; raises PreflightError on the first failure."""
+    """The whole gate. Returns the report; raises PreflightError on the first failure.
+
+    Order matters. The source-state check runs FIRST, so an in-memory patch of the
+    authorisation flag is refused before anything else is even looked at.
+    """
     if rehearsal_skip_provenance and not rehearsing:
         raise PreflightError(
             "rehearsal_skip_provenance is a rehearsal-only relaxation and can never apply "
             "to the real run")
     rep = PreflightReport()
+    authorised_run = not rehearsing
+    sealstate = check_seal_exact_diff(rep, expect_authorised=authorised_run)
     check_authorisation(rep, rehearsing=rehearsing)
-    git = check_git_state(rep, allow_seal_edit=not rehearsing,
+    git = check_git_state(rep, allow_seal_edit=authorised_run,
                           rehearsal_skip_provenance=rehearsal_skip_provenance)
-    locked = check_locked_artefacts(rep)
-    models = check_model_and_sources(rep)
+    freeze = ({"skipped": "rehearsal"} if rehearsal_skip_provenance
+              else check_implementation_freeze(rep))
+    canonical = not rehearsal_skip_provenance
+    locked = check_locked_artefacts(rep, canonical=canonical)
+    models = check_model_and_sources(rep, canonical=canonical)
     scope = ({} if rehearsing
              else assert_holdout_scope(rep, trades_dir, user_data_dir))
     return {"report": rep.as_dict(), "git": git, "locked": locked, "models": models,
+            "seal_source": sealstate, "implementation_freeze": freeze,
             "holdout_scope": scope, "rehearsal": bool(rehearsing)}

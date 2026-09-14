@@ -16,8 +16,8 @@ is not, because nobody can afterwards say which attempt produced the number.
 
 ### 1. Refusal — exit code 2
 
-Preflight rejected the run. **No sealed file was opened and no file was written.** The
-refusal names the failing check.
+Preflight rejected the run. **No sealed file was opened, no file was written, and the
+output directory was not even created.** The refusal names the failing check.
 
 This is not damage. The seal is intact and the test is unspent. Fix the named condition —
 push the commit, revert the stray edit, restore the file that changed — and start again from
@@ -29,16 +29,26 @@ doing the job it was written for.
 
 ### 2. Failure after loading — exit code 3
 
-The run began and did not finish. The runner writes exactly one file:
+The run began and did not finish. The output directory ends up containing exactly one file:
 
 ```
 <out-dir>/ONELOOK_FAILURE.txt
 ```
 
-containing the start time, the failure time, and the **complete traceback**. It writes **no
-log, no result JSON and no manifest** — deliberately. A partial one-look run is not a result,
-and a file showing one arm but not another invites exactly the decision the pre-registration
-exists to prevent.
+containing the start time, the failure time, and the **complete traceback**. There is **no
+log, no result JSON, no manifest, no CSV and no fade artefact** — deliberately. A partial
+one-look run is not a result, and a file showing one arm but not another invites exactly the
+decision the pre-registration exists to prevent.
+
+**This is structural, not a matter of the runner remembering to clean up.** Every
+computation — including the locked fade runner, which writes files of its own as it goes —
+happens inside a private staging directory created beside the output directory. Results are
+published by a **single atomic directory rename**, and only after Sentinel, fade, compliance
+*and* post-run re-verification have all succeeded. A failure at any point destroys the
+staging directory before anything else happens, so there is no window in which a fade result
+exists on disk without a Sentinel result beside it. Injected-failure tests cover each of the
+five points: after Sentinel, after the fade files are created, during compliance, during
+post-run verification, and during publication itself.
 
 **Do, in this order:**
 

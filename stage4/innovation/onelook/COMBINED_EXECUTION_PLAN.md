@@ -1,8 +1,14 @@
 # Combined Campaign 67–82 one-look execution plan
 
 **Status: PREPARED, NOT EXECUTED. Authorisation: FALSE.**
-Campaigns 67–82 have not been opened, read, inspected, hashed, copied or scored.
 `STAGE4_HOLDOUT_AUTHORIZED` is `False` in source.
+
+No Campaign 67–82 outcome, effect, relationship or model result has been viewed, computed,
+retained or used in any design decision. It would not be accurate to say no byte of those
+campaigns has ever been read, and this document does not say so: a previously disclosed
+containment incident loaded rows into memory with no analysis, metric or output of any
+kind, and a separately authorised metadata count read `accountId` only. The **analytical
+outcome seal is INTACT**, which is the seal the validity of this test depends on.
 
 This plan is the operational wrapper around two protocols that are already frozen. **It adds
 no science.** It does not change a model, a threshold, a feature, a metric, a success rule, a
@@ -74,20 +80,43 @@ numbers.
 
 ## 4. Execution order, once authorised
 
-1. Preflight (§3). Refuse and write nothing on any failure.
-2. Resolve and validate filenames.
-3. Load campaigns 67–82 **once** into one controlled session.
-4. Join User Data with the frozen identity loader (both formats, all 16 campaigns proved
-   present exactly once).
-5. **Print identity coverage** — before any outcome is read or any metric computed. Coverage
-   in 67–82 is unknown in advance and is measured, never guessed.
-6. Build the locked pre-entry features using the artefact's frozen cohort constants.
-7. Score frozen Sentinel.
-8. Compute the locked fade result via `run_holdout.main()`.
-9. Compute compliance counts, separately, from the identity roster.
-10. **Only now** release: Sentinel primary first, then the fade verdict, then compliance.
-11. Re-verify every hash after completion.
-12. Write the immutable execution log and result manifest.
+1. Preflight (§3). Refuse and write nothing on any failure. **No output directory is
+   created until preflight has passed.**
+2. Create a private staging directory beside the output directory. Every file this run
+   produces is written there and nowhere else until §4.13.
+3. Resolve and validate filenames.
+4. **Stage A — identity only.** Read `accountId` from the trade files (campaign comes from
+   the filename) and `account`/`email` from User Data. Nothing else. No price, no P&L, no
+   timestamp, no label is in memory at this point.
+5. Join with the frozen identity loader (both formats, all 16 campaigns proved present
+   exactly once) and **compute identity coverage**. Coverage in 67–82 is unknown in advance
+   and is measured, never guessed. The column ledger records the order so the claim is
+   checkable afterwards rather than merely asserted.
+6. **Stage B — the full panel.** Only now are the outcome columns opened. Coverage is
+   recomputed on the panel and must equal the pre-outcome figure exactly, and the two reads
+   must agree on the multiset of (campaign, account) pairs, or the run is refused.
+7. Build the locked pre-entry features using the artefact's frozen cohort constants.
+8. Score frozen Sentinel. Arm B's points→probability mapping is read from the hashed
+   baseline constants and applied algebraically; nothing is fitted.
+9. Compute the locked fade result via `run_holdout.main()`, writing into staging.
+10. Compute compliance counts, separately, from the identity roster.
+11. Compose the report: Sentinel primary first, then the fade verdict, then compliance.
+12. Re-verify every hash, and the seal source state, using the **same function** that ran at
+    preflight.
+13. **Only now** publish: one atomic directory rename moves the staged results into place,
+    and only then is a number printed. On any failure at any step, the staging directory is
+    destroyed and the only surviving file is `ONELOOK_FAILURE.txt`.
+
+### On "one look"
+
+The sealed files are read by **two** fixed, pre-registered code paths in one uninterrupted
+execution: this runner's staged read, and the locked fade runner's own loader. Modifying the
+locked runner to accept an in-memory frame would mean editing a locked implementation to
+make a sentence true, which is the wrong way round, so the sentence is corrected instead.
+
+No human receives any result between the two reads. No model, threshold, feature, estimand
+or decision changes between them. **One look means one non-adaptive analytical evaluation**,
+not one physical file read.
 
 ## 5. What is reported
 

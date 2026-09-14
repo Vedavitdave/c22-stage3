@@ -6,9 +6,13 @@ cohort habit constants, the hand score's two cuts -- is LOADED from a hashed art
 was frozen on campaigns 33-66. The only thing computed on the evaluation data is the
 metrics.
 
-The Platt mapping used for the hand score's Brier is fitted on DEVELOPMENT rows supplied by
-the caller, never on the evaluation rows; without it a Brier comparison would be a unit
-mismatch, because the hand score emits points and not a probability.
+NOTHING IS FITTED HERE, AND THAT NOW INCLUDES THE PLATT MAPPING. Arm B emits points rather
+than a probability, so its Brier needs a points->probability mapping. That mapping was
+fitted ONCE, on campaigns 33-66, by `freeze_baseline_constants.py`, and only its slope and
+intercept survive into the hashed baseline constants. Here it is applied algebraically. No
+estimator object is constructed anywhere on this path, so there is nothing that could
+silently retrain on evaluation rows. The mapping is descriptive only: the PRIMARY PR-AUC
+criterion is computed on the raw ranking and is invariant to any strictly monotone mapping.
 
 This module returns a dict. It prints nothing, which is how the runner can guarantee that
 no result becomes visible before every computation has finished.
@@ -20,7 +24,6 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_score
 
 HERE = Path(__file__).resolve().parent
@@ -76,10 +79,25 @@ def hand_score(frame: pd.DataFrame, hab: pd.DataFrame, baseline: dict) -> pd.Ser
     return MA.hand_score(frame, hab, baseline["wide_stop_ell_cut"], baseline["vol_cut"])
 
 
-def platt_from_development(dev_scores, dev_labels, target_scores) -> np.ndarray:
-    m = LogisticRegression(C=1e6, solver="liblinear", max_iter=1000)
-    m.fit(np.asarray(dev_scores).reshape(-1, 1), np.asarray(dev_labels))
-    return m.predict_proba(np.asarray(target_scores).reshape(-1, 1))[:, 1]
+def apply_frozen_platt(scores, baseline: dict) -> np.ndarray:
+    """Apply the FROZEN points->probability mapping. No estimator, no fitting, no data.
+
+    This is `LogisticRegression.predict_proba` for a one-feature model written out by hand:
+    for a single feature the class-1 probability IS the logistic of (coef * x + intercept),
+    so the algebra below reproduces the frozen fit exactly rather than approximating it.
+    Verified bit-for-bit against the estimator on all 46,520 development rows.
+    """
+    cal = baseline["platt_calibration"]
+    if not isinstance(cal, dict):
+        raise RuntimeError(
+            "FROZEN CALIBRATION MISSING: the baseline constants carry a prose note where "
+            "the frozen Platt slope and intercept must be. Re-freeze with "
+            "freeze_baseline_constants.py before the run; the holdout path may not fit.")
+    for k in ("platt_slope", "platt_intercept"):
+        if not isinstance(cal.get(k), float):
+            raise RuntimeError(f"FROZEN CALIBRATION MISSING: baseline has no float {k!r}")
+    z = cal["platt_slope"] * np.asarray(scores, dtype=float) + cal["platt_intercept"]
+    return 1.0 / (1.0 + np.exp(-z))
 
 
 # ---------------------------------------------------------------------------
@@ -219,14 +237,16 @@ def band_rate_bootstrap(y, band, cluster, n_boot=N_BOOT, seed=SEED) -> dict:
 # the whole evaluation
 # ---------------------------------------------------------------------------
 
-def evaluate(panel, bars, art, baseline, identity, dev_for_platt, *,
+def evaluate(panel, bars, art, baseline, identity, *,
              n_boot=N_BOOT, seed=SEED) -> dict:
     """Returns every number the v2 protocol asks for. Prints nothing.
 
     `identity` carries person_id / person_matched / account_key aligned to `panel`, plus
     `first_seen` (earliest campaign per person, computed across development AND evaluation
     campaigns) so the returning / first-appearance split is well defined.
-    `dev_for_platt` is (dev_hand_scores, dev_labels) from campaigns 33-66.
+
+    Arm B's points->probability mapping comes frozen from `baseline`. There is no
+    development-data argument any more, and no estimator is fitted on this path.
     """
     feats, hab, frame, abstain = build_features(panel, bars, art)
     dec = S.score(feats, art, abstain,
@@ -236,7 +256,7 @@ def evaluate(panel, bars, art, baseline, identity, dev_for_platt, *,
     y_all = sf.breach_proxy_label(panel).to_numpy().astype(int)
 
     hs = hand_score(frame, hab, baseline).to_numpy()
-    hs_prob = platt_from_development(dev_for_platt[0], dev_for_platt[1], hs)
+    hs_prob = apply_frozen_platt(hs, baseline)
 
     m = ~abstain
     y, r, p = y_all[m], rank[m], np.clip(rank[m], 0, 1)
@@ -345,6 +365,13 @@ def evaluate(panel, bars, art, baseline, identity, dev_for_platt, *,
         "isolation": (
             "Fade eligibility is not an input to any number above. The compliance flag is "
             "not an input to any number above.")}
+    res["frozen_calibration"] = {
+        "platt_slope": baseline["platt_calibration"]["platt_slope"],
+        "platt_intercept": baseline["platt_calibration"]["platt_intercept"],
+        "fitted_on_campaigns": baseline["platt_calibration"]["fitted_on_campaigns"],
+        "applied": "algebraically; no estimator constructed on this path",
+        "affects": "arm B Brier and calibration deciles only; the PR-AUC criterion is "
+                   "invariant to any strictly monotone mapping"}
     res["settings"] = {"n_boot": int(n_boot), "seed": int(seed),
                        "model_sha256": art["model_sha256"],
                        "artifact_sha256": art["artifact_sha256"],

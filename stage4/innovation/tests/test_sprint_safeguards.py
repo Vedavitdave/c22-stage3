@@ -315,7 +315,7 @@ def test_the_sprint_never_opens_the_seal_or_runs_the_locked_runner():
     """Development sprint scripts only. The one-look package is the declared exception and
     is guarded separately in test_identity_and_sentinel.py."""
     ONE_LOOK_PACKAGE = {"run_final_onelook.py", "preflight.py", "sentinel_holdout.py",
-                        "make_prerun_manifest.py"}
+                        "make_prerun_manifest.py", "staged_identity.py"}
     files = [f for f in Path(REPO / "stage4" / "innovation").rglob("*.py")
              if "tests" not in f.parts and f.name not in ONE_LOOK_PACKAGE]
     assert files

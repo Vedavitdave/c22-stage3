@@ -6,7 +6,7 @@
     "p_sl": 0.47095872742906275,
     "p_tp": 0.5499140154772141
   },
-  "constants_sha256": "d1a2016e7f42514858d3e09c4b57b4e0db2c691abd73b37bdeb24a630ee523d3",
+  "constants_sha256": "7bc6dc35798813273bfe650992b4b6d8768fa0320cff7f0c814ea3d9009a82c3",
   "declared_weights": {
     "IN_DRAWDOWN": 15,
     "LOSS_STATE": 15,
@@ -22,13 +22,34 @@
     33,
     66
   ],
-  "platt_calibration": "the hand score emits POINTS, not a probability. For the Brier comparison it is Platt-scaled on campaigns 33-66 only; the mapping is fitted in the runner from development rows and never from campaigns 67-82.",
+  "platt_calibration": {
+    "affects": "Brier and calibration deciles of arm B only. The PRIMARY PR-AUC criterion is computed on the raw ranking and is invariant to any strictly monotone mapping, so this cannot move it.",
+    "campaigns_67_82": "not read, not used",
+    "estimator": "sklearn.linear_model.LogisticRegression",
+    "estimator_params": {
+      "C": 1000000.0,
+      "max_iter": 1000,
+      "solver": "liblinear"
+    },
+    "fitted_on_campaigns": [
+      33,
+      66
+    ],
+    "form": "p = 1 / (1 + exp(-(platt_slope * hand_score + platt_intercept)))",
+    "n_positive": 19366,
+    "n_rows_dropped_non_finite_score": 0,
+    "n_rows_fitted": 46520,
+    "platt_intercept": -0.8018080042911784,
+    "platt_slope": 0.013962149984658934,
+    "purpose": "the hand score emits POINTS, not a probability. The Brier and calibration columns of arm B need a points->probability mapping. It is FITTED ONCE HERE on campaigns 33-66 and frozen; the holdout path applies it algebraically and constructs no estimator.",
+    "sklearn_version": "1.7.2"
+  },
   "provenance": {
-    "created_utc": "2026-09-14T07:46:54.435719+00:00",
+    "created_utc": "2026-09-14T08:30:15.690419+00:00",
     "note": "excluded from constants_sha256 so a re-freeze reproduces it"
   },
   "purpose": "the two distribution-dependent cuts of the identity-corrected hand score (arm B of the v2 holdout protocol), frozen on campaigns 33-66 so the comparison arm has no free parameter at run time",
-  "version": "sentinel-baseline-handscore-1.0.0",
+  "version": "sentinel-baseline-handscore-1.1.0",
   "vol_cut": 0.0005573497274608489,
   "weights_note": "declared, never fitted; unchanged from prototype/breach_score.py",
   "wide_stop_ell_cut": -6.924616396783577

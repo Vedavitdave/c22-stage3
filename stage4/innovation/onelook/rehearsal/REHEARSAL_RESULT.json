@@ -1,6 +1,6 @@
 {
-  "run_utc_started": "2026-09-14T07:55:19.878446+00:00",
-  "run_utc_finished": "2026-09-14T07:56:10.117949+00:00",
+  "run_utc_started": "2026-09-14T09:46:58.391493+00:00",
+  "run_utc_finished": "2026-09-14T09:47:50.898524+00:00",
   "rehearsal": true,
   "campaigns": [
     51,
@@ -24,6 +24,21 @@
     "report": {
       "checks": [
         {
+          "check": "committed seal.py is the locked False version",
+          "status": "PASS",
+          "detail": "9b5f85e701b4925d"
+        },
+        {
+          "check": "seal.py working-tree state: canonical",
+          "status": "PASS",
+          "detail": "working tree identical to the committed False version"
+        },
+        {
+          "check": "loaded flag agrees with the source file",
+          "status": "PASS",
+          "detail": "False"
+        },
+        {
           "check": "authorisation (rehearsal)",
           "status": "PASS",
           "detail": "both gates closed, as required"
@@ -39,6 +54,11 @@
           "detail": "SKIPPED -- rehearsal only; enforced for the real run"
         },
         {
+          "check": "authorised commit",
+          "status": "PASS",
+          "detail": "SKIPPED -- rehearsal only; enforced for the real run"
+        },
+        {
           "check": "locked main commit",
           "status": "PASS",
           "detail": "0251f76658c8"
@@ -46,12 +66,12 @@
         {
           "check": "working tree",
           "status": "PASS",
-          "detail": "SKIPPED -- rehearsal only (5 uncommitted path(s)); enforced for the real run"
+          "detail": "SKIPPED -- rehearsal only (20 uncommitted path(s)); enforced for the real run"
         },
         {
-          "check": "locked v1.3 artefacts byte-identical",
+          "check": "locked v1.3 artefacts byte-identical (working-tree bytes)",
           "status": "PASS",
-          "detail": "20 files"
+          "detail": "20 files == 0251f76658c8"
         },
         {
           "check": "sentinel model_sha256",
@@ -76,31 +96,34 @@
         {
           "check": "hand-score baseline constants",
           "status": "PASS",
-          "detail": "d1a2016e7f425148"
+          "detail": "7bc6dc3579881327"
         },
         {
-          "check": "pinned implementation hashes",
+          "check": "pinned implementation hashes (working-tree bytes)",
           "status": "PASS",
-          "detail": "15 files unchanged"
+          "detail": "18 files unchanged"
         }
       ],
       "all_passed": true,
-      "n_checks": 12
+      "n_checks": 16
     },
     "git": {
-      "head": "01b6b960c95310e54a79a573732eb181fb0b7ecd",
-      "origin": "01b6b960c95310e54a79a573732eb181fb0b7ecd",
+      "head": "cabdf7c016de507e39cc49be904d54dfb6cf30ae",
+      "origin": "cabdf7c016de507e39cc49be904d54dfb6cf30ae",
       "main": "0251f76658c8e8134e37b6e86afb0de63e83b0d6",
-      "branch": "stage4-innovation-sprint"
+      "branch": "stage4-innovation-sprint",
+      "authorised_commit": "",
+      "authorised_commit_env": "C22_AUTHORIZED_ONELOOK_COMMIT"
     },
     "locked": {
       "locked_files_verified": 20,
-      "lock_commit": "0251f76658c8e8134e37b6e86afb0de63e83b0d6"
+      "lock_commit": "0251f76658c8e8134e37b6e86afb0de63e83b0d6",
+      "compared": "committed blob at HEAD vs committed blob at the lock commit"
     },
     "models": {
       "model_sha256": "07682fe5f1562d053c675334be09924584defd967b7c28c2652ab73623986564",
       "artifact_sha256": "23bd28b23736dbb1502aff97c777d6339c21a1725e67b96734b43e0f08c58566",
-      "baseline_constants_sha256": "d1a2016e7f42514858d3e09c4b57b4e0db2c691abd73b37bdeb24a630ee523d3",
+      "baseline_constants_sha256": "7bc6dc35798813273bfe650992b4b6d8768fa0320cff7f0c814ea3d9009a82c3",
       "scorer_sha256": "3696b1c23a3c11bf1511c39d643d9b10fa84bb77fbd9f2e017e09fb85b7cc8bf",
       "identity_loader_sha256": "5117e165a84f23b9d362e5804f5a8a8ea867b344945b831918c71f783b1e6697",
       "pinned_sources": {
@@ -113,23 +136,196 @@
         "stage4/code/walkforward.py": "4586999b76403843c29c851f387007cdda4a5b25aadf1ad1cd2ac3905b3ea78f",
         "stage4/innovation/compliance.py": "797336c4b057bd405ec671cf14efb9cc13f5493361e80e130bac8f7a732d8c7e",
         "stage4/innovation/identity.py": "5117e165a84f23b9d362e5804f5a8a8ea867b344945b831918c71f783b1e6697",
-        "stage4/innovation/onelook/sentinel_holdout.py": "4a63313c9344f12614c4fef6d2c11b6c646ce7dec26f32022fda2ad047917738",
+        "stage4/innovation/onelook/preflight.py": "58b7fdcf621c37fb235e8067fa4a7f98c584b60cd2b030e7c87607092c092c3a",
+        "stage4/innovation/onelook/sentinel_holdout.py": "7d06aa5047961d4b43db27cd39811d9e1b6b5501408c22222058a540a18ef93d",
+        "stage4/innovation/onelook/staged_identity.py": "982cb4542de6f33d05ca6e1d338176c242830c987bfed4be71ca05f645478f20",
         "stage4/innovation/person_cluster.py": "d05dc366521dab984bfd9afaaaca5a842ee71524d8adf0055804f6b6ac16216f",
+        "stage4/innovation/run_final_onelook.py": "291f1e1466323c978e992e4fd6f9b78d60314e18d58f0a177c9da914afbc3f6c",
         "stage4/innovation/run_model_a.py": "984fbefe81ae26423e6d4d2fa12a815cbfaafa5282e9a9d7bbc84a508c48916e",
         "stage4/innovation/sentinel/sentinel.py": "3696b1c23a3c11bf1511c39d643d9b10fa84bb77fbd9f2e017e09fb85b7cc8bf",
         "stage4/innovation/sprint_features.py": "909f2244e7251b51386c25d66eeebf5560829a629337e2920b4abd584cecb0fd",
         "stage4/model/stage4_model_artifact.json": "e4aaed43c0dc9d74031cc4226f67c6dc688a6aa79b7df859cdc787800343c8df"
       }
     },
+    "seal_source": {
+      "committed_sha256": "9b5f85e701b4925dbb37970ff639cc067a8ae732cd231c8d282430018e0eeff5",
+      "working_tree_state": "canonical",
+      "detail": "working tree identical to the committed False version"
+    },
+    "implementation_freeze": {
+      "skipped": "rehearsal"
+    },
     "holdout_scope": {},
     "rehearsal": true
   },
   "post_run_verification": {
-    "model_sha256": "07682fe5f1562d053c675334be09924584defd967b7c28c2652ab73623986564",
-    "artifact_sha256": "23bd28b23736dbb1502aff97c777d6339c21a1725e67b96734b43e0f08c58566",
-    "baseline_constants_sha256": "d1a2016e7f42514858d3e09c4b57b4e0db2c691abd73b37bdeb24a630ee523d3",
-    "scorer_sha256": "3696b1c23a3c11bf1511c39d643d9b10fa84bb77fbd9f2e017e09fb85b7cc8bf",
-    "identity_loader_sha256": "5117e165a84f23b9d362e5804f5a8a8ea867b344945b831918c71f783b1e6697"
+    "seal_source": {
+      "committed_sha256": "9b5f85e701b4925dbb37970ff639cc067a8ae732cd231c8d282430018e0eeff5",
+      "working_tree_state": "canonical",
+      "detail": "working tree identical to the committed False version"
+    },
+    "locked": {
+      "locked_files_verified": 20,
+      "lock_commit": "0251f76658c8e8134e37b6e86afb0de63e83b0d6",
+      "compared": "committed blob at HEAD vs committed blob at the lock commit"
+    },
+    "models": {
+      "model_sha256": "07682fe5f1562d053c675334be09924584defd967b7c28c2652ab73623986564",
+      "artifact_sha256": "23bd28b23736dbb1502aff97c777d6339c21a1725e67b96734b43e0f08c58566",
+      "baseline_constants_sha256": "7bc6dc35798813273bfe650992b4b6d8768fa0320cff7f0c814ea3d9009a82c3",
+      "scorer_sha256": "3696b1c23a3c11bf1511c39d643d9b10fa84bb77fbd9f2e017e09fb85b7cc8bf",
+      "identity_loader_sha256": "5117e165a84f23b9d362e5804f5a8a8ea867b344945b831918c71f783b1e6697"
+    },
+    "checks": {
+      "checks": [
+        {
+          "check": "committed seal.py is the locked False version",
+          "status": "PASS",
+          "detail": "9b5f85e701b4925d"
+        },
+        {
+          "check": "seal.py working-tree state: canonical",
+          "status": "PASS",
+          "detail": "working tree identical to the committed False version"
+        },
+        {
+          "check": "loaded flag agrees with the source file",
+          "status": "PASS",
+          "detail": "False"
+        },
+        {
+          "check": "locked v1.3 artefacts byte-identical (working-tree bytes)",
+          "status": "PASS",
+          "detail": "20 files == 0251f76658c8"
+        },
+        {
+          "check": "sentinel model_sha256",
+          "status": "PASS",
+          "detail": "07682fe5f1562d05"
+        },
+        {
+          "check": "sentinel artifact_sha256",
+          "status": "PASS",
+          "detail": "23bd28b23736dbb1"
+        },
+        {
+          "check": "sentinel versions",
+          "status": "PASS",
+          "detail": "sentinel-risk-model-1.0.0 / sentinel-risk-product-1.1.0"
+        },
+        {
+          "check": "scorer re-verifies the artefact",
+          "status": "PASS",
+          "detail": "load_artifact accepted it"
+        },
+        {
+          "check": "hand-score baseline constants",
+          "status": "PASS",
+          "detail": "7bc6dc3579881327"
+        },
+        {
+          "check": "pinned implementation hashes (working-tree bytes)",
+          "status": "PASS",
+          "detail": "18 files unchanged"
+        }
+      ],
+      "all_passed": true,
+      "n_checks": 10
+    }
+  },
+  "identity_coverage_pre_outcome": {
+    "trade_rows": 23507,
+    "rows_matched_to_a_person": 23446,
+    "match_rate": 0.9974050282894457,
+    "distinct_persons": 1930,
+    "distinct_campaign_accounts": 4091,
+    "user_data_rows": 15874
+  },
+  "column_ledger": [
+    {
+      "seq": 0,
+      "stage": "trade_identity_read",
+      "columns": [
+        "accountId",
+        "campaign"
+      ],
+      "rows": 23507,
+      "campaigns": [
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66
+      ]
+    },
+    {
+      "seq": 1,
+      "stage": "user_data_read",
+      "columns": [
+        "accountId",
+        "campaign",
+        "email_ok",
+        "person_id",
+        "source_format"
+      ],
+      "rows": 15874
+    },
+    {
+      "seq": 2,
+      "stage": "coverage_computed"
+    },
+    {
+      "seq": 3,
+      "stage": "full_panel_load",
+      "columns": [
+        "accountId",
+        "amount",
+        "campaign",
+        "closeDateTime",
+        "closeOrderId",
+        "closePrice",
+        "closeTradeCrossPrice",
+        "closeTradeId",
+        "commission",
+        "currency",
+        "durationSec",
+        "instrument",
+        "lotSize",
+        "netProfit",
+        "openDateTime",
+        "openOrderId",
+        "openPrice",
+        "openTradeCrossPrice",
+        "positionId",
+        "profit",
+        "reverseProfit",
+        "row_id",
+        "side",
+        "slPrice",
+        "source_file",
+        "swap",
+        "tpPrice",
+        "trade_seq",
+        "userGroupId"
+      ],
+      "rows": 23507
+    }
+  ],
+  "staged_vs_panel": {
+    "pairs": 4091,
+    "rows": 23507,
+    "identical": true
   },
   "sentinel": {
     "scope": {
@@ -605,12 +801,22 @@
       "proxy_not_platform_event": "The target is the REALISED-EQUITY PROXY -- account-campaign realised equity below $4,800 after the trade opens -- and NOT C22's official platform breach event. Only realised close-to-close P&L is observable, so a float-through-and-recover is invisible, and breached accounts stop trading so the panel truncates at the moment of interest.",
       "isolation": "Fade eligibility is not an input to any number above. The compliance flag is not an input to any number above."
     },
+    "frozen_calibration": {
+      "platt_slope": 0.013962149984658934,
+      "platt_intercept": -0.8018080042911784,
+      "fitted_on_campaigns": [
+        33,
+        66
+      ],
+      "applied": "algebraically; no estimator constructed on this path",
+      "affects": "arm B Brier and calibration deciles only; the PR-AUC criterion is invariant to any strictly monotone mapping"
+    },
     "settings": {
       "n_boot": 2000,
       "seed": 42,
       "model_sha256": "07682fe5f1562d053c675334be09924584defd967b7c28c2652ab73623986564",
       "artifact_sha256": "23bd28b23736dbb1502aff97c777d6339c21a1725e67b96734b43e0f08c58566",
-      "baseline_constants_sha256": "d1a2016e7f42514858d3e09c4b57b4e0db2c691abd73b37bdeb24a630ee523d3"
+      "baseline_constants_sha256": "7bc6dc35798813273bfe650992b4b6d8768fa0320cff7f0c814ea3d9009a82c3"
     }
   },
   "compliance": {

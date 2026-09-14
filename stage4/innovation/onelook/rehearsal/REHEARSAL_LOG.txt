@@ -2,30 +2,35 @@
 ==============================================================================
 C22 STAGE 4 -- COMBINED ONE-LOOK RUN  *** REHEARSAL, SEAL CLOSED ***
 ==============================================================================
-started (UTC)   : 2026-09-14T07:55:19.878446+00:00
+started (UTC)   : 2026-09-14T09:46:58.391493+00:00
 python 3.10.12  pandas 2.3.3  numpy 2.2.6
 campaigns       : 51-66
 seal            : INTACT
-preflight       : 12 checks, all passed
+preflight       : 16 checks, all passed
+seal.py source  : canonical (working tree identical to the committed False version)
 
-*** PROVENANCE CHECKS SKIPPED (--rehearsal-allow-dirty). Clean-tree and
-*** local-equals-remote were NOT verified. This is permitted for a rehearsal
-*** only and is refused outright for the real run.
+*** PROVENANCE CHECKS SKIPPED (--rehearsal-allow-dirty). Clean-tree,
+*** local-equals-remote, authorised-commit and implementation-freeze were NOT
+*** verified. Permitted for a rehearsal only; refused for the real run.
 
 *** THIS IS A REHEARSAL ON CAMPAIGNS 51-66. NOT THE OFFICIAL RUN. ***
 *** No campaign above 66 is read. Every number below is development
 *** data and carries no verdict weight whatsoever.
 
 ==============================================================================
-IDENTITY COVERAGE -- reported before any outcome is read
+IDENTITY COVERAGE -- computed before any outcome column was opened
 ==============================================================================
   trade rows                : 23,507
   matched to a person       : 23,446 (99.74%)
   distinct persons          : 1,930
   distinct campaign-accounts: 4,091
   User Data rows read       : 15,874 ({'xlsx': 8874, 'csv': 7000})
-  Coverage is unknown in advance and is not guessed; it is measured here and
-  reported before a single metric is computed.
+  Columns in memory at this point: accountId and campaign from the trade
+  files, account and email from User Data. No price, no P&L, no timestamp,
+  no label. Coverage is measured here, not guessed, and the column ledger in
+  the result JSON records the order so the claim is checkable afterwards.
+
+  Re-measured on the full panel after loading: identical (4,091 (campaign, account) pairs, 23,507 rows).
 
 ==============================================================================
 REHEARSAL -- 1. SENTINEL -- PRIMARY RESULT (reported first, per the v2 protocol)
@@ -95,7 +100,7 @@ C22 STAGE 4 -- DEVELOPMENT REHEARSAL OF THE ONE-LOOK WORKFLOW
 *** No campaign above 66 is read. The seal stays closed. Every number
 *** below is development data and carries no verdict weight.
 
-run started (UTC): 2026-09-14T07:55:56.239253+00:00
+run started (UTC): 2026-09-14T09:47:36.775256+00:00
 python 3.10.12  pandas 2.3.3  numpy 2.2.6
 Campaigns 67-82 seal: INTACT
 artifact sha256 : c2db51e173aa01b5d4cb47c157bffad6f53c8a41b0df966b844d2b7c6323fca6
@@ -251,6 +256,8 @@ POST-RUN RE-VERIFICATION
   artifact_sha256 : 23bd28b23736dbb1502aff97c777d6339c21a1725e67b96734b43e0f08c58566
   scorer_sha256   : 3696b1c23a3c11bf1511c39d643d9b10fa84bb77fbd9f2e017e09fb85b7cc8bf
   identity loader : 5117e165a84f23b9d362e5804f5a8a8ea867b344945b831918c71f783b1e6697
+  seal.py source  : canonical (working tree identical to the committed False version)
+  10 integrity checks re-run after the computation, by the same code that ran before it
   every pinned implementation file is unchanged since preflight
 
-finished (UTC): 2026-09-14T07:56:10.117949+00:00
+finished (UTC): 2026-09-14T09:47:50.898524+00:00
