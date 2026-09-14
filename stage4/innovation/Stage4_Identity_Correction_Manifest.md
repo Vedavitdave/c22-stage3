@@ -1,6 +1,6 @@
 # Stage 4 identity-correction manifest
 
-Generated 2026-09-14T10:04:05.740928+00:00 by `stage4/innovation/make_manifest.py`.
+Generated 2026-09-14T10:04:06.293815+00:00 by `stage4/innovation/make_manifest.py`.
 
 **Campaigns 67–82 outcome seal: INTACT.** Nothing listed here was produced from, or informed by, any campaign 67–82 trade, User Data row, market row or filename beyond the refusal count in the User Data audit. `STAGE4_HOLDOUT_AUTHORIZED` is `False`.
 
@@ -150,9 +150,9 @@ Hashes are of the WORKING-TREE bytes as git stores them; `.gitattributes` normal
 | `stage4/innovation/onelook/COMBINED_EXECUTION_PLAN.md` | 9,329 | `43bf9fb0dacc550d7111d048a9096617cb4b1ae2067a5c551357037398b2ecb7` |
 | `stage4/innovation/onelook/EXECUTION_COMMAND.md` | 6,445 | `3afda852c65bcadddc896cf8808d6f3442eb305311eca7657aac31408b4a59d4` |
 | `stage4/innovation/onelook/FAILURE_PROCEDURE.md` | 4,223 | `975ebd365207a11ab8dca3a58073f76832cb9c199c9852d47261788a9c1e1ebf` |
-| `stage4/innovation/onelook/PRERUN_MANIFEST.md` | 8,561 | `3bec178e58761069365cc9ce0e114fe884d365ebc1bd861895e192f4046f1cb7` |
+| `stage4/innovation/onelook/PRERUN_MANIFEST.md` | 8,561 | `33e2c715b79018a59439dd328e7391106e442d42642985fc8704b70f4e765efd` |
 | `stage4/innovation/onelook/REHEARSAL_LOG.md` | 7,143 | `dd60e4de436e3407c4fdd964b24ac83d5b0b77a19d803ec56121441d77007c45` |
-| `stage4/innovation/onelook/freeze_ref.json` | 758 | `d23d5dbca9e735508f67b3bfc1d48c914de2d92d3ab52ff5e943144cb99b92a7` |
+| `stage4/innovation/onelook/freeze_ref.json` | 758 | `bd5c6d5b8c1d5ff547a268449a8d33d3a797fea9e968f9da4c171253f36b619e` |
 | `stage4/innovation/onelook/make_prerun_manifest.py` | 12,490 | `63ff8f0729c16f36da1c617cd073fd1d14a90c63c75517852109cb3840272054` |
 | `stage4/innovation/onelook/pinned_hashes.json` | 1,902 | `fca01787323541c3467501801c28a69f93e3d429b904e52eb925324df4cf746f` |
 | `stage4/innovation/onelook/preflight.py` | 32,879 | `f97c925222876e936d96fb69444ce23366fe13cf5098848a3bb574c7c6bf64cc` |
