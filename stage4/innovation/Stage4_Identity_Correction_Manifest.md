@@ -1,6 +1,6 @@
 # Stage 4 identity-correction manifest
 
-Generated 2026-09-14T09:50:40.569456+00:00 by `stage4/innovation/make_manifest.py`.
+Generated 2026-09-14T09:50:41.112060+00:00 by `stage4/innovation/make_manifest.py`.
 
 **Campaigns 67–82 outcome seal: INTACT.** Nothing listed here was produced from, or informed by, any campaign 67–82 trade, User Data row, market row or filename beyond the refusal count in the User Data audit. `STAGE4_HOLDOUT_AUTHORIZED` is `False`.
 
@@ -150,8 +150,9 @@ Hashes are of the WORKING-TREE bytes as git stores them; `.gitattributes` normal
 | `stage4/innovation/onelook/COMBINED_EXECUTION_PLAN.md` | 9,329 | `43bf9fb0dacc550d7111d048a9096617cb4b1ae2067a5c551357037398b2ecb7` |
 | `stage4/innovation/onelook/EXECUTION_COMMAND.md` | 6,445 | `3afda852c65bcadddc896cf8808d6f3442eb305311eca7657aac31408b4a59d4` |
 | `stage4/innovation/onelook/FAILURE_PROCEDURE.md` | 4,223 | `975ebd365207a11ab8dca3a58073f76832cb9c199c9852d47261788a9c1e1ebf` |
-| `stage4/innovation/onelook/PRERUN_MANIFEST.md` | 5,558 | `cd85e2f890b3b8b82a1193881d0a5bc3980dcf108913c81eed6902b26a1cccb7` |
+| `stage4/innovation/onelook/PRERUN_MANIFEST.md` | 8,561 | `3bec178e58761069365cc9ce0e114fe884d365ebc1bd861895e192f4046f1cb7` |
 | `stage4/innovation/onelook/REHEARSAL_LOG.md` | 7,143 | `dd60e4de436e3407c4fdd964b24ac83d5b0b77a19d803ec56121441d77007c45` |
+| `stage4/innovation/onelook/freeze_ref.json` | 758 | `d23d5dbca9e735508f67b3bfc1d48c914de2d92d3ab52ff5e943144cb99b92a7` |
 | `stage4/innovation/onelook/make_prerun_manifest.py` | 12,490 | `63ff8f0729c16f36da1c617cd073fd1d14a90c63c75517852109cb3840272054` |
 | `stage4/innovation/onelook/pinned_hashes.json` | 1,902 | `83d5581ba08066ffbc9d771ab745881691fdda539b41530dbcc1b0ff06c6efaa` |
 | `stage4/innovation/onelook/preflight.py` | 31,600 | `58b7fdcf621c37fb235e8067fa4a7f98c584b60cd2b030e7c87607092c092c3a` |
@@ -196,7 +197,7 @@ Hashes are of the WORKING-TREE bytes as git stores them; `.gitattributes` normal
 | `stage4/innovation/tests/test_userdata_loader.py` | 8,752 | `13ce82b00264031c4900a3347768eab8a2d4b1d53af73db59610e0bb18ef8df8` |
 | `stage4/innovation/update_trials_log.py` | 7,552 | `de360dc8d754439d2a72ff6240adfec9334c3fdd953a041bc09be69aaba181b0` |
 
-149 tracked files under `stage4/innovation/`.
+150 tracked files under `stage4/innovation/`.
 
 ## Not committed, on purpose
 
