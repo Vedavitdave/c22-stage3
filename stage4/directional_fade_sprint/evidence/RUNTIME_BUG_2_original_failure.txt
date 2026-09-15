@@ -1,0 +1,40 @@
+==============================================================================
+C22 STAGE 4 -- DIRECTION-AWARE SELECTIVE FADE SPRINT (DEVELOPMENT ONLY)
+==============================================================================
+started (UTC): 2026-09-15T11:01:11.108873+00:00
+
+campaigns loaded : 33-66
+maximum campaign : 66  (must be <= 66)
+rows             : 46,520   accounts 502
+side audit       : {'BUY': 23509, 'SELL': 23011}  -> BUY=+1, SELL=-1
+M1 bars          : 141,665 restricted to <= 2026-07-03 16:59:10+00:00 (campaigns 33-66 range)
+identity         : 46,376/46,520 matched (99.69%), 3,579 clusters
+
+behavioural block : within-campaign statistics computed once (fold-independent);
+                    the cohort habit fallback is re-fitted inside EVERY fold on
+                    that fold's training campaigns only.
+
+features         : 27 frozen (13 directional + 14 behavioural)
+anchor bar age   : median 1.47 min (>= 1.0 by construction: only fully completed bars)
+sentinel OOS     : 40,910 rows aligned and verified (amount and reverseProfit match row-for-row)
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.10/dist-packages/pandas/core/indexes/base.py", line 3812, in get_loc
+    return self._engine.get_loc(casted_key)
+  File "pandas/_libs/index.pyx", line 167, in pandas._libs.index.IndexEngine.get_loc
+  File "pandas/_libs/index.pyx", line 196, in pandas._libs.index.IndexEngine.get_loc
+  File "pandas/_libs/hashtable_class_helper.pxi", line 7088, in pandas._libs.hashtable.PyObjectHashTable.get_item
+  File "pandas/_libs/hashtable_class_helper.pxi", line 7096, in pandas._libs.hashtable.PyObjectHashTable.get_item
+KeyError: 'prior_loss_x_log_size_ratio'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/sessions/rcw-01c5uxujnvfy6ysf8osdjm8t/mnt/c22-stage3/stage4/directional_fade_sprint/code/run_directional_fade.py", line 312, in <module>
+    raise SystemExit(main())
+  File "/sessions/rcw-01c5uxujnvfy6ysf8osdjm8t/mnt/c22-stage3/stage4/directional_fade_sprint/code/run_directional_fade.py", line 121, in main
+    * frame["prior_loss_x_log_size_ratio"])
+  File "/usr/local/lib/python3.10/dist-packages/pandas/core/frame.py", line 4113, in __getitem__
+    indexer = self.columns.get_loc(key)
+  File "/usr/local/lib/python3.10/dist-packages/pandas/core/indexes/base.py", line 3819, in get_loc
+    raise KeyError(key) from err
+KeyError: 'prior_loss_x_log_size_ratio'

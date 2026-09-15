@@ -1,0 +1,34 @@
+==============================================================================
+C22 STAGE 4 -- DIRECTION-AWARE SELECTIVE FADE SPRINT (DEVELOPMENT ONLY)
+==============================================================================
+started (UTC): 2026-09-15T11:00:29.458929+00:00
+
+campaigns loaded : 33-66
+maximum campaign : 66  (must be <= 66)
+rows             : 46,520   accounts 502
+side audit       : {'BUY': 23509, 'SELL': 23011}  -> BUY=+1, SELL=-1
+M1 bars          : 141,665 restricted to <= 2026-07-03 16:59:10+00:00 (campaigns 33-66 range)
+identity         : 46,376/46,520 matched (99.69%), 3,579 clusters
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.10/dist-packages/pandas/core/indexes/base.py", line 3812, in get_loc
+    return self._engine.get_loc(casted_key)
+  File "pandas/_libs/index.pyx", line 167, in pandas._libs.index.IndexEngine.get_loc
+  File "pandas/_libs/index.pyx", line 196, in pandas._libs.index.IndexEngine.get_loc
+  File "pandas/_libs/hashtable_class_helper.pxi", line 7088, in pandas._libs.hashtable.PyObjectHashTable.get_item
+  File "pandas/_libs/hashtable_class_helper.pxi", line 7096, in pandas._libs.hashtable.PyObjectHashTable.get_item
+KeyError: 'n_prior_stops_campaign'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/sessions/rcw-01c5uxujnvfy6ysf8osdjm8t/mnt/c22-stage3/stage4/directional_fade_sprint/code/run_directional_fade.py", line 312, in <module>
+    raise SystemExit(main())
+  File "/sessions/rcw-01c5uxujnvfy6ysf8osdjm8t/mnt/c22-stage3/stage4/directional_fade_sprint/code/run_directional_fade.py", line 84, in main
+    beh_base, habit_stats = F.build_behaviour_fold_independent(panel)
+  File "/sessions/rcw-01c5uxujnvfy6ysf8osdjm8t/mnt/c22-stage3/stage4/directional_fade_sprint/code/df_features.py", line 183, in build_behaviour_fold_independent
+    d["n_prior_stops_campaign"] = stats["n_prior_stops_campaign"]
+  File "/usr/local/lib/python3.10/dist-packages/pandas/core/frame.py", line 4113, in __getitem__
+    indexer = self.columns.get_loc(key)
+  File "/usr/local/lib/python3.10/dist-packages/pandas/core/indexes/base.py", line 3819, in get_loc
+    raise KeyError(key) from err
+KeyError: 'n_prior_stops_campaign'

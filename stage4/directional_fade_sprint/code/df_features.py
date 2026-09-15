@@ -180,7 +180,11 @@ def build_behaviour_fold_independent(panel: pd.DataFrame) -> tuple:
         d[c] = state[c]
     d["prior_loss_x_log_size_ratio"] = (
         state["prior_loss"].fillna(0).astype(float) * state["log_size_ratio"])
-    d["n_prior_stops_campaign"] = stats["n_prior_stops_campaign"]
+    # RUNTIME BUG 1, repaired before any result existed. `within_campaign_habit_stats`
+    # returns the SUFFICIENT STATISTIC `n_st`; the feature name `n_prior_stops_campaign` is
+    # produced downstream by `apply_cohort_habits`. It is therefore fold-dependent in name
+    # only and is attached with the other habit columns. Outcome-independent by
+    # construction: it is a count of prior stop placements and cannot depend on any result.
     d["mins_since_prev_close"] = _mins_since_prev_close(panel)
     return d, stats
 
@@ -198,7 +202,7 @@ def attach_fold_habits(base: pd.DataFrame, stats: pd.DataFrame, panel: pd.DataFr
     cohort = sf.fit_cohort_habits(tr)
     hab = sf.apply_cohort_habits(stats, cohort)
     out = base.copy()
-    for c in ("p_sl", "p_tp", "ell_hat_sl", "ell_hat_tp"):
+    for c in ("p_sl", "p_tp", "ell_hat_sl", "ell_hat_tp", "n_prior_stops_campaign"):
         out[c] = hab[c]
     return out[BEHAVIOUR_FEATURES], cohort
 

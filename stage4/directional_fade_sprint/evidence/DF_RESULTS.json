@@ -1,0 +1,965 @@
+{
+  "started_utc": "2026-09-15T14:10:46.634199+00:00",
+  "finished_utc": "2026-09-15T14:10:50.820010+00:00",
+  "campaigns": [
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66
+  ],
+  "max_campaign": 66,
+  "side_audit": {
+    "values": [
+      "BUY",
+      "SELL"
+    ],
+    "counts": {
+      "BUY": 23509,
+      "SELL": 23011
+    }
+  },
+  "n_scored": 34126,
+  "n_rows_with_sentinel": 40910,
+  "frozen_features": [
+    "side_sign",
+    "ret_1m",
+    "ret_5m",
+    "ret_15m",
+    "ret_30m",
+    "side_ret_5m",
+    "side_ret_15m",
+    "side_ret_30m",
+    "vol_5m",
+    "vol_30m",
+    "extension_15m",
+    "hour_sin",
+    "hour_cos",
+    "prior_loss",
+    "prior_loss_streak",
+    "log_size_ratio",
+    "prior_loss_x_log_size_ratio",
+    "drawdown_used_frac",
+    "in_drawdown",
+    "trade_number",
+    "mins_since_prev_close",
+    "p_sl",
+    "p_tp",
+    "ell_hat_sl",
+    "ell_hat_tp",
+    "n_prior_closed_campaign",
+    "n_prior_stops_campaign"
+  ],
+  "sentinel_features": [
+    "sentinel_oos",
+    "sent_x_extension",
+    "sent_x_loss_escalation"
+  ],
+  "results": {
+    "F1": {
+      "candidate": "F1",
+      "n_selected": 4476,
+      "n_people": 1020,
+      "n_campaign_accounts": 1787,
+      "lots": 672.3499999999999,
+      "lot_weighted": 0.13289209489105433,
+      "lot_ci": [
+        -16.545033531856117,
+        16.935695820717523
+      ],
+      "lot_p": 0.986,
+      "mde_80": 24.01747488028532,
+      "n_clusters": 1020,
+      "equal_weighted": -7.483119647155909,
+      "equal_ci": [
+        -33.051739971385,
+        17.247556256838962
+      ],
+      "campaigns_estimable": 24,
+      "campaigns_positive": 13,
+      "effect_drop_top3": -12.591803109875398,
+      "top2_profit_share": 0.3548116545953633,
+      "per_campaign": [
+        {
+          "campaign": 43,
+          "n": 258.0,
+          "lots": 28.430000000000003,
+          "effect_per_lot": 107.36897643334504,
+          "contribution": 3052.5
+        },
+        {
+          "campaign": 44,
+          "n": 271.0,
+          "lots": 40.09,
+          "effect_per_lot": 3.8720379146919433,
+          "contribution": 155.23000000000002
+        },
+        {
+          "campaign": 45,
+          "n": 218.0,
+          "lots": 33.36,
+          "effect_per_lot": -34.38938848920862,
+          "contribution": -1147.2299999999996
+        },
+        {
+          "campaign": 46,
+          "n": 219.0,
+          "lots": 30.930000000000007,
+          "effect_per_lot": -58.28516003879727,
+          "contribution": -1802.76
+        },
+        {
+          "campaign": 47,
+          "n": 154.0,
+          "lots": 21.18,
+          "effect_per_lot": -62.24173748819642,
+          "contribution": -1318.2800000000002
+        },
+        {
+          "campaign": 48,
+          "n": 175.0,
+          "lots": 25.51,
+          "effect_per_lot": 80.82595060760485,
+          "contribution": 2061.87
+        },
+        {
+          "campaign": 49,
+          "n": 174.0,
+          "lots": 32.330000000000005,
+          "effect_per_lot": -34.70708320445406,
+          "contribution": -1122.08
+        },
+        {
+          "campaign": 50,
+          "n": 175.0,
+          "lots": 26.34,
+          "effect_per_lot": 25.730447987851182,
+          "contribution": 677.7400000000001
+        },
+        {
+          "campaign": 51,
+          "n": 203.0,
+          "lots": 29.09,
+          "effect_per_lot": 43.83533860433139,
+          "contribution": 1275.17
+        },
+        {
+          "campaign": 52,
+          "n": 123.0,
+          "lots": 15.230000000000002,
+          "effect_per_lot": 79.03217334208794,
+          "contribution": 1203.6599999999996
+        },
+        {
+          "campaign": 53,
+          "n": 154.0,
+          "lots": 21.689999999999998,
+          "effect_per_lot": 51.05301982480407,
+          "contribution": 1107.3400000000001
+        },
+        {
+          "campaign": 54,
+          "n": 253.0,
+          "lots": 35.75000000000001,
+          "effect_per_lot": 64.6634965034965,
+          "contribution": 2311.7200000000003
+        },
+        {
+          "campaign": 55,
+          "n": 205.0,
+          "lots": 28.65,
+          "effect_per_lot": 10.142059336823733,
+          "contribution": 290.56999999999994
+        },
+        {
+          "campaign": 56,
+          "n": 243.0,
+          "lots": 34.03000000000001,
+          "effect_per_lot": -38.009991184249174,
+          "contribution": -1293.4799999999998
+        },
+        {
+          "campaign": 57,
+          "n": 191.0,
+          "lots": 29.290000000000006,
+          "effect_per_lot": 17.730624786616595,
+          "contribution": 519.3300000000002
+        },
+        {
+          "campaign": 58,
+          "n": 85.0,
+          "lots": 10.85,
+          "effect_per_lot": -45.570506912442426,
+          "contribution": -494.4400000000003
+        },
+        {
+          "campaign": 59,
+          "n": 162.0,
+          "lots": 26.250000000000004,
+          "effect_per_lot": 30.476571428571415,
+          "contribution": 800.0099999999998
+        },
+        {
+          "campaign": 60,
+          "n": 133.0,
+          "lots": 16.9,
+          "effect_per_lot": 49.29644970414202,
+          "contribution": 833.1100000000001
+        },
+        {
+          "campaign": 61,
+          "n": 184.0,
+          "lots": 35.39,
+          "effect_per_lot": -44.84882735235942,
+          "contribution": -1587.2
+        },
+        {
+          "campaign": 62,
+          "n": 162.0,
+          "lots": 28.6,
+          "effect_per_lot": -9.736713286713288,
+          "contribution": -278.47
+        },
+        {
+          "campaign": 63,
+          "n": 249.0,
+          "lots": 38.19,
+          "effect_per_lot": -76.22021471589422,
+          "contribution": -2910.85
+        },
+        {
+          "campaign": 64,
+          "n": 138.0,
+          "lots": 24.130000000000003,
+          "effect_per_lot": -3.9270617488603343,
+          "contribution": -94.75999999999988
+        },
+        {
+          "campaign": 65,
+          "n": 177.0,
+          "lots": 28.14,
+          "effect_per_lot": -105.88486140724946,
+          "contribution": -2979.6
+        },
+        {
+          "campaign": 66,
+          "n": 170.0,
+          "lots": 32.0,
+          "effect_per_lot": 25.9453125,
+          "contribution": 830.25
+        }
+      ],
+      "total_reverse_profit": 89.35000000000036,
+      "holm_p": 0.986,
+      "paired_vs_p4": {
+        "difference": -2.7313110090895902,
+        "ci": [
+          -19.280599680381876,
+          14.093215598898599
+        ],
+        "p_value": 0.752
+      }
+    },
+    "F2": {
+      "candidate": "F2",
+      "n_selected": 2671,
+      "n_people": 849,
+      "n_campaign_accounts": 1206,
+      "lots": 367.70000000000005,
+      "lot_weighted": -12.914577100897468,
+      "lot_ci": [
+        -41.58574150410938,
+        14.226886688239153
+      ],
+      "lot_p": 0.3585,
+      "mde_80": 39.91565550965078,
+      "n_clusters": 849,
+      "equal_weighted": -13.333577741365085,
+      "equal_ci": [
+        -53.1512300769156,
+        25.26863562796566
+      ],
+      "campaigns_estimable": 24,
+      "campaigns_positive": 11,
+      "effect_drop_top3": -29.206852444038372,
+      "top2_profit_share": 0.4040295271809226,
+      "per_campaign": [
+        {
+          "campaign": 43,
+          "n": 134.0,
+          "lots": 16.54,
+          "effect_per_lot": 147.23155985489723,
+          "contribution": 2435.21
+        },
+        {
+          "campaign": 44,
+          "n": 111.0,
+          "lots": 11.799999999999999,
+          "effect_per_lot": 98.35338983050848,
+          "contribution": 1160.57
+        },
+        {
+          "campaign": 45,
+          "n": 90.0,
+          "lots": 13.130000000000003,
+          "effect_per_lot": -63.5171363290175,
+          "contribution": -833.9799999999999
+        },
+        {
+          "campaign": 46,
+          "n": 72.0,
+          "lots": 10.910000000000002,
+          "effect_per_lot": -47.33822181484876,
+          "contribution": -516.46
+        },
+        {
+          "campaign": 47,
+          "n": 76.0,
+          "lots": 10.41,
+          "effect_per_lot": -169.21421709894327,
+          "contribution": -1761.5199999999995
+        },
+        {
+          "campaign": 48,
+          "n": 168.0,
+          "lots": 22.730000000000004,
+          "effect_per_lot": 38.028596568411785,
+          "contribution": 864.3900000000001
+        },
+        {
+          "campaign": 49,
+          "n": 97.0,
+          "lots": 13.32,
+          "effect_per_lot": -56.954954954954964,
+          "contribution": -758.6400000000001
+        },
+        {
+          "campaign": 50,
+          "n": 105.0,
+          "lots": 13.220000000000002,
+          "effect_per_lot": -32.25794251134644,
+          "contribution": -426.45000000000005
+        },
+        {
+          "campaign": 51,
+          "n": 96.0,
+          "lots": 9.88,
+          "effect_per_lot": -32.511133603238825,
+          "contribution": -321.20999999999964
+        },
+        {
+          "campaign": 52,
+          "n": 85.0,
+          "lots": 10.110000000000001,
+          "effect_per_lot": 73.16518298714145,
+          "contribution": 739.7000000000002
+        },
+        {
+          "campaign": 53,
+          "n": 95.0,
+          "lots": 9.020000000000003,
+          "effect_per_lot": 36.176274944567616,
+          "contribution": 326.31
+        },
+        {
+          "campaign": 54,
+          "n": 100.0,
+          "lots": 11.01,
+          "effect_per_lot": 113.13351498637604,
+          "contribution": 1245.6000000000001
+        },
+        {
+          "campaign": 55,
+          "n": 83.0,
+          "lots": 9.680000000000001,
+          "effect_per_lot": -200.8605371900826,
+          "contribution": -1944.33
+        },
+        {
+          "campaign": 56,
+          "n": 116.0,
+          "lots": 15.09,
+          "effect_per_lot": -43.71901921802518,
+          "contribution": -659.72
+        },
+        {
+          "campaign": 57,
+          "n": 46.0,
+          "lots": 7.09,
+          "effect_per_lot": 23.787023977433016,
+          "contribution": 168.6500000000001
+        },
+        {
+          "campaign": 58,
+          "n": 80.0,
+          "lots": 11.15,
+          "effect_per_lot": -90.9354260089686,
+          "contribution": -1013.93
+        },
+        {
+          "campaign": 59,
+          "n": 121.0,
+          "lots": 18.7,
+          "effect_per_lot": -22.418716577540103,
+          "contribution": -419.2299999999999
+        },
+        {
+          "campaign": 60,
+          "n": 110.0,
+          "lots": 15.670000000000003,
+          "effect_per_lot": 60.98532227185704,
+          "contribution": 955.64
+        },
+        {
+          "campaign": 61,
+          "n": 118.0,
+          "lots": 19.03,
+          "effect_per_lot": 25.63531266421439,
+          "contribution": 487.83999999999986
+        },
+        {
+          "campaign": 62,
+          "n": 129.0,
+          "lots": 19.18,
+          "effect_per_lot": -71.20020855057352,
+          "contribution": -1365.6200000000001
+        },
+        {
+          "campaign": 63,
+          "n": 157.0,
+          "lots": 22.630000000000003,
+          "effect_per_lot": -41.99116217410518,
+          "contribution": -950.2600000000002
+        },
+        {
+          "campaign": 64,
+          "n": 136.0,
+          "lots": 22.810000000000002,
+          "effect_per_lot": 4.31170539237176,
+          "contribution": 98.34999999999985
+        },
+        {
+          "campaign": 65,
+          "n": 199.0,
+          "lots": 30.32,
+          "effect_per_lot": -95.23713720316624,
+          "contribution": -2887.5900000000006
+        },
+        {
+          "campaign": 66,
+          "n": 147.0,
+          "lots": 24.270000000000003,
+          "effect_per_lot": 25.8751545117429,
+          "contribution": 627.9900000000002
+        }
+      ],
+      "total_reverse_profit": -4748.69,
+      "holm_p": 0.717,
+      "paired_vs_p4": {
+        "difference": -15.778780204878112,
+        "ci": [
+          -42.846922468125875,
+          11.493246122202507
+        ],
+        "p_value": 0.254
+      }
+    },
+    "fade_nothing": {
+      "candidate": "fade_nothing",
+      "n_selected": 0,
+      "lot_weighted": 0.0,
+      "note": "fade nothing: $0 by construction"
+    },
+    "fade_everything": {
+      "candidate": "fade_everything",
+      "n_selected": 34126,
+      "n_people": 2807,
+      "n_campaign_accounts": 6090,
+      "lots": 6756.24,
+      "lot_weighted": -3.35799349934283,
+      "lot_ci": [
+        -9.120814484926923,
+        2.84820886527826
+      ],
+      "lot_p": 0.2845,
+      "mde_80": 8.700088508427248,
+      "n_clusters": 2807,
+      "equal_weighted": -8.033259987257848,
+      "equal_ci": [
+        -16.168360933295034,
+        0.8428510808624254
+      ],
+      "campaigns_estimable": 24,
+      "campaigns_positive": 10,
+      "effect_drop_top3": -6.915001371696498,
+      "top2_profit_share": 0.37112666370546077,
+      "per_campaign": [
+        {
+          "campaign": 43,
+          "n": 1404.0,
+          "lots": 180.81,
+          "effect_per_lot": -6.5741385985288465,
+          "contribution": -1188.6700000000008
+        },
+        {
+          "campaign": 44,
+          "n": 1577.0,
+          "lots": 276.93,
+          "effect_per_lot": 9.633373054562526,
+          "contribution": 2667.7700000000004
+        },
+        {
+          "campaign": 45,
+          "n": 1255.0,
+          "lots": 221.62,
+          "effect_per_lot": 31.612038624672863,
+          "contribution": 7005.86
+        },
+        {
+          "campaign": 46,
+          "n": 1390.0,
+          "lots": 240.95000000000002,
+          "effect_per_lot": -2.581780452376011,
+          "contribution": -622.0799999999999
+        },
+        {
+          "campaign": 47,
+          "n": 986.0,
+          "lots": 175.38000000000002,
+          "effect_per_lot": -2.9772494013000337,
+          "contribution": -522.15
+        },
+        {
+          "campaign": 48,
+          "n": 1469.0,
+          "lots": 265.28000000000003,
+          "effect_per_lot": -22.123680639324483,
+          "contribution": -5868.969999999999
+        },
+        {
+          "campaign": 49,
+          "n": 1367.0,
+          "lots": 262.90999999999997,
+          "effect_per_lot": -34.32250580046404,
+          "contribution": -9023.730000000001
+        },
+        {
+          "campaign": 50,
+          "n": 1171.0,
+          "lots": 217.66000000000003,
+          "effect_per_lot": 28.310668014334283,
+          "contribution": 6162.1
+        },
+        {
+          "campaign": 51,
+          "n": 1165.0,
+          "lots": 243.34000000000003,
+          "effect_per_lot": -17.289060573682914,
+          "contribution": -4207.120000000001
+        },
+        {
+          "campaign": 52,
+          "n": 987.0,
+          "lots": 174.69,
+          "effect_per_lot": -5.508672505581318,
+          "contribution": -962.3100000000004
+        },
+        {
+          "campaign": 53,
+          "n": 1063.0,
+          "lots": 177.38,
+          "effect_per_lot": 31.161292141165855,
+          "contribution": 5527.389999999999
+        },
+        {
+          "campaign": 54,
+          "n": 1511.0,
+          "lots": 296.24,
+          "effect_per_lot": -13.181170672427763,
+          "contribution": -3904.790000000001
+        },
+        {
+          "campaign": 55,
+          "n": 1222.0,
+          "lots": 225.62,
+          "effect_per_lot": -20.681854445527883,
+          "contribution": -4666.240000000001
+        },
+        {
+          "campaign": 56,
+          "n": 1732.0,
+          "lots": 324.65,
+          "effect_per_lot": -28.583767133836446,
+          "contribution": -9279.720000000001
+        },
+        {
+          "campaign": 57,
+          "n": 1256.0,
+          "lots": 264.28,
+          "effect_per_lot": 2.8573861056455314,
+          "contribution": 755.150000000001
+        },
+        {
+          "campaign": 58,
+          "n": 1263.0,
+          "lots": 274.06000000000006,
+          "effect_per_lot": 4.881485806027875,
+          "contribution": 1337.8199999999997
+        },
+        {
+          "campaign": 59,
+          "n": 1490.0,
+          "lots": 302.51,
+          "effect_per_lot": 18.95659647614955,
+          "contribution": 5734.5599999999995
+        },
+        {
+          "campaign": 60,
+          "n": 1575.0,
+          "lots": 301.25,
+          "effect_per_lot": 10.13188381742739,
+          "contribution": 3052.2300000000014
+        },
+        {
+          "campaign": 61,
+          "n": 1573.0,
+          "lots": 378.75,
+          "effect_per_lot": 5.250244224422443,
+          "contribution": 1988.5300000000002
+        },
+        {
+          "campaign": 62,
+          "n": 1602.0,
+          "lots": 390.75,
+          "effect_per_lot": -22.532616762635957,
+          "contribution": -8804.62
+        },
+        {
+          "campaign": 63,
+          "n": 1715.0,
+          "lots": 357.74,
+          "effect_per_lot": -6.412674009056856,
+          "contribution": -2294.0699999999997
+        },
+        {
+          "campaign": 64,
+          "n": 1696.0,
+          "lots": 363.19000000000005,
+          "effect_per_lot": 3.440705966573967,
+          "contribution": 1249.6299999999992
+        },
+        {
+          "campaign": 65,
+          "n": 1746.0,
+          "lots": 377.95000000000005,
+          "effect_per_lot": -7.420505357851564,
+          "contribution": -2804.579999999999
+        },
+        {
+          "campaign": 66,
+          "n": 1911.0,
+          "lots": 462.29999999999995,
+          "effect_per_lot": -8.694354315379623,
+          "contribution": -4019.399999999999
+        }
+      ],
+      "total_reverse_profit": -22687.410000000003
+    },
+    "P4_gate": {
+      "candidate": "P4_gate",
+      "n_selected": 4217,
+      "n_people": 1261,
+      "n_campaign_accounts": 1873,
+      "lots": 1107.61,
+      "lot_weighted": 2.8642031039806444,
+      "lot_ci": [
+        -10.268416609961077,
+        16.030808953987865
+      ],
+      "lot_p": 0.6745,
+      "mde_80": 18.81009796183283,
+      "n_clusters": 1261,
+      "equal_weighted": -1.4075996789585683,
+      "equal_ci": [
+        -22.263389636919307,
+        18.640356170334364
+      ],
+      "campaigns_estimable": 24,
+      "campaigns_positive": 12,
+      "effect_drop_top3": -5.384089839015058,
+      "top2_profit_share": 0.3980324222046076,
+      "per_campaign": [
+        {
+          "campaign": 43,
+          "n": 160.0,
+          "lots": 27.53,
+          "effect_per_lot": 98.12204867417363,
+          "contribution": 2701.3
+        },
+        {
+          "campaign": 44,
+          "n": 179.0,
+          "lots": 38.91,
+          "effect_per_lot": 19.501156515034697,
+          "contribution": 758.7900000000001
+        },
+        {
+          "campaign": 45,
+          "n": 118.0,
+          "lots": 26.720000000000006,
+          "effect_per_lot": -16.604790419161695,
+          "contribution": -443.6800000000006
+        },
+        {
+          "campaign": 46,
+          "n": 198.0,
+          "lots": 48.22,
+          "effect_per_lot": 29.118622978017413,
+          "contribution": 1404.0999999999997
+        },
+        {
+          "campaign": 47,
+          "n": 115.0,
+          "lots": 26.78,
+          "effect_per_lot": -6.6829723674383965,
+          "contribution": -178.97000000000025
+        },
+        {
+          "campaign": 48,
+          "n": 160.0,
+          "lots": 32.300000000000004,
+          "effect_per_lot": -36.94303405572756,
+          "contribution": -1193.2600000000002
+        },
+        {
+          "campaign": 49,
+          "n": 152.0,
+          "lots": 37.69,
+          "effect_per_lot": -44.33112231361104,
+          "contribution": -1670.84
+        },
+        {
+          "campaign": 50,
+          "n": 148.0,
+          "lots": 35.63,
+          "effect_per_lot": 2.31069323603705,
+          "contribution": 82.3300000000001
+        },
+        {
+          "campaign": 51,
+          "n": 141.0,
+          "lots": 34.36,
+          "effect_per_lot": -42.58643771827707,
+          "contribution": -1463.27
+        },
+        {
+          "campaign": 52,
+          "n": 135.0,
+          "lots": 31.9,
+          "effect_per_lot": 28.01536050156739,
+          "contribution": 893.6899999999997
+        },
+        {
+          "campaign": 53,
+          "n": 155.0,
+          "lots": 34.35,
+          "effect_per_lot": 40.53420669577875,
+          "contribution": 1392.3500000000001
+        },
+        {
+          "campaign": 54,
+          "n": 168.0,
+          "lots": 42.05,
+          "effect_per_lot": -7.218073721759809,
+          "contribution": -303.5199999999999
+        },
+        {
+          "campaign": 55,
+          "n": 156.0,
+          "lots": 38.730000000000004,
+          "effect_per_lot": -24.172992512264397,
+          "contribution": -936.2200000000001
+        },
+        {
+          "campaign": 56,
+          "n": 218.0,
+          "lots": 61.980000000000004,
+          "effect_per_lot": -15.808325266214906,
+          "contribution": -979.8
+        },
+        {
+          "campaign": 57,
+          "n": 153.0,
+          "lots": 43.38,
+          "effect_per_lot": -42.67150760719225,
+          "contribution": -1851.09
+        },
+        {
+          "campaign": 58,
+          "n": 104.0,
+          "lots": 30.6,
+          "effect_per_lot": 25.3218954248366,
+          "contribution": 774.85
+        },
+        {
+          "campaign": 59,
+          "n": 153.0,
+          "lots": 43.92,
+          "effect_per_lot": 80.26775956284153,
+          "contribution": 3525.36
+        },
+        {
+          "campaign": 60,
+          "n": 153.0,
+          "lots": 37.93,
+          "effect_per_lot": 61.17374110203006,
+          "contribution": 2320.32
+        },
+        {
+          "campaign": 61,
+          "n": 257.0,
+          "lots": 74.58,
+          "effect_per_lot": 0.06784660766961884,
+          "contribution": 5.060000000000173
+        },
+        {
+          "campaign": 62,
+          "n": 205.0,
+          "lots": 60.76,
+          "effect_per_lot": -0.24341672152733124,
+          "contribution": -14.790000000000646
+        },
+        {
+          "campaign": 63,
+          "n": 205.0,
+          "lots": 58.96,
+          "effect_per_lot": -16.346506105834465,
+          "contribution": -963.79
+        },
+        {
+          "campaign": 64,
+          "n": 255.0,
+          "lots": 75.31,
+          "effect_per_lot": 3.0240339928296347,
+          "contribution": 227.73999999999978
+        },
+        {
+          "campaign": 65,
+          "n": 254.0,
+          "lots": 73.71,
+          "effect_per_lot": -33.53615520282187,
+          "contribution": -2471.95
+        },
+        {
+          "campaign": 66,
+          "n": 275.0,
+          "lots": 91.31,
+          "effect_per_lot": 17.059577264264593,
+          "contribution": 1557.71
+        }
+      ],
+      "total_reverse_profit": 3172.420000000001
+    }
+  },
+  "overlap": [
+    {
+      "a": "F1",
+      "b": "F1",
+      "intersection": 4476,
+      "jaccard": 1.0
+    },
+    {
+      "a": "F1",
+      "b": "F2",
+      "intersection": 1566,
+      "jaccard": 0.28059487547034584
+    },
+    {
+      "a": "F1",
+      "b": "P4",
+      "intersection": 1116,
+      "jaccard": 0.1472878447934539
+    },
+    {
+      "a": "F2",
+      "b": "F1",
+      "intersection": 1566,
+      "jaccard": 0.28059487547034584
+    },
+    {
+      "a": "F2",
+      "b": "F2",
+      "intersection": 2671,
+      "jaccard": 1.0
+    },
+    {
+      "a": "F2",
+      "b": "P4",
+      "intersection": 809,
+      "jaccard": 0.1330810988649449
+    },
+    {
+      "a": "P4",
+      "b": "F1",
+      "intersection": 1116,
+      "jaccard": 0.1472878447934539
+    },
+    {
+      "a": "P4",
+      "b": "F2",
+      "intersection": 809,
+      "jaccard": 0.1330810988649449
+    },
+    {
+      "a": "P4",
+      "b": "P4",
+      "intersection": 4217,
+      "jaccard": 1.0
+    }
+  ],
+  "f1_params": {
+    "epsilon": 1.35,
+    "alpha": 1.0,
+    "max_iter": 1000
+  },
+  "f2_params": {
+    "loss": "huber",
+    "n_estimators": 100,
+    "learning_rate": 0.05,
+    "max_depth": 2,
+    "min_samples_leaf": 100,
+    "random_state": 42
+  },
+  "n_boot": 2000,
+  "seed": 42,
+  "inner_percentile": 90.0
+}

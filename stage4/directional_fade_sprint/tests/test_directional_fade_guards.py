@@ -223,7 +223,7 @@ def test_the_threshold_never_sees_the_scored_campaign():
         d["amount"] = 0.1
         return d
 
-    M.inner_threshold(build, F.FROZEN_FEATURES, [33, 34, 35, 36], M.fit_f1)
+    M.inner_pass(build, [33, 34, 35, 36], F.FROZEN_FEATURES, M.fit_f1)
     assert seen, "the inner walk-forward never ran"
     for s in seen:
         assert max(s) < 36, f"inner fold saw campaign {max(s)}, at or beyond the target"

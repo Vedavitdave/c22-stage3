@@ -65,7 +65,55 @@ FITTERS = {"F1": fit_f1, "F2": fit_f2}
 # walk-forward
 # ---------------------------------------------------------------------------
 
-def inner_threshold(build, features: list, train_campaigns: list, fitter) -> float | None:
+def inner_pass(build, campaigns, features: list, fitter, cache_dir=None, tag="",
+               progress=None) -> pd.DataFrame:
+    """ONE expanding inner pass: for each campaign k, predict k from campaigns < k.
+
+    PERFORMANCE REPAIR, mathematically identical to the per-outer-fold nested loop the
+    protocol describes. For outer campaign c, "inner walk-forward predictions within the
+    outer training campaigns" are exactly the rows of this pass with campaign < c, because
+    each row's prediction was already fitted on campaigns strictly earlier than its own.
+    Recomputing that pass inside every outer fold reproduces identical numbers at O(n^2)
+    fits instead of O(n); the nested version did not finish. No definition changes, and no
+    result existed when this was written.
+    """
+    import pathlib as _pl
+    cs = sorted(campaigns)
+    out = []
+    for i in range(2, len(cs)):
+        c = cs[i]
+        ck = (_pl.Path(cache_dir) / f"inner_{tag}_{c}.pkl") if cache_dir else None
+        if ck is not None and ck.exists():
+            out.append(pd.read_pickle(ck))
+            continue
+        inner = build(cs[:i])
+        tr = inner[inner["campaign"].isin(cs[:i])]
+        te = inner[inner["campaign"] == c]
+        if len(tr) < 200 or len(te) == 0:
+            continue
+        pp, m = fitter(tr[features], tr["target"].to_numpy(float),
+                       tr["amount"].to_numpy(float))
+        block = pd.DataFrame({"campaign": c,
+                              "pred": m.predict(pp.transform(te[features]))},
+                             index=te.index)
+        if ck is not None:
+            pd.to_pickle(block, ck)
+        if progress:
+            progress(f"    inner fold {c}: {len(block):,} rows")
+        out.append(block)
+    return pd.concat(out) if out else pd.DataFrame(columns=["campaign", "pred"])
+
+
+def threshold_from_inner(inner_preds: pd.DataFrame, train_campaigns) -> float | None:
+    """90th percentile of the inner out-of-sample predictions belonging to the training era."""
+    sub = inner_preds[inner_preds["campaign"].isin(list(train_campaigns))]
+    if len(sub) < 100:
+        return None
+    return float(np.percentile(sub["pred"].to_numpy(float), INNER_PERCENTILE))
+
+
+def _legacy_inner_threshold(build, features: list, train_campaigns: list,
+                            fitter) -> float | None:
     """90th percentile of INNER walk-forward out-of-sample predictions.
 
     The threshold is a property of the training era alone. The scored campaign's outcomes
@@ -91,12 +139,19 @@ def inner_threshold(build, features: list, train_campaigns: list, fitter) -> flo
     return float(np.percentile(allp, INNER_PERCENTILE)) if len(allp) >= 100 else None
 
 
-def walk_forward(build, campaigns, features: list, name: str) -> pd.DataFrame:
+def walk_forward(build, campaigns, features: list, name: str,
+                 progress=None, cache_dir=None) -> pd.DataFrame:
     """Expanding walk-forward. `build(train_campaigns)` returns the matrix with the four
     habit columns fitted on exactly those campaigns, so nothing later ever informs a fold."""
     fitter = FITTERS[name]
     campaigns = sorted(campaigns)
     outer = [c for c in campaigns if c >= OUTER_MIN_CAMPAIGN]
+    if progress:
+        progress(f"  {name}: one expanding inner pass over {len(campaigns)} campaigns")
+    inner_preds = inner_pass(build, campaigns, features, fitter,
+                             cache_dir=cache_dir, tag=name, progress=progress)
+    if progress:
+        progress(f"  {name}: inner pass done, {len(inner_preds):,} out-of-sample rows")
     rows = []
     for c in outer:
         train_cs = [x for x in campaigns if x < c]
@@ -106,7 +161,7 @@ def walk_forward(build, campaigns, features: list, name: str) -> pd.DataFrame:
         if len(tr) < 500 or len(te) == 0:
             rows.append(pd.DataFrame({"campaign": c, "available": False}, index=te.index))
             continue
-        thr = inner_threshold(build, features, train_cs, fitter)
+        thr = threshold_from_inner(inner_preds, train_cs)
         if thr is None:
             rows.append(pd.DataFrame({"campaign": c, "available": False}, index=te.index))
             continue
@@ -114,6 +169,8 @@ def walk_forward(build, campaigns, features: list, name: str) -> pd.DataFrame:
                        tr["amount"].to_numpy(float))
         pred = m.predict(pp.transform(te[features]))
         sel = (pred > thr) & (pred > 0.0)
+        if progress:
+            progress(f"    campaign {c}: threshold {thr:+.4f}, selected {int(sel.sum())}")
         rows.append(pd.DataFrame({"campaign": c, "available": True, "pred": pred,
                                   "threshold": thr, "selected": sel}, index=te.index))
     out = pd.concat(rows) if rows else pd.DataFrame()

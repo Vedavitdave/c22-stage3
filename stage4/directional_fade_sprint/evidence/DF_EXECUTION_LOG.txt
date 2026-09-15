@@ -1,0 +1,38 @@
+==============================================================================
+C22 STAGE 4 -- DIRECTION-AWARE SELECTIVE FADE SPRINT (DEVELOPMENT ONLY)
+==============================================================================
+started (UTC): 2026-09-15T14:10:46.634199+00:00
+[cache] reusing deterministic feature build from /sessions/rcw-01c5uxujnvfy6ysf8osdjm8t/c22_df_cache/df_built.pkl
+campaigns 33-66, 46,520 rows, 40,910 rows carry an out-of-sample Sentinel score
+[cache] reusing F1 walk-forward from /sessions/rcw-01c5uxujnvfy6ysf8osdjm8t/c22_df_cache/df_wf_F1.pkl
+
+F1: scored 34,126 rows over campaigns 43-66; selected 4,476
+[cache] reusing F2 walk-forward from /sessions/rcw-01c5uxujnvfy6ysf8osdjm8t/c22_df_cache/df_wf_F2.pkl
+
+F2: scored 34,126 rows over campaigns 43-66; selected 2,671
+
+==============================================================================
+RESULTS -- development walk-forward, campaigns 43-66
+==============================================================================
+candidate             n    cov%      lots     $/lot                95% CI    raw p   Holm p   +camp
+F1                4,476   13.12     672.3     +0.13      [-16.55, +16.94]   0.9860   0.9860  13/24 
+F2                2,671    7.83     367.7    -12.91      [-41.59, +14.23]   0.3585   0.7170  11/24 
+fade_everything  34,126  100.00    6756.2     -3.36        [-9.12, +2.85]   0.2845       --  10/24 
+P4_gate           4,217   12.36    1107.6     +2.86      [-10.27, +16.03]   0.6745       --  12/24 
+fade_nothing          0    0.00       0.0      0.00                    --       --       --      --
+
+scored universe  : 34,126 trades
+
+F1: equal-weighted -7.48/lot [-33.05, +17.25] | MDE(80%) 24.02/lot | clusters 1,020 | drop-top-3 -12.59/lot | top-2 profit share 0.355
+
+F2: equal-weighted -13.33/lot [-53.15, +25.27] | MDE(80%) 39.92/lot | clusters 849 | drop-top-3 -29.21/lot | top-2 profit share 0.404
+F1 vs P4 paired difference: -2.73/lot [-19.28, +14.09]  p=0.7520
+F2 vs P4 paired difference: -15.78/lot [-42.85, +11.49]  p=0.2540
+
+SELECTION OVERLAP
+  F1 & F2: 1,566 trades  jaccard 0.2806
+  F1 & P4: 1,116 trades  jaccard 0.1473
+  F2 & F1: 1,566 trades  jaccard 0.2806
+  F2 & P4: 809 trades  jaccard 0.1331
+  P4 & F1: 1,116 trades  jaccard 0.1473
+  P4 & F2: 809 trades  jaccard 0.1331

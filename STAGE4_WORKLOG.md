@@ -466,3 +466,32 @@ Closed two ways: `onelook_run/` is now clear (the byte-identical copy with its r
 **OUTPUTS — 11 files**, log sha256 `839875ded1d10a1221d669532d1a7cf814b94b38c8e182dc4a94de689d1f7091`, each file hashed in `onelook_run/RESULT_MANIFEST.md`.
 
 **THE SEAL IS SPENT.** The one-look test has been used. No rerun, no retune, no new subgroup, no reinterpretation of the registered verdict rules. Not merged to `main`, not emailed, not submitted.
+
+### 2026-09-15 22:15 SGT (14:15 UTC) — Direction-aware selective fade sprint: **BOTH CANDIDATES REJECTED**
+
+- **Agent:** Claude (Opus 5, Cowork)
+- **Authorisation:** one strictly bounded exploratory sprint, development-only, on branch `stage4-directional-fade-sprint`.
+- **Outcome in one line:** **No direction-aware fade candidate met the predeclared robustness bar. Sentinel remains the sole validated Stage 4 model.**
+- **Scope:** campaigns **33–66 only**, maximum campaign **66**, 46,520 rows, 502 accounts. **No campaign 67–82 file was opened, read, hashed or counted by this sprint or any of its tests**, and no 67–82 result informed any feature, threshold, model or interpretation. The completed one-look outputs were committed unchanged first, at `653c01d`.
+
+**Commits.** `653c01d` post-run results (one-look preserved) → `9ad50eb` pre-run lock (protocol, code, 35 guards, **before any result existed**) → results commit below.
+
+**Results — development walk-forward, campaigns 43–66, scored universe 34,126 trades**
+
+| candidate | n | coverage | $/lot | 95% CI | Holm p | MDE(80%) | + campaigns |
+|---|---:|---:|---:|---|---:|---:|---:|
+| F1 directional linear | 4,476 | 13.12% | **+0.13** | [−16.55, +16.94] | 0.9860 | 24.02 | 13/24 |
+| F2 nonlinear + Sentinel | 2,671 | 7.83% | **−12.91** | [−41.59, +14.23] | 0.7170 | 39.92 | 11/24 |
+| fade everything | 34,126 | 100% | −3.36 | [−9.12, +2.85] | — | — | 10/24 |
+| locked P4 gate | 4,217 | 12.36% | +2.86 | [−10.27, +16.03] | — | — | 12/24 |
+| fade nothing | 0 | 0% | 0.00 | — | — | — | — |
+
+**Promotion: F1 fails 5 of 11 criteria; F2 fails 6 of 11.** Both fail CI-excludes-zero, Holm p, effect ≥ MDE, campaign consistency (required 16 of 24) and the drop-best-three test (F1 −12.59/lot, F2 −29.21/lot). Neither beats P4: F1 −2.73/lot (p 0.75), F2 −15.78/lot (p 0.25). Equal-weighted F1 −7.48, F2 −13.33. Top-2 profit share 0.355 and 0.404. Selection overlap is low — F1∩F2 Jaccard 0.28, each vs P4 0.15 and 0.13.
+
+**A null at this design's power, not proof no edge exists.** MDEs of $24 and $40 per lot dwarf anything observed; a real $5/lot edge would be invisible. The informative detail: F1's largest standardised coefficient is on `side_ret_15m`, the side-aligned 15-minute return — the model did find the quantity this sprint was built to test most informative, and it still produced no economic edge.
+
+**Three leaks and bugs found in my own code, all before any result existed.** (1) Cohort habit constants were being fitted once over all 33–66; the fallback is now re-fitted inside every outer **and** inner fold on that fold's training campaigns only. (2) The audited `market.attach` admits the in-progress minute containing the trade — minor for breach risk, fatal for a directional model — so the new features anchor on the last bar with `t_bar + 1min <= t_trade`; observed median anchor age 1.46 min. The audited function was not modified. (3) Two runtime bugs and one O(n²)→O(n) performance repair, each with the original failure preserved and the superseded implementation retained as `_legacy_inner_threshold`.
+
+**Guards: 35/35 passing**, including a truncation test deleting every bar from entry onward, a future-market mutation test, completed-bar-only anchoring, side-sign auditing, identity and compliance columns refused on presence, and a test proving the inner threshold never sees the campaign it will score.
+
+**Not done, deliberately:** no third model, no threshold change, no feature change, no subgroup search, no favourable-tier inspection. Not merged into `main` or `stage4-innovation-sprint`.

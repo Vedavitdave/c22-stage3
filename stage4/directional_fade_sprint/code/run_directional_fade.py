@@ -41,14 +41,26 @@ def main(argv=None) -> int:
     ap.add_argument("--market-file", required=True)
     ap.add_argument("--sentinel-wf", required=True,
                     help="existing outer-walk-forward Sentinel/SPR-A3 predictions")
+    ap.add_argument("--cache", default=None,
+                    help="OUTSIDE the repo. Feature-construction checkpoint so the run can "
+                         "be resumed across the execution shell's time limit. Infrastructure "
+                         "only: the cached frames are the same deterministic features.")
+    ap.add_argument("--only", default=None, choices=["F1", "F2"],
+                    help="run one model; results are combined by --report")
+    ap.add_argument("--report", action="store_true",
+                    help="combine cached per-model results and emit every deliverable")
     a = ap.parse_args(argv)
     EV.mkdir(parents=True, exist_ok=True)
     started = datetime.now(timezone.utc)
 
     def say(*x):
         line = " ".join(str(v) for v in x)
-        print(line)
+        print(line, flush=True)
         _LOG.append(line)
+
+    cache = Path(a.cache) if a.cache else None
+    if cache:
+        cache.mkdir(parents=True, exist_ok=True)
 
     say("=" * 78)
     say("C22 STAGE 4 -- DIRECTION-AWARE SELECTIVE FADE SPRINT (DEVELOPMENT ONLY)")
@@ -56,6 +68,18 @@ def main(argv=None) -> int:
     say(f"started (UTC): {started.isoformat()}")
 
     # ------------------------------------------------------------------ 1. LOAD
+    built = cache / "df_built.pkl" if cache else None
+    if built and built.exists():
+        say(f"[cache] reusing deterministic feature build from {built}")
+        blob = pd.read_pickle(built)
+        panel, frame, beh_base, habit_stats, side_audit, n_sent = (
+            blob["panel"], blob["frame"], blob["beh_base"], blob["habit_stats"],
+            blob["side_audit"], blob["n_sent"])
+        F.assert_dev_scope(panel["campaign"].unique(), "cached panel")
+        say(f"campaigns {int(panel.campaign.min())}-{int(panel.campaign.max())}, "
+            f"{len(panel):,} rows, {n_sent:,} rows carry an out-of-sample Sentinel score")
+        return _stage2(say, a, panel, frame, beh_base, habit_stats, side_audit, n_sent,
+                       started, cache)
     panel = F.load_dev_panel(a.trades_dir)
     say(f"\ncampaigns loaded : {int(panel.campaign.min())}-{int(panel.campaign.max())}")
     say(f"maximum campaign : {int(panel.campaign.max())}  (must be <= {F.DEV_MAX})")
@@ -116,30 +140,58 @@ def main(argv=None) -> int:
         f"(amount and reverseProfit match row-for-row)")
     frame["sentinel_oos"] = np.nan
     frame.loc[common, "sentinel_oos"] = wf.loc[common, "SPR-A3"].to_numpy()
-    frame["sent_x_extension"] = frame["sentinel_oos"] * frame["extension_15m"]
-    frame["sent_x_loss_escalation"] = (frame["sentinel_oos"]
-                                       * frame["prior_loss_x_log_size_ratio"])
+    # RUNTIME BUG 2, repaired before any result existed. The two predeclared interactions
+    # multiply the Sentinel score by one market-direction column and one BEHAVIOURAL column,
+    # and the behavioural block is joined per fold -- so they cannot be computed here.
+    # They are now built inside the per-fold builder, which is also where they belong: the
+    # behavioural half is fold-dependent, so the interaction is too.
     n_sent = int(frame["sentinel_oos"].notna().sum())
     say(f"                   {n_sent:,} rows carry a usable score; F2's universe is "
         f"restricted to these (declared in the protocol)")
+    if built:
+        pd.to_pickle({"panel": panel, "frame": frame, "beh_base": beh_base,
+                      "habit_stats": habit_stats, "side_audit": side_audit,
+                      "n_sent": n_sent}, built)
+        say(f"[cache] feature build checkpointed to {built}")
+    return _stage2(say, a, panel, frame, beh_base, habit_stats, side_audit, n_sent,
+                   started, cache)
 
-    # ------------------------------------------------------------ 4. THE TWO MODELS
+
+def _stage2(say, a, panel, frame, beh_base, habit_stats, side_audit, n_sent, started,
+            cache):
+    import df_features as F
+    import df_models as M
+
     def make_builder(row_mask):
         def build(train_campaigns):
             beh, _ = F.attach_fold_habits(beh_base, habit_stats, panel, train_campaigns)
             out = frame.join(beh)
             F.assert_allowed_inputs(out[F.FROZEN_FEATURES], F.FROZEN_FEATURES,
                                     "per-fold frozen matrix")
+            out["sent_x_extension"] = out["sentinel_oos"] * out["extension_15m"]
+            out["sent_x_loss_escalation"] = (out["sentinel_oos"]
+                                             * out["prior_loss_x_log_size_ratio"])
             return out[row_mask]
         return build
 
     results, selections, feats_by_name = {}, {}, {}
     all_campaigns = sorted(frame["campaign"].unique())
-    for name, feats, mask in (
-            ("F1", F.FROZEN_FEATURES, pd.Series(True, index=frame.index)),
+    todo = [("F1", F.FROZEN_FEATURES, pd.Series(True, index=frame.index)),
             ("F2", F.FROZEN_FEATURES + F.SENTINEL_FEATURES,
-             frame["sentinel_oos"].notna())):
-        wfres = M.walk_forward(make_builder(mask), all_campaigns, feats, name)
+             frame["sentinel_oos"].notna())]
+    if a.only:
+        todo = [t for t in todo if t[0] == a.only]
+    for name, feats, mask in todo:
+        cached = cache / f"df_wf_{name}.pkl" if cache else None
+        if cached and cached.exists() and not a.only:
+            wfres = pd.read_pickle(cached)
+            say(f"[cache] reusing {name} walk-forward from {cached}")
+        else:
+            wfres = M.walk_forward(make_builder(mask), all_campaigns, feats, name,
+                                   progress=say, cache_dir=cache)
+            if cached:
+                pd.to_pickle(wfres, cached)
+                say(f"[cache] {name} walk-forward checkpointed")
         sel = pd.Series(False, index=frame.index)
         sel.loc[wfres.index] = wfres["selected"].to_numpy()
         selections[name] = sel
@@ -152,6 +204,11 @@ def main(argv=None) -> int:
             f"selected {int(sel.sum()):,}")
         if unavail:
             say(f"    UNAVAILABLE folds (insufficient inner history): {unavail}")
+
+    if a.only:
+        say(f"\n[stage] {a.only} complete and checkpointed. Re-invoke without --only to "
+            f"combine both models and emit the deliverables.")
+        return 0
 
     # --------------------------------------------------------------- 5. COMPARATORS
     scored_mask = pd.Series(False, index=frame.index)
@@ -168,6 +225,9 @@ def main(argv=None) -> int:
     beh_final, cohort_final = F.attach_fold_habits(beh_base, habit_stats, panel,
                                                    all_campaigns)
     frame_full = frame.join(beh_final)
+    frame_full["sent_x_extension"] = frame_full["sentinel_oos"] * frame_full["extension_15m"]
+    frame_full["sent_x_loss_escalation"] = (frame_full["sentinel_oos"]
+                                            * frame_full["prior_loss_x_log_size_ratio"])
     _write(say, frame_full, scored, selections, comparators, results, side_audit, started,
            n_sent, panel, feats_by_name, beh_base, habit_stats, all_campaigns)
     return 0

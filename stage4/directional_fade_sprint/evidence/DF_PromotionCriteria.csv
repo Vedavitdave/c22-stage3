@@ -1,0 +1,23 @@
+candidate,criterion,result,detail
+F1,1  all guards pass,PASS,35/35 passed
+F1,2  coverage in 5-15%,PASS,13.12%
+F1,3  lot-weighted > 0,PASS,+0.13/lot
+F1,"4  95% CI excludes zero, positive side",FAIL,"[-16.55, +16.94]"
+F1,5  Holm-adjusted p < 0.05,FAIL,0.9860
+F1,6  effect >= 80% MDE,FAIL,+0.13 vs MDE 24.02
+F1,7  positive in >= 16 of 24,FAIL,13/24
+F1,8  positive after dropping best 3,FAIL,-12.59/lot
+F1,9  top-2 campaigns < 50% of profit,PASS,0.355
+F1,10 not created by very low coverage,PASS,13.12% coverage
+F1,11 explainable and runnable at entry,PASS,all inputs are pre-entry; linear or depth-2 trees
+F2,1  all guards pass,PASS,35/35 passed
+F2,2  coverage in 5-15%,PASS,7.83%
+F2,3  lot-weighted > 0,FAIL,-12.91/lot
+F2,"4  95% CI excludes zero, positive side",FAIL,"[-41.59, +14.23]"
+F2,5  Holm-adjusted p < 0.05,FAIL,0.7170
+F2,6  effect >= 80% MDE,FAIL,-12.91 vs MDE 39.92
+F2,7  positive in >= 16 of 24,FAIL,11/24
+F2,8  positive after dropping best 3,FAIL,-29.21/lot
+F2,9  top-2 campaigns < 50% of profit,PASS,0.404
+F2,10 not created by very low coverage,PASS,7.83% coverage
+F2,11 explainable and runnable at entry,PASS,all inputs are pre-entry; linear or depth-2 trees
