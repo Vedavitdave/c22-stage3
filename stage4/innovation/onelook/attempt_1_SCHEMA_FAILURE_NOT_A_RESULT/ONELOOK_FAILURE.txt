@@ -1,0 +1,19 @@
+THE COMBINED ONE-LOOK RUN FAILED BEFORE COMPLETION.
+
+started (UTC): 2026-09-14T10:10:08.881184+00:00
+failed  (UTC): 2026-09-14T10:10:11.643892+00:00
+rehearsal    : False
+
+Traceback (most recent call last):
+  File "/sessions/rcw-01c5uxujnvfy6ysf8osdjm8t/mnt/c22-stage3/stage4/innovation/run_final_onelook.py", line 309, in main
+    roster = I.load_user_data(a.user_data_dir, dev_max=dev_max, verbose=False)
+  File "/sessions/rcw-01c5uxujnvfy6ysf8osdjm8t/mnt/c22-stage3/stage4/innovation/identity.py", line 267, in load_user_data
+    d = _read_account_email(f)
+  File "/sessions/rcw-01c5uxujnvfy6ysf8osdjm8t/mnt/c22-stage3/stage4/innovation/identity.py", line 227, in _read_account_email
+    _check_columns(cols, path)
+  File "/sessions/rcw-01c5uxujnvfy6ysf8osdjm8t/mnt/c22-stage3/stage4/innovation/identity.py", line 242, in _check_columns
+    raise IdentityError(
+identity.IdentityError: USER DATA SCHEMA ERROR in Campaign 78 Data 14 Aug 2026 Traders only (1D).xlsx: missing required column(s) ['account']. Found ['account_id', 'email', 'ip_address_(sign_up)', 'ip_address_(tl_user_activity)', 'device_id', 'platform', 'device_type']. Refusing to guess which column holds the identity.
+
+
+NO RESULT IS REPORTED AND NO PARTIAL OUTPUT SURVIVES. Every number this run produced -- Sentinel, fade, compliance, logs, JSON, CSV and manifest alike -- was computed inside a private staging directory that has been deleted. A partial one-look run is not a result, and showing one arm of it would invite exactly the decision the pre-registration exists to prevent. Preserve this file, change nothing, and take it to Vedavit.

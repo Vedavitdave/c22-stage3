@@ -1142,3 +1142,58 @@ def test_an_authorised_run_requires_the_seal_edit_to_actually_be_present(monkeyp
     }[a])
     with pytest.raises(PF.PreflightError, match="authorisation edit"):
         PF.check_git_state(_rep(), allow_seal_edit=True)
+
+
+# ===================================================================================
+# the output destination must be clear BEFORE the seal opens
+# ===================================================================================
+#
+# `_publish` refuses to overwrite an existing result -- but at the END, after the seal is
+# open and every number computed, and the failure handler then destroys the staging
+# directory and writes ONELOOK_FAILURE.txt. A single leftover file in the destination would
+# therefore spend the one-look test on housekeeping and report it as a failed run.
+#
+# Attempt 1 left exactly such a file. This gate turns that into a cheap refusal.
+
+def test_a_non_empty_output_directory_refuses_before_any_data_is_read(tmp_path):
+    out = tmp_path / "onelook_run"
+    out.mkdir()
+    (out / "ONELOOK_FAILURE.txt").write_text("a leftover from a previous attempt")
+    with pytest.raises(PF.PreflightError, match="output destination is clear"):
+        PF.check_output_destination(_rep(), str(out), rehearsing=False)
+
+
+def test_an_absent_or_empty_output_directory_passes(tmp_path):
+    PF.check_output_destination(_rep(), str(tmp_path / "nothing_here"), rehearsing=False)
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    PF.check_output_destination(_rep(), str(empty), rehearsing=False)
+
+
+def test_a_rehearsal_may_overwrite_its_own_previous_output(tmp_path):
+    """Rehearsals are run repeatedly by design; only the real run is written once."""
+    out = tmp_path / "rehearsal"
+    out.mkdir()
+    (out / "REHEARSAL_RESULT.json").write_text("{}")
+    PF.check_output_destination(_rep(), str(out), rehearsing=True)
+
+
+def test_the_real_onelook_output_directory_is_clear_right_now():
+    """The retry must not be able to trip over attempt 1's leftovers.
+
+    Attempt 1's failure record is preserved byte-for-byte in
+    `onelook/attempt_1_SCHEMA_FAILURE_NOT_A_RESULT/`, with its sha256 recorded there and in
+    the worklog. `onelook_run/` is the retry's destination and must be clear.
+    """
+    archive = REPO / "stage4/innovation/onelook/attempt_1_SCHEMA_FAILURE_NOT_A_RESULT"
+    preserved = archive / "ONELOOK_FAILURE.txt"
+    assert preserved.exists(), "attempt 1's failure record must be preserved"
+    import hashlib
+    assert hashlib.sha256(preserved.read_bytes()).hexdigest() == (
+        "900ad38ae6c517c7996dbf610217720302bc550214b7d6967cc32a3053924de1"), (
+        "the preserved failure record is not byte-identical to the original")
+    run_dir = REPO / "stage4/innovation/onelook/onelook_run"
+    leftovers = sorted(q.name for q in run_dir.iterdir()) if run_dir.is_dir() else []
+    assert not leftovers, (
+        f"the retry's output directory still contains {leftovers}; preflight would refuse "
+        f"the run, and discovering that after the seal opened would waste the test")

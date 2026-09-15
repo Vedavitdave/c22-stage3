@@ -32,7 +32,7 @@
   "official": false,
   "hurdle": 0.0,
   "meaning": "positive point estimate, neither significant nor consistent",
-  "run_utc": "2026-09-14T10:03:34.985036+00:00",
+  "run_utc": "2026-09-15T06:05:56.529012+00:00",
   "artifact_sha256": "c2db51e173aa01b5d4cb47c157bffad6f53c8a41b0df966b844d2b7c6323fca6",
   "python": "3.10.12",
   "pandas": "2.3.3",

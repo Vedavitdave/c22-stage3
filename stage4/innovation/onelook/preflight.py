@@ -624,8 +624,36 @@ def verify_integrity(rep: PreflightReport, *, authorised_run: bool,
     return {"seal_source": sealstate, "locked": locked, "models": models}
 
 
+def check_output_destination(rep: PreflightReport, out_dir: str, *, rehearsing: bool) -> dict:
+    """The real run's output directory must not already contain files.
+
+    WHY THIS IS A PREFLIGHT GATE AND NOT A PUBLICATION CHECK
+    --------------------------------------------------------
+    `_publish` already refuses to overwrite an existing result. But it refuses at the END,
+    after the seal has been opened and every number computed -- and the failure handler then
+    destroys the staging directory and writes ONELOOK_FAILURE.txt. A leftover file in the
+    destination would therefore spend the one-look test on a housekeeping error and report
+    it as a failed run.
+
+    Attempt 1 left exactly such a file: `onelook_run/ONELOOK_FAILURE.txt`. Checking here
+    turns a catastrophic late failure into a cheap refusal before a sealed byte is read.
+    """
+    out = Path(out_dir)
+    existing = sorted(q.name for q in out.iterdir()) if out.is_dir() else []
+    if existing and not rehearsing:
+        rep.fail("output destination is clear",
+                 f"{out_dir} already contains {existing[:5]}. A one-look result is written "
+                 f"once. Archive the existing directory and remove it before the run; "
+                 f"discovering this after the seal opens would waste the test on "
+                 f"housekeeping.")
+    rep.ok("output destination is clear",
+           f"{out_dir} " + ("does not exist yet" if not out.is_dir()
+                            else f"exists with {len(existing)} entr(y/ies), rehearsal"))
+    return {"out_dir": out_dir, "pre_existing_entries": existing}
+
+
 def run(trades_dir: str, user_data_dir: str, *, rehearsing: bool,
-        rehearsal_skip_provenance: bool = False) -> dict:
+        rehearsal_skip_provenance: bool = False, out_dir: str | None = None) -> dict:
     """The whole gate. Returns the report; raises PreflightError on the first failure.
 
     Order matters. The source-state check runs FIRST, so an in-memory patch of the
@@ -646,8 +674,11 @@ def run(trades_dir: str, user_data_dir: str, *, rehearsing: bool,
     canonical = not rehearsal_skip_provenance
     locked = check_locked_artefacts(rep, canonical=canonical)
     models = check_model_and_sources(rep, canonical=canonical)
+    dest = ({} if out_dir is None
+            else check_output_destination(rep, out_dir, rehearsing=rehearsing))
     scope = ({} if rehearsing
              else assert_holdout_scope(rep, trades_dir, user_data_dir))
     return {"report": rep.as_dict(), "git": git, "locked": locked, "models": models,
             "seal_source": sealstate, "implementation_freeze": freeze,
+            "output_destination": dest,
             "holdout_scope": scope, "rehearsal": bool(rehearsing)}

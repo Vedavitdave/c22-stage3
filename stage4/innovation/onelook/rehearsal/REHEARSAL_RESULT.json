@@ -1,6 +1,6 @@
 {
-  "run_utc_started": "2026-09-14T10:02:43.365951+00:00",
-  "run_utc_finished": "2026-09-14T10:03:35.312666+00:00",
+  "run_utc_started": "2026-09-15T06:05:30.528661+00:00",
+  "run_utc_finished": "2026-09-15T06:05:56.691662+00:00",
   "rehearsal": true,
   "campaigns": [
     51,
@@ -66,7 +66,7 @@
         {
           "check": "working tree",
           "status": "PASS",
-          "detail": "SKIPPED -- rehearsal only (3 uncommitted path(s)); enforced for the real run"
+          "detail": "SKIPPED -- rehearsal only (13 uncommitted path(s)); enforced for the real run"
         },
         {
           "check": "locked v1.3 artefacts byte-identical (working-tree bytes)",
@@ -102,14 +102,19 @@
           "check": "pinned implementation hashes (working-tree bytes)",
           "status": "PASS",
           "detail": "18 files unchanged"
+        },
+        {
+          "check": "output destination is clear",
+          "status": "PASS",
+          "detail": "stage4/innovation/onelook/rehearsal exists with 4 entr(y/ies), rehearsal"
         }
       ],
       "all_passed": true,
-      "n_checks": 16
+      "n_checks": 17
     },
     "git": {
-      "head": "bdc7cb0560515a50e5ea08516530127c2def1810",
-      "origin": "bdc7cb0560515a50e5ea08516530127c2def1810",
+      "head": "45e8f2f47d9d296cd0648e24d0c103f57b65baad",
+      "origin": "45e8f2f47d9d296cd0648e24d0c103f57b65baad",
       "main": "0251f76658c8e8134e37b6e86afb0de63e83b0d6",
       "branch": "stage4-innovation-sprint",
       "authorised_commit": "",
@@ -125,7 +130,7 @@
       "artifact_sha256": "23bd28b23736dbb1502aff97c777d6339c21a1725e67b96734b43e0f08c58566",
       "baseline_constants_sha256": "7bc6dc35798813273bfe650992b4b6d8768fa0320cff7f0c814ea3d9009a82c3",
       "scorer_sha256": "3696b1c23a3c11bf1511c39d643d9b10fa84bb77fbd9f2e017e09fb85b7cc8bf",
-      "identity_loader_sha256": "5117e165a84f23b9d362e5804f5a8a8ea867b344945b831918c71f783b1e6697",
+      "identity_loader_sha256": "452298e0ba6bb0017d11e5178f502ba22d8957b1e737d94c0372dad1157dde68",
       "pinned_sources": {
         "stage4/code/features.py": "8bf38e6ef6444ba01d10b6c8ae6d578e55f791aaddce31ad4cc2ba9241d3ac4d",
         "stage4/code/run_holdout.py": "1bd03591b8e67da803b997c0f44f8413ebc85d701d4f7b70e292e1bd5b89ce0b",
@@ -135,12 +140,12 @@
         "stage4/code/validate.py": "7a97ff55d00df8b0841c5938a0e98489029828d03cc87ac197c0345f9892b79a",
         "stage4/code/walkforward.py": "4586999b76403843c29c851f387007cdda4a5b25aadf1ad1cd2ac3905b3ea78f",
         "stage4/innovation/compliance.py": "797336c4b057bd405ec671cf14efb9cc13f5493361e80e130bac8f7a732d8c7e",
-        "stage4/innovation/identity.py": "5117e165a84f23b9d362e5804f5a8a8ea867b344945b831918c71f783b1e6697",
-        "stage4/innovation/onelook/preflight.py": "f97c925222876e936d96fb69444ce23366fe13cf5098848a3bb574c7c6bf64cc",
+        "stage4/innovation/identity.py": "452298e0ba6bb0017d11e5178f502ba22d8957b1e737d94c0372dad1157dde68",
+        "stage4/innovation/onelook/preflight.py": "ccbad9e4ac9093220800725685fb9277f5dcc90f17a1167585e4b60f18e00fd1",
         "stage4/innovation/onelook/sentinel_holdout.py": "7d06aa5047961d4b43db27cd39811d9e1b6b5501408c22222058a540a18ef93d",
         "stage4/innovation/onelook/staged_identity.py": "982cb4542de6f33d05ca6e1d338176c242830c987bfed4be71ca05f645478f20",
         "stage4/innovation/person_cluster.py": "d05dc366521dab984bfd9afaaaca5a842ee71524d8adf0055804f6b6ac16216f",
-        "stage4/innovation/run_final_onelook.py": "291f1e1466323c978e992e4fd6f9b78d60314e18d58f0a177c9da914afbc3f6c",
+        "stage4/innovation/run_final_onelook.py": "0b10287bdcae4eb897da5f0a168fc0b2da403f3fb085e2921c7cd2a7997515ff",
         "stage4/innovation/run_model_a.py": "984fbefe81ae26423e6d4d2fa12a815cbfaafa5282e9a9d7bbc84a508c48916e",
         "stage4/innovation/sentinel/sentinel.py": "3696b1c23a3c11bf1511c39d643d9b10fa84bb77fbd9f2e017e09fb85b7cc8bf",
         "stage4/innovation/sprint_features.py": "909f2244e7251b51386c25d66eeebf5560829a629337e2920b4abd584cecb0fd",
@@ -154,6 +159,15 @@
     },
     "implementation_freeze": {
       "skipped": "rehearsal"
+    },
+    "output_destination": {
+      "out_dir": "stage4/innovation/onelook/rehearsal",
+      "pre_existing_entries": [
+        "REHEARSAL_LOG.txt",
+        "REHEARSAL_RESULT.json",
+        "RESULT_MANIFEST.md",
+        "fade"
+      ]
     },
     "holdout_scope": {},
     "rehearsal": true
@@ -174,7 +188,7 @@
       "artifact_sha256": "23bd28b23736dbb1502aff97c777d6339c21a1725e67b96734b43e0f08c58566",
       "baseline_constants_sha256": "7bc6dc35798813273bfe650992b4b6d8768fa0320cff7f0c814ea3d9009a82c3",
       "scorer_sha256": "3696b1c23a3c11bf1511c39d643d9b10fa84bb77fbd9f2e017e09fb85b7cc8bf",
-      "identity_loader_sha256": "5117e165a84f23b9d362e5804f5a8a8ea867b344945b831918c71f783b1e6697"
+      "identity_loader_sha256": "452298e0ba6bb0017d11e5178f502ba22d8957b1e737d94c0372dad1157dde68"
     },
     "checks": {
       "checks": [

@@ -312,3 +312,119 @@ This is a **third independent reason the authorised run could not have run**, al
 - **Tests:** **512 passing, 1 skipped, zero warnings** (251 innovation, 216 + 1 skip locked Stage 4, 45 frozen Stage 3). Eleven new: eight parametrised porcelain forms, the exact stripped-first-line regression, the clean-tree-is-not-authorised case, and the previously-skipped end-to-end authorised path now running for real.
 - **Process note:** `preflight.py` is a pinned source, so this could not ride in a manifest commit. It required a **new implementation freeze** and a new manifest commit referencing it, which is the contract working rather than an inconvenience.
 - **Not done, deliberately:** the holdout was **not** executed, no Campaign 67–82 file was opened, `STAGE4_HOLDOUT_AUTHORIZED` is `False`, and every test that edits `seal.py` restores the exact original bytes in a `finally` and asserts the restore.
+
+### 2026-09-14 18:10 SGT (10:10 UTC) — **AUTHORISED ONE-LOOK RUN ATTEMPTED — REFUSED AT STAGE A, EXIT 3. NO OUTCOME READ. TEST NOT SPENT.**
+
+- **Agent:** Claude (Opus 5, Cowork)
+- **Authorisation:** Vedavit, verbatim: `VEDAVIT_AUTHORIZES_LOCKED_ONE_LOOK_RUN`, naming `45e8f2f47d9d296cd0648e24d0c103f57b65baad` as the authorised commit.
+- **Outcome in one line:** every preflight gate passed, the seal opened, and the run **failed 2.8 seconds later inside the identity-only read** because C22 changed the User Data schema at campaign 78. **No outcome column was ever opened. No metric was computed. No result exists. The one-look test is NOT spent.**
+
+**Preflight — all seven conditions verified before any access**
+
+| # | check | result |
+|---|---|---|
+| 1 | branch | `stage4-innovation-sprint` |
+| 2 | `HEAD` = `origin/stage4-innovation-sprint` = authorised commit | all three `45e8f2f47d9d296cd0648e24d0c103f57b65baad` |
+| 3 | working tree | clean |
+| 4 | both integrity manifests | `MANIFEST OK — 0 problems`; `PRE-RUN MANIFEST OK — 0 problems` |
+| 5 | locked `main` | `0251f76658c8e8134e37b6e86afb0de63e83b0d6` |
+| 6 | source authorisation change | `git diff --stat` = `stage4/code/seal.py | 2 +-`, one file, one line, `False` → `True` |
+| 7 | Campaign 67–82 files | User Trades 16/16 (`.csv`); User Data 16/16 (`.csv` + `.xlsx`); no gaps, no duplicates — **filenames only, nothing opened** |
+
+The runner's own preflight then passed **20 checks** independently and opened the seal.
+
+**The failure, preserved verbatim** (`onelook_run/ONELOOK_FAILURE.txt`)
+
+```
+identity.IdentityError: USER DATA SCHEMA ERROR in Campaign 78 Data 14 Aug 2026 Traders only (1D).xlsx:
+missing required column(s) ['account']. Found ['account_id', 'email', 'ip_address_(sign_up)',
+'ip_address_(tl_user_activity)', 'device_id', 'platform', 'device_type'].
+Refusing to guess which column holds the identity.
+```
+
+started 10:10:08.881 UTC, failed 10:10:11.643 UTC — **2.76 seconds**, inside `run_final_onelook.py:309`, which is the **Stage A identity read**.
+
+**Exactly what was read from campaigns 67–82, and what was not**
+
+- **Read:** `accountId` from the 16 trade files (the staged identity-only read; campaign taken from the filename) — the same column class as the authorised metadata count of 11 Sep. `account` and `email` from User Data campaigns **67–77**, the loader having died on 78.
+- **Additionally, as a minimal non-outcome diagnostic after the failure:** the **column NAMES** of all 16 User Data files. No row value was read, printed or retained; no trade file was touched. This is strictly less access than the authorised run had already performed on those same files, and it is what established the scope below.
+- **NOT read:** any price, P&L, timestamp, lot size, stop, target, label or any other outcome column, from any campaign, at any point. No feature was built, no model scored, no metric computed, no fade test run, no compliance count taken.
+
+**Scope of C22's schema change** (column names only)
+
+| campaigns | identity column | other columns |
+|---|---|---|
+| 67, 72, 77 (`.csv`) | `account` | `challenge_type_id`, `telegram_username`, `ip_address` |
+| 68–71, 73–76 (`.xlsx`) | `account` | `ip address` |
+| **78–82** (`.xlsx`) | **`account_id`** | `ip address (sign up)`, `ip address (tl user activity)`, `device id`, `platform`, `device type` |
+
+`email` is present in all 16. The break is a **C22 data-format change from campaign 78 onward**, not a defect in the loader: the loader refused to guess which column holds the identity, which is what it was written to do.
+
+**Why this cost nothing.** The staged pre-outcome read added in `63cf6b9` (fix 4) is the only reason this is recoverable. Before that change the runner loaded the full panel — every outcome column with it — *before* touching identity. The identical failure would then have occurred **after** campaigns 67–82 outcomes were in memory, and the one-look test would have been spent on a crash. It failed at the cheapest possible moment instead.
+
+**Atomicity held.** Exit 3. The output directory contains **exactly one file**, `ONELOOK_FAILURE.txt`. No log, no result JSON, no manifest, no CSV, no `fade/` directory, and no staging directory left behind — verified.
+
+**State after the attempt**
+
+- `STAGE4_HOLDOUT_AUTHORIZED` **restored to `False`** via `git checkout -- stage4/code/seal.py`; verified.
+- `HEAD` still `45e8f2f`; `main` still `0251f76`; no commit made; nothing pushed.
+- Working tree carries only the untracked `stage4/innovation/onelook/onelook_run/`.
+- **Nothing was patched, retuned, refitted or rerun.**
+
+**Campaign 67–82 analytical outcome seal: INTACT.** No outcome, effect, relationship or model result from those campaigns has been viewed, computed, retained or used in any design decision. What was read is identity and schema metadata only, itemised above.
+
+**Decision required from Vedavit — not taken here.** The loader needs to accept `account_id` as an alias for `account`. That is a one-line change to a normalisation map, it is outcome-blind, and it cannot advantage any hypothesis — but it is a change to code on the evaluation path made *after* the seal was opened, and under the one-look discipline that is Vedavit's call, not the operator's. The relevant question from `FAILURE_PROCEDURE.md` — *could the failure have depended on what was in the data?* — has an unusually clean answer here: **no.** It depended on a column name, no outcome column was opened, and no number was computed, so a corrected re-attempt would still be a first look at the outcomes. Recorded so the judgement is auditable rather than assumed.
+
+### 2026-09-15 13:25 SGT (05:25 UTC) — Schema adapter, Excel read-path privacy fix, and a correction to my own record
+
+- **Agent:** Claude (Opus 5, Cowork)
+- **Authorisation:** correct and re-freeze the execution package. **NOT** authorised to rerun the Campaign 67–82 evaluation, and it was not rerun. `STAGE4_HOLDOUT_AUTHORIZED` is `False` and was never flipped during this work.
+- **C22 source authority, recorded verbatim (15 Sep 2026):** *"Yes that's correct. It's simply renamed."* — `account_id` in User Data campaigns 78–82 is the renamed `account`, identical meaning, joining within campaign to `accountId` in User Trades. C22 also reiterated that account ids are reused each campaign and that email identifies repeat participants. **This was used to fix a loader and for nothing else.** No model, feature, threshold, subgroup or hypothesis was added, tuned or selected from it. The already-declared returning-versus-first-appearance split and compliance reporting are unchanged and remain the only things touching repeat participation.
+- **No Campaign 67–82 file was opened during this patch or any of its tests.** All work used synthetic fixtures or campaigns 33–66.
+
+**1. CORRECTION TO THIS LOG — the Excel read path was not what I said it was**
+
+The 14 September entries state that only `account` and `email` values were read from User Data. **For the `.csv` files that was true. For the `.xlsx` files it was false, and the claim was mine.** `_read_account_email` ran `pd.read_excel(path, dtype=str)` — materialising the **entire sheet** — and selected two columns afterwards. The module's own docstring said `ip_address`, `telegram_username` and `challenge_type_id` were "never loaded into memory". They were.
+
+The accurate statement, which replaces the earlier one:
+
+- During attempt 1, for every `.xlsx` User Data file read before the failure, **all columns including IP-address metadata briefly entered process memory**.
+- They were **not printed, not retained, not written to disk, not used as features and not used analytically**. The process exited 2.76 seconds in.
+- **No User Trades outcome field** — P&L, price, `amount`, timestamp, stop, target or label — **was opened at any point.**
+- Therefore the **analytical outcome seal and the one-look test remain intact.** The correction is about a privacy claim, not about the evidentiary status of the test.
+- The raw `ONELOOK_FAILURE.txt` is **unaltered**.
+
+A privacy claim that does not match the code is worse than no claim, because it stops anyone looking. Vedavit found this by reading the code rather than the docstring.
+
+**2. The read path, corrected and measured**
+
+Both formats now do header-then-body. Column **names** may be inspected — they must be, to detect the account spelling and refuse a bad column. Only the **values** of the detected account column and `email` are materialised.
+
+`pd.read_excel(usecols=...)` was **not** used, because it does not do what it looks like it does: instrumenting `OpenpyxlReader.get_sheet_data` shows pandas reads every cell into Python lists and applies `usecols` afterwards. Using it would have let me restate the same false claim in a milder form. The `.xlsx` body read is now openpyxl in read-only mode restricted to the column window spanning the two wanted columns, keeping only those two cells per row. Stated exactly: cells outside the window are never yielded; cells inside it between the two targets are yielded by the row parser and discarded un-retained. A zip-backed XML parser must walk a row to reach the cells it wants, and this log does not claim otherwise.
+
+**3. The schema adapter**
+
+Exactly one of `account` | `account_id`; `email` required; both normalised to canonical `account`. **Neither present → refuse. Both present → refuse.** A precedence rule would be a fact I invented; the rename is a fact C22 supplied. `(campaign, accountId)` remains the join key, normalised email remains the person identifier, and `accountId` alone is still never persistent across campaigns.
+
+**4. A regression the synthetic tests could not see**
+
+Moving the header read to openpyxl made the unknown-column guard refuse **every real development file**. C22's `.xlsx` files carry a trailing empty column — campaign 33's header is `('ACCOUNT', 'EMAIL', 'IP ADDRESS', None)` — which pandas hides and openpyxl reports faithfully. Trailing empty headers are now dropped; an empty header **before** a populated one is still refused, because that is a real column with a missing name. Found by running against campaigns 33–66, not by fixtures.
+
+**5. Proof the change moved nothing**
+
+- **Roster equivalence:** old and new loaders run over all 34 development User Data files produce frames that are `.equals()` and hash identically — `194013b140d2a19e243f8dcd7777f43d3b4f9bf84a09a1cfe9409e03167cd341`, 15,874 rows.
+- **Rehearsal equivalence:** the `sentinel`, `compliance`, `identity_coverage_pre_outcome` and `staged_vs_panel` sections of `REHEARSAL_RESULT.json` differ from the pre-patch run by **zero leaves** at 1e-12.
+- **Scientific lock:** locked tree diff vs `0251f76` = **0 lines**. Protocol v1.3, holdout protocol v2, the Sentinel artefact (`model_sha256 07682fe5…`, `artifact_sha256 23bd28b2…`, bands Amber 0.5065737175, Red 0.6109729552, Critical 0.6997293641), the Stage 4 model artefact, `run_holdout.py`, `validate.py`, `walkforward.py`, `strategy.py`, `features.py`, `sprint_features.py`, `run_model_a.py`, `person_cluster.py` and `sentinel.py` are all **byte-identical to `cabdf7c`**.
+
+**6. Attempt 1 preserved**
+
+`onelook/attempt_1_SCHEMA_FAILURE_NOT_A_RESULT/ONELOOK_FAILURE.txt`, sha256 `900ad38ae6c517c7996dbf610217720302bc550214b7d6967cc32a3053924de1`, byte-identical to the original, with a README stating plainly that it is **not a model result** and that no outcome was read, no model scored and no metric computed. A retry writes to `onelook_run/` and cannot reach it.
+
+- **Tests:** **545 passing, 6 skipped, zero warnings** — 284 innovation, 216 + 1 skip locked Stage 4, 45 frozen Stage 3. New file `test_userdata_schema_adapter.py`, **32 tests**, plus 4 output-destination tests in `test_onelook_runner.py` (see 7 below). The schema-adapter tests cover: both schemas × both formats, canonical equivalence, the three refusals, both-columns refusal, exact-string preservation, many-to-one join with no row multiplication, conflicting-mapping failure, account-id reuse across campaigns, openpyxl-boundary instrumentation proving the body read window, a proof that `pd.read_excel` is never on the xlsx body path, PII-leak guards, and the trailing-blank-header regression.
+- **Not done, deliberately:** the flag was not flipped, the sealed evaluation was not rerun, and no methodological change was made. Awaiting Vedavit's separate authorisation for the retry.
+
+**7. A landmine found while archiving attempt 1 — and closed**
+
+`_publish` refuses to overwrite an existing result, but it refuses at the **end**, after the seal is open and every number computed; `_record_failure` then destroys the staging directory and writes `ONELOOK_FAILURE.txt`. Attempt 1 had left exactly one file in `onelook_run/`. **A retry would have computed the entire evaluation correctly and then thrown it away on a housekeeping error, reporting it as a failed run and spending the one-look test.**
+
+Closed two ways: `onelook_run/` is now clear (the byte-identical copy with its recorded hash lives in the archive), and preflight gained a gate — `check_output_destination` — that refuses a non-empty destination **before a sealed byte is read**, converting a catastrophic late failure into a cheap refusal. A rehearsal may still overwrite its own output, because rehearsals are run repeatedly by design. Four tests cover it, including one asserting the preserved file's sha256 and that `onelook_run/` is empty.

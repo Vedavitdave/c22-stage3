@@ -2,11 +2,11 @@
 ==============================================================================
 C22 STAGE 4 -- COMBINED ONE-LOOK RUN  *** REHEARSAL, SEAL CLOSED ***
 ==============================================================================
-started (UTC)   : 2026-09-14T10:02:43.365951+00:00
+started (UTC)   : 2026-09-15T06:05:30.528661+00:00
 python 3.10.12  pandas 2.3.3  numpy 2.2.6
 campaigns       : 51-66
 seal            : INTACT
-preflight       : 16 checks, all passed
+preflight       : 17 checks, all passed
 seal.py source  : canonical (working tree identical to the committed False version)
 
 *** PROVENANCE CHECKS SKIPPED (--rehearsal-allow-dirty). Clean-tree,
@@ -100,7 +100,7 @@ C22 STAGE 4 -- DEVELOPMENT REHEARSAL OF THE ONE-LOOK WORKFLOW
 *** No campaign above 66 is read. The seal stays closed. Every number
 *** below is development data and carries no verdict weight.
 
-run started (UTC): 2026-09-14T10:03:21.165633+00:00
+run started (UTC): 2026-09-15T06:05:49.660699+00:00
 python 3.10.12  pandas 2.3.3  numpy 2.2.6
 Campaigns 67-82 seal: INTACT
 artifact sha256 : c2db51e173aa01b5d4cb47c157bffad6f53c8a41b0df966b844d2b7c6323fca6
@@ -255,9 +255,9 @@ POST-RUN RE-VERIFICATION
   model_sha256    : 07682fe5f1562d053c675334be09924584defd967b7c28c2652ab73623986564
   artifact_sha256 : 23bd28b23736dbb1502aff97c777d6339c21a1725e67b96734b43e0f08c58566
   scorer_sha256   : 3696b1c23a3c11bf1511c39d643d9b10fa84bb77fbd9f2e017e09fb85b7cc8bf
-  identity loader : 5117e165a84f23b9d362e5804f5a8a8ea867b344945b831918c71f783b1e6697
+  identity loader : 452298e0ba6bb0017d11e5178f502ba22d8957b1e737d94c0372dad1157dde68
   seal.py source  : canonical (working tree identical to the committed False version)
   10 integrity checks re-run after the computation, by the same code that ran before it
   every pinned implementation file is unchanged since preflight
 
-finished (UTC): 2026-09-14T10:03:35.312666+00:00
+finished (UTC): 2026-09-15T06:05:56.691662+00:00

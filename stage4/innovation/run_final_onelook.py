@@ -258,7 +258,8 @@ def main(argv=None) -> int:
                 "--rehearsal-allow-dirty is a rehearsal-only relaxation and can never "
                 "apply to the real run")
         pre = PF.run(a.trades_dir, a.user_data_dir, rehearsing=rehearsing,
-                     rehearsal_skip_provenance=bool(a.rehearsal_allow_dirty))
+                     rehearsal_skip_provenance=bool(a.rehearsal_allow_dirty),
+                     out_dir=a.out_dir)
     except PF.PreflightError as e:
         # Refusal is the ONLY thing printed immediately. No output directory is created,
         # no staging directory exists, and no file of any kind is written.
