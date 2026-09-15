@@ -1,0 +1,950 @@
+{
+  "run_utc_started": "2026-09-15T10:26:15.474065+00:00",
+  "run_utc_finished": "2026-09-15T10:27:23.503380+00:00",
+  "rehearsal": false,
+  "campaigns": [
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82
+  ],
+  "preflight": {
+    "report": {
+      "checks": [
+        {
+          "check": "committed seal.py is the locked False version",
+          "status": "PASS",
+          "detail": "9b5f85e701b4925d"
+        },
+        {
+          "check": "seal.py working-tree state: authorised-edit",
+          "status": "PASS",
+          "detail": "line 33: False -> True, and nothing else"
+        },
+        {
+          "check": "loaded flag agrees with the source file",
+          "status": "PASS",
+          "detail": "True"
+        },
+        {
+          "check": "authorisation",
+          "status": "PASS",
+          "detail": "both independent gates satisfied"
+        },
+        {
+          "check": "branch",
+          "status": "PASS",
+          "detail": "stage4-innovation-sprint"
+        },
+        {
+          "check": "local equals remote",
+          "status": "PASS",
+          "detail": "fe31363c1966"
+        },
+        {
+          "check": "authorised commit",
+          "status": "PASS",
+          "detail": "fe31363c1966 == HEAD == origin/stage4-innovation-sprint"
+        },
+        {
+          "check": "locked main commit",
+          "status": "PASS",
+          "detail": "0251f76658c8"
+        },
+        {
+          "check": "working tree",
+          "status": "PASS",
+          "detail": "clean except for the deliberate stage4/code/seal.py authorisation edit"
+        },
+        {
+          "check": "implementation unchanged since the freeze",
+          "status": "PASS",
+          "detail": "18 pinned file(s) byte-identical at 5996a4bb3beb and fe31363c1966; 3 documentation path(s) changed after the freeze"
+        },
+        {
+          "check": "locked v1.3 artefacts byte-identical (committed bytes)",
+          "status": "PASS",
+          "detail": "20 files == 0251f76658c8"
+        },
+        {
+          "check": "working tree matches the commit",
+          "status": "PASS",
+          "detail": "19 file(s) identical to HEAD; stage4/code/seal.py covered by the exact-diff check"
+        },
+        {
+          "check": "sentinel model_sha256",
+          "status": "PASS",
+          "detail": "07682fe5f1562d05"
+        },
+        {
+          "check": "sentinel artifact_sha256",
+          "status": "PASS",
+          "detail": "23bd28b23736dbb1"
+        },
+        {
+          "check": "sentinel versions",
+          "status": "PASS",
+          "detail": "sentinel-risk-model-1.0.0 / sentinel-risk-product-1.1.0"
+        },
+        {
+          "check": "scorer re-verifies the artefact",
+          "status": "PASS",
+          "detail": "load_artifact accepted it"
+        },
+        {
+          "check": "hand-score baseline constants",
+          "status": "PASS",
+          "detail": "7bc6dc3579881327"
+        },
+        {
+          "check": "pinned implementation hashes (committed bytes)",
+          "status": "PASS",
+          "detail": "18 files unchanged"
+        },
+        {
+          "check": "working tree matches the commit",
+          "status": "PASS",
+          "detail": "17 file(s) identical to HEAD; stage4/code/seal.py covered by the exact-diff check"
+        },
+        {
+          "check": "output destination is clear",
+          "status": "PASS",
+          "detail": "stage4/innovation/onelook/onelook_run does not exist yet"
+        },
+        {
+          "check": "User Trades 67-82: exactly 16 files, one per campaign 67-82",
+          "status": "PASS",
+          "detail": "formats ['.csv']"
+        },
+        {
+          "check": "User Data 67-82: exactly 16 files, one per campaign 67-82",
+          "status": "PASS",
+          "detail": "formats ['.csv', '.xlsx']"
+        },
+        {
+          "check": "no campaign outside 67-82 can enter the run",
+          "status": "PASS",
+          "detail": "34 trades + 34 user-data files resolved away by filename, unopened"
+        },
+        {
+          "check": "seal.assert_file_scope on the resolved set",
+          "status": "PASS",
+          "detail": "accepted"
+        }
+      ],
+      "all_passed": true,
+      "n_checks": 24
+    },
+    "git": {
+      "head": "fe31363c1966a4a38b0bc1c65faec193fc7e08aa",
+      "origin": "fe31363c1966a4a38b0bc1c65faec193fc7e08aa",
+      "main": "0251f76658c8e8134e37b6e86afb0de63e83b0d6",
+      "branch": "stage4-innovation-sprint",
+      "authorised_commit": "fe31363c1966a4a38b0bc1c65faec193fc7e08aa",
+      "authorised_commit_env": "C22_AUTHORIZED_ONELOOK_COMMIT"
+    },
+    "locked": {
+      "locked_files_verified": 20,
+      "lock_commit": "0251f76658c8e8134e37b6e86afb0de63e83b0d6",
+      "compared": "committed blob at HEAD vs committed blob at the lock commit"
+    },
+    "models": {
+      "model_sha256": "07682fe5f1562d053c675334be09924584defd967b7c28c2652ab73623986564",
+      "artifact_sha256": "23bd28b23736dbb1502aff97c777d6339c21a1725e67b96734b43e0f08c58566",
+      "baseline_constants_sha256": "7bc6dc35798813273bfe650992b4b6d8768fa0320cff7f0c814ea3d9009a82c3",
+      "scorer_sha256": "3696b1c23a3c11bf1511c39d643d9b10fa84bb77fbd9f2e017e09fb85b7cc8bf",
+      "identity_loader_sha256": "452298e0ba6bb0017d11e5178f502ba22d8957b1e737d94c0372dad1157dde68",
+      "pinned_sources": {
+        "stage4/code/features.py": "8bf38e6ef6444ba01d10b6c8ae6d578e55f791aaddce31ad4cc2ba9241d3ac4d",
+        "stage4/code/run_holdout.py": "1bd03591b8e67da803b997c0f44f8413ebc85d701d4f7b70e292e1bd5b89ce0b",
+        "stage4/code/s4loader.py": "4c4fd223251adc8bf07d4e99b04e2d34c742ffc8428f167302b830f5fb44177d",
+        "stage4/code/seal.py": "9b5f85e701b4925dbb37970ff639cc067a8ae732cd231c8d282430018e0eeff5",
+        "stage4/code/strategy.py": "b1c6d0a42b56921bc5ecb72c3400016b6cf5ccb2a8a45e16da4ebf252d233a6d",
+        "stage4/code/validate.py": "7a97ff55d00df8b0841c5938a0e98489029828d03cc87ac197c0345f9892b79a",
+        "stage4/code/walkforward.py": "4586999b76403843c29c851f387007cdda4a5b25aadf1ad1cd2ac3905b3ea78f",
+        "stage4/innovation/compliance.py": "797336c4b057bd405ec671cf14efb9cc13f5493361e80e130bac8f7a732d8c7e",
+        "stage4/innovation/identity.py": "452298e0ba6bb0017d11e5178f502ba22d8957b1e737d94c0372dad1157dde68",
+        "stage4/innovation/onelook/preflight.py": "ccbad9e4ac9093220800725685fb9277f5dcc90f17a1167585e4b60f18e00fd1",
+        "stage4/innovation/onelook/sentinel_holdout.py": "7d06aa5047961d4b43db27cd39811d9e1b6b5501408c22222058a540a18ef93d",
+        "stage4/innovation/onelook/staged_identity.py": "982cb4542de6f33d05ca6e1d338176c242830c987bfed4be71ca05f645478f20",
+        "stage4/innovation/person_cluster.py": "d05dc366521dab984bfd9afaaaca5a842ee71524d8adf0055804f6b6ac16216f",
+        "stage4/innovation/run_final_onelook.py": "0b10287bdcae4eb897da5f0a168fc0b2da403f3fb085e2921c7cd2a7997515ff",
+        "stage4/innovation/run_model_a.py": "984fbefe81ae26423e6d4d2fa12a815cbfaafa5282e9a9d7bbc84a508c48916e",
+        "stage4/innovation/sentinel/sentinel.py": "3696b1c23a3c11bf1511c39d643d9b10fa84bb77fbd9f2e017e09fb85b7cc8bf",
+        "stage4/innovation/sprint_features.py": "909f2244e7251b51386c25d66eeebf5560829a629337e2920b4abd584cecb0fd",
+        "stage4/model/stage4_model_artifact.json": "e4aaed43c0dc9d74031cc4226f67c6dc688a6aa79b7df859cdc787800343c8df"
+      }
+    },
+    "seal_source": {
+      "committed_sha256": "9b5f85e701b4925dbb37970ff639cc067a8ae732cd231c8d282430018e0eeff5",
+      "working_tree_state": "authorised-edit",
+      "detail": "line 33: False -> True, and nothing else"
+    },
+    "implementation_freeze": {
+      "implementation_freeze_commit": "5996a4bb3beb4e90b2429e5cef4aeeab1ef700dd",
+      "head": "fe31363c1966a4a38b0bc1c65faec193fc7e08aa",
+      "paths_changed_after_freeze": [
+        "stage4/innovation/Stage4_Identity_Correction_Manifest.md",
+        "stage4/innovation/onelook/PRERUN_MANIFEST.md",
+        "stage4/innovation/onelook/freeze_ref.json"
+      ]
+    },
+    "output_destination": {
+      "out_dir": "stage4/innovation/onelook/onelook_run",
+      "pre_existing_entries": []
+    },
+    "holdout_scope": {
+      "trade_files": {
+        "67": ".csv",
+        "68": ".csv",
+        "69": ".csv",
+        "70": ".csv",
+        "71": ".csv",
+        "72": ".csv",
+        "73": ".csv",
+        "74": ".csv",
+        "75": ".csv",
+        "76": ".csv",
+        "77": ".csv",
+        "78": ".csv",
+        "79": ".csv",
+        "80": ".csv",
+        "81": ".csv",
+        "82": ".csv"
+      },
+      "user_data_files": {
+        "67": ".csv",
+        "68": ".xlsx",
+        "69": ".xlsx",
+        "70": ".xlsx",
+        "71": ".xlsx",
+        "72": ".csv",
+        "73": ".xlsx",
+        "74": ".xlsx",
+        "75": ".xlsx",
+        "76": ".xlsx",
+        "77": ".csv",
+        "78": ".xlsx",
+        "79": ".xlsx",
+        "80": ".xlsx",
+        "81": ".xlsx",
+        "82": ".xlsx"
+      },
+      "campaigns": [
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82
+      ],
+      "n_trade_files": 16,
+      "n_user_data_files": 16,
+      "files_resolved_away_unopened": 68
+    },
+    "rehearsal": false
+  },
+  "post_run_verification": {
+    "seal_source": {
+      "committed_sha256": "9b5f85e701b4925dbb37970ff639cc067a8ae732cd231c8d282430018e0eeff5",
+      "working_tree_state": "authorised-edit",
+      "detail": "line 33: False -> True, and nothing else"
+    },
+    "locked": {
+      "locked_files_verified": 20,
+      "lock_commit": "0251f76658c8e8134e37b6e86afb0de63e83b0d6",
+      "compared": "committed blob at HEAD vs committed blob at the lock commit"
+    },
+    "models": {
+      "model_sha256": "07682fe5f1562d053c675334be09924584defd967b7c28c2652ab73623986564",
+      "artifact_sha256": "23bd28b23736dbb1502aff97c777d6339c21a1725e67b96734b43e0f08c58566",
+      "baseline_constants_sha256": "7bc6dc35798813273bfe650992b4b6d8768fa0320cff7f0c814ea3d9009a82c3",
+      "scorer_sha256": "3696b1c23a3c11bf1511c39d643d9b10fa84bb77fbd9f2e017e09fb85b7cc8bf",
+      "identity_loader_sha256": "452298e0ba6bb0017d11e5178f502ba22d8957b1e737d94c0372dad1157dde68"
+    },
+    "checks": {
+      "checks": [
+        {
+          "check": "committed seal.py is the locked False version",
+          "status": "PASS",
+          "detail": "9b5f85e701b4925d"
+        },
+        {
+          "check": "seal.py working-tree state: authorised-edit",
+          "status": "PASS",
+          "detail": "line 33: False -> True, and nothing else"
+        },
+        {
+          "check": "loaded flag agrees with the source file",
+          "status": "PASS",
+          "detail": "True"
+        },
+        {
+          "check": "locked v1.3 artefacts byte-identical (committed bytes)",
+          "status": "PASS",
+          "detail": "20 files == 0251f76658c8"
+        },
+        {
+          "check": "working tree matches the commit",
+          "status": "PASS",
+          "detail": "19 file(s) identical to HEAD; stage4/code/seal.py covered by the exact-diff check"
+        },
+        {
+          "check": "sentinel model_sha256",
+          "status": "PASS",
+          "detail": "07682fe5f1562d05"
+        },
+        {
+          "check": "sentinel artifact_sha256",
+          "status": "PASS",
+          "detail": "23bd28b23736dbb1"
+        },
+        {
+          "check": "sentinel versions",
+          "status": "PASS",
+          "detail": "sentinel-risk-model-1.0.0 / sentinel-risk-product-1.1.0"
+        },
+        {
+          "check": "scorer re-verifies the artefact",
+          "status": "PASS",
+          "detail": "load_artifact accepted it"
+        },
+        {
+          "check": "hand-score baseline constants",
+          "status": "PASS",
+          "detail": "7bc6dc3579881327"
+        },
+        {
+          "check": "pinned implementation hashes (committed bytes)",
+          "status": "PASS",
+          "detail": "18 files unchanged"
+        },
+        {
+          "check": "working tree matches the commit",
+          "status": "PASS",
+          "detail": "17 file(s) identical to HEAD; stage4/code/seal.py covered by the exact-diff check"
+        }
+      ],
+      "all_passed": true,
+      "n_checks": 12
+    }
+  },
+  "identity_coverage_pre_outcome": {
+    "trade_rows": 31498,
+    "rows_matched_to_a_person": 31483,
+    "match_rate": 0.9995237792875739,
+    "distinct_persons": 2041,
+    "distinct_campaign_accounts": 4746,
+    "user_data_rows": 23694
+  },
+  "column_ledger": [
+    {
+      "seq": 0,
+      "stage": "trade_identity_read",
+      "columns": [
+        "accountId",
+        "campaign"
+      ],
+      "rows": 31498,
+      "campaigns": [
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82
+      ]
+    },
+    {
+      "seq": 1,
+      "stage": "user_data_read",
+      "columns": [
+        "accountId",
+        "campaign",
+        "email_ok",
+        "person_id",
+        "source_format"
+      ],
+      "rows": 23694
+    },
+    {
+      "seq": 2,
+      "stage": "coverage_computed"
+    },
+    {
+      "seq": 3,
+      "stage": "full_panel_load",
+      "columns": [
+        "accountId",
+        "amount",
+        "campaign",
+        "closeDateTime",
+        "closeOrderId",
+        "closePrice",
+        "closeTradeCrossPrice",
+        "closeTradeId",
+        "commission",
+        "currency",
+        "durationSec",
+        "instrument",
+        "lotSize",
+        "netProfit",
+        "openDateTime",
+        "openOrderId",
+        "openPrice",
+        "openTradeCrossPrice",
+        "positionId",
+        "profit",
+        "reverseProfit",
+        "row_id",
+        "side",
+        "slPrice",
+        "source_file",
+        "swap",
+        "tpPrice",
+        "trade_seq",
+        "userGroupId"
+      ],
+      "rows": 31498
+    }
+  ],
+  "staged_vs_panel": {
+    "pairs": 4746,
+    "rows": 31498,
+    "identical": true
+  },
+  "sentinel": {
+    "scope": {
+      "campaigns": [
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82
+      ],
+      "trades": 31498,
+      "scored": 26751,
+      "abstained": 4747,
+      "abstention_rate": 0.15070798145914027,
+      "abstention_rule": "n_prior_closed_campaign == 0"
+    },
+    "identity_coverage": {
+      "trade_rows_matched": 31483,
+      "trade_row_match_rate": 0.9995237792875739,
+      "distinct_persons": 2041,
+      "distinct_campaign_accounts": 4746
+    },
+    "arm_A_sentinel": {
+      "n": 26751,
+      "base_rate": 0.4308250158872565,
+      "pr_auc": 0.6039320025856248,
+      "roc_auc": 0.6944495900236866,
+      "brier": 0.22884288229310767
+    },
+    "arm_B_hand_score_corrected": {
+      "n": 26751,
+      "base_rate": 0.4308250158872565,
+      "pr_auc": 0.524958149127241,
+      "roc_auc": 0.6112887078359228,
+      "brier": 0.2367209839325373
+    },
+    "arm_C_note": "campaign-local SPR-A3 is the frozen artefact itself; arm C is identical to arm A by construction and is stated so that no third thing can later be claimed to have been tested",
+    "primary": {
+      "metric": "PR-AUC of the frozen Sentinel ranking against the realised-equity breach proxy, non-abstaining rows",
+      "value": 0.6039320025856248,
+      "criterion": "PR-AUC >= 0.55 AND strictly greater than the corrected hand score",
+      "threshold": 0.55,
+      "hand_score_pr_auc": 0.524958149127241,
+      "meets_threshold": true,
+      "beats_hand_score": true,
+      "SUCCESS": true
+    },
+    "calibration_deciles": {
+      "sentinel": {
+        "mean_predicted": [
+          0.21043059944076392,
+          0.3444817962506835,
+          0.4281708657504505,
+          0.49054217162805613,
+          0.5403009123130321,
+          0.5779372991737125,
+          0.6130972735607826,
+          0.6537737832716631,
+          0.7115008943684314,
+          0.7974081707969282
+        ],
+        "observed_rate": [
+          0.12705530642750373,
+          0.2549532710280374,
+          0.32710280373831774,
+          0.3749532710280374,
+          0.41570093457943924,
+          0.4336448598130841,
+          0.4714018691588785,
+          0.5431775700934579,
+          0.6433644859813085,
+          0.7170093457943926
+        ],
+        "n": [
+          2676,
+          2675,
+          2675,
+          2675,
+          2675,
+          2675,
+          2675,
+          2675,
+          2675,
+          2675
+        ]
+      },
+      "hand_score_platt": {
+        "mean_predicted": [
+          0.32397000551134403,
+          0.3560899317573909,
+          0.38727662361129583,
+          0.40541715613639623,
+          0.43620113959358064,
+          0.4567306878771852,
+          0.47409808156909194,
+          0.4944107069988454,
+          0.5287191325620757,
+          0.5885702359584445
+        ],
+        "observed_rate": [
+          0.2697095435684647,
+          0.37838509316770186,
+          0.2580364900086881,
+          0.46746654360867557,
+          0.41319871952721005,
+          0.4515463917525773,
+          0.4540540540540541,
+          0.5201465201465202,
+          0.5592954990215264,
+          0.5936091765669808
+        ],
+        "n": [
+          2892,
+          4025,
+          2302,
+          2167,
+          4061,
+          1455,
+          1850,
+          3003,
+          2555,
+          2441
+        ]
+      }
+    },
+    "band_table": {
+      "Green": {
+        "alerts": 10109,
+        "observed_breach_proxy_rate": 0.264715,
+        "share_of_scored": 0.377892,
+        "lift_vs_base": 0.614436,
+        "alerts_per_campaign": 631.8125,
+        "false_alerts_per_breach_caught": 2.777653
+      },
+      "Amber": {
+        "alerts": 7132,
+        "observed_breach_proxy_rate": 0.428071,
+        "share_of_scored": 0.266607,
+        "lift_vs_base": 0.993607,
+        "alerts_per_campaign": 445.75,
+        "false_alerts_per_breach_caught": 1.336063
+      },
+      "Red": {
+        "alerts": 5053,
+        "observed_breach_proxy_rate": 0.536117,
+        "share_of_scored": 0.18889,
+        "lift_vs_base": 1.244397,
+        "alerts_per_campaign": 315.8125,
+        "false_alerts_per_breach_caught": 0.865264
+      },
+      "Critical": {
+        "alerts": 4457,
+        "observed_breach_proxy_rate": 0.692618,
+        "share_of_scored": 0.166611,
+        "lift_vs_base": 1.607656,
+        "alerts_per_campaign": 278.5625,
+        "false_alerts_per_breach_caught": 0.443797
+      }
+    },
+    "alert_volume_by_campaign": {
+      "67": {
+        "Green": 600,
+        "Amber": 379,
+        "Red": 216,
+        "Critical": 202
+      },
+      "68": {
+        "Green": 754,
+        "Amber": 396,
+        "Red": 239,
+        "Critical": 207
+      },
+      "69": {
+        "Green": 768,
+        "Amber": 368,
+        "Red": 272,
+        "Critical": 183
+      },
+      "70": {
+        "Green": 1046,
+        "Amber": 464,
+        "Red": 297,
+        "Critical": 209
+      },
+      "71": {
+        "Green": 718,
+        "Amber": 432,
+        "Red": 272,
+        "Critical": 199
+      },
+      "72": {
+        "Green": 649,
+        "Amber": 412,
+        "Red": 243,
+        "Critical": 260
+      },
+      "73": {
+        "Green": 656,
+        "Amber": 412,
+        "Red": 276,
+        "Critical": 204
+      },
+      "74": {
+        "Green": 727,
+        "Amber": 452,
+        "Red": 285,
+        "Critical": 247
+      },
+      "75": {
+        "Green": 718,
+        "Amber": 427,
+        "Red": 254,
+        "Critical": 162
+      },
+      "76": {
+        "Green": 772,
+        "Amber": 363,
+        "Red": 211,
+        "Critical": 149
+      },
+      "77": {
+        "Green": 535,
+        "Amber": 633,
+        "Red": 552,
+        "Critical": 493
+      },
+      "78": {
+        "Green": 381,
+        "Amber": 608,
+        "Red": 585,
+        "Critical": 638
+      },
+      "79": {
+        "Green": 416,
+        "Amber": 514,
+        "Red": 431,
+        "Critical": 364
+      },
+      "80": {
+        "Green": 482,
+        "Amber": 457,
+        "Red": 382,
+        "Critical": 399
+      },
+      "81": {
+        "Green": 458,
+        "Amber": 429,
+        "Red": 257,
+        "Critical": 239
+      },
+      "82": {
+        "Green": 429,
+        "Amber": 386,
+        "Red": 281,
+        "Critical": 302
+      }
+    },
+    "band_share_vs_development_design": {
+      "development_design": {
+        "Green": 0.5,
+        "Amber": 0.25,
+        "Red": 0.15,
+        "Critical": 0.1
+      },
+      "observed": {
+        "Green": 0.37789241523681355,
+        "Amber": 0.2666068558184741,
+        "Red": 0.18889013494822623,
+        "Critical": 0.16661059399648612
+      },
+      "note": "a drifted share is a finding about the population, not a model failure"
+    },
+    "mean_predicted_shift_vs_development": {
+      "development_mean_predicted_by_band": null,
+      "holdout_mean_predicted": 0.5367521777179448,
+      "note": "development band means are in evidence/V2_RiskBand_Calibration_v3.csv"
+    },
+    "cohorts": {
+      "returning_person": {
+        "n": 20465,
+        "base_rate": 0.4295626679697044,
+        "pr_auc": 0.6170451564894498,
+        "roc_auc": 0.7084299891877444,
+        "brier": 0.22434031412498429,
+        "band_table": {
+          "Green": {
+            "alerts": 8047,
+            "observed_breach_proxy_rate": 0.256866,
+            "share_of_scored": 0.393208,
+            "lift_vs_base": 0.597971,
+            "alerts_per_campaign": 502.9375,
+            "false_alerts_per_breach_caught": 2.893082
+          },
+          "Amber": {
+            "alerts": 5249,
+            "observed_breach_proxy_rate": 0.427129,
+            "share_of_scored": 0.256487,
+            "lift_vs_base": 0.994334,
+            "alerts_per_campaign": 328.0625,
+            "false_alerts_per_breach_caught": 1.341213
+          },
+          "Red": {
+            "alerts": 3785,
+            "observed_breach_proxy_rate": 0.547688,
+            "share_of_scored": 0.18495,
+            "lift_vs_base": 1.27499,
+            "alerts_per_campaign": 236.5625,
+            "false_alerts_per_breach_caught": 0.825856
+          },
+          "Critical": {
+            "alerts": 3384,
+            "observed_breach_proxy_rate": 0.711879,
+            "share_of_scored": 0.165355,
+            "lift_vs_base": 1.657219,
+            "alerts_per_campaign": 211.5,
+            "false_alerts_per_breach_caught": 0.404732
+          }
+        }
+      },
+      "first_appearance": {
+        "n": 6274,
+        "base_rate": 0.43576665604080334,
+        "pr_auc": 0.5628323424027838,
+        "roc_auc": 0.6465191416727627,
+        "brier": 0.24353195453727675,
+        "band_table": {
+          "Green": {
+            "alerts": 2052,
+            "observed_breach_proxy_rate": 0.296784,
+            "share_of_scored": 0.327064,
+            "lift_vs_base": 0.681061,
+            "alerts_per_campaign": 128.25,
+            "false_alerts_per_breach_caught": 2.369458
+          },
+          "Amber": {
+            "alerts": 1883,
+            "observed_breach_proxy_rate": 0.430696,
+            "share_of_scored": 0.300128,
+            "lift_vs_base": 0.988363,
+            "alerts_per_campaign": 117.6875,
+            "false_alerts_per_breach_caught": 1.321825
+          },
+          "Red": {
+            "alerts": 1268,
+            "observed_breach_proxy_rate": 0.501577,
+            "share_of_scored": 0.202104,
+            "lift_vs_base": 1.151023,
+            "alerts_per_campaign": 79.25,
+            "false_alerts_per_breach_caught": 0.993711
+          },
+          "Critical": {
+            "alerts": 1071,
+            "observed_breach_proxy_rate": 0.633053,
+            "share_of_scored": 0.170704,
+            "lift_vs_base": 1.452734,
+            "alerts_per_campaign": 66.9375,
+            "false_alerts_per_breach_caught": 0.579646
+          }
+        }
+      },
+      "unmatched_account": {
+        "n": 12,
+        "note": "too few rows or one class only to read"
+      },
+      "_expectation": "development: returning 0.6141, first appearance 0.5493. If returning does not score highest here, that is a finding to report, not a number to explain away."
+    },
+    "lead_time": {
+      "breaching_account_campaigns": 2005,
+      "recall_before_breach_red": 0.6244389027431422,
+      "median_trades_of_warning_red": 3.0,
+      "median_hours_of_warning_red": 0.39041666666666663,
+      "too_late_alert_rate_red": 0.2995207667731629,
+      "recall_before_breach_critical": 0.40448877805486283,
+      "median_trades_of_warning_critical": 2.0,
+      "median_hours_of_warning_critical": 0.10055555555555555,
+      "too_late_alert_rate_critical": 0.3810110974106042
+    },
+    "uncertainty": {
+      "primary_person_clustered": {
+        "difference": 0.07897385345838381,
+        "n_clusters": 1776,
+        "ci": [
+          0.059090112053365035,
+          0.09841372060629994
+        ],
+        "n_boot_effective": 2000
+      },
+      "primary_account_clustered_sensitivity": {
+        "difference": 0.07897385345838381,
+        "n_clusters": 3967,
+        "ci": [
+          0.05805479423335386,
+          0.09796657547421747
+        ],
+        "n_boot_effective": 2000
+      },
+      "band_rates_person_clustered": {
+        "Green": {
+          "ci": [
+            0.23972704765925582,
+            0.2923742167244258
+          ]
+        },
+        "Amber": {
+          "ci": [
+            0.4004119870640038,
+            0.4577350188203554
+          ]
+        },
+        "Red": {
+          "ci": [
+            0.5026210260572027,
+            0.5690108002628863
+          ]
+        },
+        "Critical": {
+          "ci": [
+            0.6512757544983839,
+            0.7315935920201847
+          ]
+        }
+      },
+      "unmatched_row_share": 0.000448581361444432,
+      "note": "unmatched rows form singleton clusters, which mildly understates correlated uncertainty; their share is stated above"
+    },
+    "statements": {
+      "ranking_not_probability": "The Sentinel output is a RANKING, not a literal probability. class_weight=balanced inflates predicted values and the development calibration curve runs high in the middle deciles; the bands are quantile-defined for this reason.",
+      "proxy_not_platform_event": "The target is the REALISED-EQUITY PROXY -- account-campaign realised equity below $4,800 after the trade opens -- and NOT C22's official platform breach event. Only realised close-to-close P&L is observable, so a float-through-and-recover is invisible, and breached accounts stop trading so the panel truncates at the moment of interest.",
+      "isolation": "Fade eligibility is not an input to any number above. The compliance flag is not an input to any number above."
+    },
+    "frozen_calibration": {
+      "platt_slope": 0.013962149984658934,
+      "platt_intercept": -0.8018080042911784,
+      "fitted_on_campaigns": [
+        33,
+        66
+      ],
+      "applied": "algebraically; no estimator constructed on this path",
+      "affects": "arm B Brier and calibration deciles only; the PR-AUC criterion is invariant to any strictly monotone mapping"
+    },
+    "settings": {
+      "n_boot": 2000,
+      "seed": 42,
+      "model_sha256": "07682fe5f1562d053c675334be09924584defd967b7c28c2652ab73623986564",
+      "artifact_sha256": "23bd28b23736dbb1502aff97c777d6339c21a1725e67b96734b43e0f08c58566",
+      "baseline_constants_sha256": "7bc6dc35798813273bfe650992b4b6d8768fa0320cff7f0c814ea3d9009a82c3"
+    }
+  },
+  "compliance": {
+    "rule": "one account and one challenge cycle per trader (C22 Phase 1 rules)",
+    "finding_type": "deterministic rule-based compliance finding, NOT a prediction",
+    "people_examined": 3619,
+    "person_campaign_blocks": 7793,
+    "person_campaign_blocks_in_breach": 21,
+    "distinct_people_in_breach": 16,
+    "accounts_flagged": 48,
+    "max_accounts_one_person_held_in_one_campaign": 5,
+    "linked_account_count_distribution": {
+      "1": 7772,
+      "2": 17,
+      "3": 3,
+      "5": 1
+    },
+    "campaigns_with_at_least_one_breach": 11,
+    "breaches_by_campaign": {
+      "67": 0,
+      "68": 2,
+      "69": 2,
+      "70": 3,
+      "71": 1,
+      "72": 1,
+      "73": 3,
+      "74": 0,
+      "75": 0,
+      "76": 2,
+      "77": 1,
+      "78": 1,
+      "79": 0,
+      "80": 3,
+      "81": 2,
+      "82": 0
+    },
+    "exact_duplicate_identity_rows_collapsed": 0,
+    "excluded_unmatched_accounts": 0,
+    "isolation": "never a feature of SPR-A3 or any personalised model; never an input to fade eligibility; never a component of a predictive metric",
+    "scope": "campaigns 67-82",
+    "flagged_accounts_that_traded": 24
+  },
+  "fade_stdout_file": "fade/FADE_STDOUT.txt",
+  "python": "3.10.12",
+  "pandas": "2.3.3",
+  "numpy": "2.2.6"
+}

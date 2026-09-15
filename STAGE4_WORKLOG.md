@@ -428,3 +428,41 @@ Moving the header read to openpyxl made the unknown-column guard refuse **every 
 `_publish` refuses to overwrite an existing result, but it refuses at the **end**, after the seal is open and every number computed; `_record_failure` then destroys the staging directory and writes `ONELOOK_FAILURE.txt`. Attempt 1 had left exactly one file in `onelook_run/`. **A retry would have computed the entire evaluation correctly and then thrown it away on a housekeeping error, reporting it as a failed run and spending the one-look test.**
 
 Closed two ways: `onelook_run/` is now clear (the byte-identical copy with its recorded hash lives in the archive), and preflight gained a gate — `check_output_destination` — that refuses a non-empty destination **before a sealed byte is read**, converting a catastrophic late failure into a cheap refusal. A rehearsal may still overwrite its own output, because rehearsals are run repeatedly by design. Four tests cover it, including one asserting the preserved file's sha256 and that `onelook_run/` is empty.
+
+### 2026-09-15 18:27 SGT (10:27 UTC) — **THE ONE-LOOK RUN. EXECUTED ONCE. COMPLETED. RESULTS BELOW.**
+
+- **Agent:** Claude (Opus 5, Cowork)
+- **Authorisation:** Vedavit, verbatim `VEDAVIT_AUTHORIZES_LOCKED_ONE_LOOK_RUN`, at exactly `fe31363c1966a4a38b0bc1c65faec193fc7e08aa`.
+- **Outcome in one line:** all nine pre-conditions and 24 preflight checks passed; the seal opened; the run completed in **68 seconds** and published 11 files. **The seal is now SPENT.**
+
+**Pre-conditions, all verified before any outcome column was opened**
+
+| # | check | result |
+|---|---|---|
+| 1 | branch | `stage4-innovation-sprint` |
+| 2 | HEAD = origin = `C22_AUTHORIZED_ONELOOK_COMMIT` | all three `fe31363c1966a4a38b0bc1c65faec193fc7e08aa` |
+| 3 | working tree | clean |
+| 4 | both manifests | `MANIFEST OK — 0`; `PRE-RUN MANIFEST OK — 0` |
+| 5 | locked `main` | `0251f76658c8e8134e37b6e86afb0de63e83b0d6` |
+| 6 | attempt 1 preserved | sha256 `900ad38ae6c517c7996dbf610217720302bc550214b7d6967cc32a3053924de1` |
+| 7 | retry output directory | absent |
+| 8 | authorisation edit | `stage4/code/seal.py \| 2 +-` — one file, one line |
+| 9 | file resolution | Trades 16/16, User Data 16/16, no gaps, no duplicates |
+
+**IDENTITY COVERAGE, computed before any outcome column was opened.** 31,498 trade rows; **31,483 matched to a person (99.95%)**; 2,041 distinct persons; 4,746 distinct campaign-accounts; 23,694 User Data rows (15,194 xlsx + 8,500 csv — **the renamed `account_id` schema loaded without incident**). Re-measured on the full panel after loading: identical. The schema adapter worked.
+
+**1. SENTINEL — CONFIRMATORY — *** SUCCESS ***.** PRIMARY PR-AUC **0.6039** on 26,751 non-abstaining rows, base rate 0.4308. Criterion was ≥ 0.55 **and** strictly above the corrected hand score: **0.6039 ≥ 0.55 ✓**, **0.6039 > 0.5250 ✓**. Difference A−B **+0.0790**, person-clustered 95% CI **[+0.0591, +0.0984]** over 1,776 persons; account-clustered sensitivity +0.0790 [+0.0581, +0.0980]. The interval excludes zero on both clusterings. ROC 0.6944, Brier 0.2288. Unmatched row share 0.0004.
+
+**2. FADE — CONFIRMATORY — VERDICT: FAIL.** P4_GATE (`prior_loss == 1 AND size_ratio > 1.3`), n=3,915, coverage **12.43%** of all trades (development predicted ~12.15%), 481 accounts, 1,228.5 lots. **Lot-weighted −$5.84/lot, 95% CI [−15.46, +4.30], p = 0.2554.** Campaigns positive **6 of 16** against a required 11; sign-test p on estimable = 0.4545. Estimable in all 16, zero-selection in 0. The pre-registered secondary (dose-response slope) is **NOT supported**: −5.34 $/lot per unit log(size_ratio), one-sided p = 0.7081.
+
+**A null here is a null AT THIS DESIGN'S POWER** — a failure to validate, never proof that no edge exists. The projected MDE was $27.93/lot; the observed point estimate is −$5.84 with a CI spanning ±$10.
+
+**3. COMPLIANCE — DIRECT DETECTION, no verdict.** 16 people holding multiple accounts within one campaign; 21 person-campaign breach blocks; 48 campaign-accounts flagged; maximum 5 accounts held by one person; 24 flagged accounts actually traded. Present in 11 of 16 campaigns.
+
+**DESCRIPTIVE, carrying no verdict:** escalation tiers 1.3–2.0× −3.66/lot, 2.0–2.5× +3.77/lot, >2.5× −17.11/lot (all CIs cross zero); after-a-win escalation n=2,703, −7.76/lot [−22.90, +7.12]; Stage 3 equal-weighted comparability +0.20/lot [−13.60, +14.29]. Cohorts: returning 0.6170 (n=20,465), first appearance 0.5628 (n=6,274) — **returning scored highest, as development predicted (0.6141 / 0.5493)**. Bands: Critical lift 1.608 at 0.44 false alerts per breach caught; Green lift 0.614.
+
+**POST-RUN INTEGRITY.** 12 checks re-run by the same function that ran at preflight; every pinned file unchanged; `model_sha256 07682fe5…`, `artifact_sha256 23bd28b2…`, `scorer_sha256 3696b1c2…` all as frozen. Both manifests re-verified OK. `STAGE4_HOLDOUT_AUTHORIZED` **restored to `False`** and verified. `HEAD` unchanged at `fe31363`; `main` untouched at `0251f76`; locked tree diff vs `0251f76` = **0 lines**. Attempt 1 still preserved at its recorded hash. No staging directory left behind.
+
+**OUTPUTS — 11 files**, log sha256 `839875ded1d10a1221d669532d1a7cf814b94b38c8e182dc4a94de689d1f7091`, each file hashed in `onelook_run/RESULT_MANIFEST.md`.
+
+**THE SEAL IS SPENT.** The one-look test has been used. No rerun, no retune, no new subgroup, no reinterpretation of the registered verdict rules. Not merged to `main`, not emailed, not submitted.

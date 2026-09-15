@@ -1,0 +1,165 @@
+
+==============================================================================
+C22 STAGE 4 -- LOCKED ONE-LOOK WALK-FORWARD, CAMPAIGNS 67-82
+==============================================================================
+run started (UTC): 2026-09-15T10:27:05.169803+00:00
+python 3.10.12  pandas 2.3.3  numpy 2.2.6
+Campaigns 67-82 seal: AUTHORIZED OPEN
+artifact sha256 : c2db51e173aa01b5d4cb47c157bffad6f53c8a41b0df966b844d2b7c6323fca6
+locked rule     : P4_GATE -- prior_loss == 1 AND size_ratio > 1.3
+PRIMARY estimand: sum(reverseProfit) / sum(amount) over the selected trades
+hurdle          : exactly 0.0 -- exactly zero. reverseProfit is already net of the master spread, C22's execution spread and C22's commission (C22 glossary), so break-even IS zero. The $7/lot is inside the number and is never subtracted or required again. The additional materiality floor proposed in protocol v1.0 was removed by C22's ruling of 9 September 2026.
+campaign signs  : >= 11 of 16
+family size     : 1 (one confirmatory test; Holm at family size 1 is an uncorrected alpha = 0.05)
+
+==============================================================================
+1. LOAD
+==============================================================================
+rows 78,018 | campaigns 33-82 | accounts 503
+holdout rows 31,498 across 16 campaigns, 500 accounts
+
+==============================================================================
+2. WALK FORWARD -- campaign 67 first, each step seeing only what preceded it
+==============================================================================
+scored 31,498 holdout trades
+  equal_timestamp_excluded     15
+  prior_still_open_at_t        0
+  zero_duration_rows           7
+  rows                         31,498
+  accounts                     500
+
+==============================================================================
+3. COVERAGE -- both denominators, as pre-declared
+==============================================================================
+  n_selected                   3,915
+  n_all_trades                 31,498
+  n_history_eligible           26,751
+  coverage_all_trades          0.12429
+  coverage_history_eligible    0.14635
+  n_no_prior_open              4,746
+  n_no_prior_closed            4,747
+  n_prior_loss_defined         26,751
+  n_prior_loss_true            14,987
+
+  expected from development: ~12.15% of all trades
+
+==============================================================================
+4. PRIMARY CONFIRMATORY RESULT
+==============================================================================
+--- P4_GATE  [CONFIRMATORY]
+    n=3,915  coverage=12.43% of all trades  accounts=481  lots=1,228.5
+    PRIMARY lot-weighted  = -5.84/lot   95% CI [-15.46, +4.30]   p = 0.2554
+    (Stage 3 equal-weighted, comparability only) +0.20/lot
+    campaigns positive: 6/16   (required 11; estimable in 16, zero-selection in 0; sign-test p on estimable = 0.4545)
+    verdict    = FAIL -- no positive effect at this design's power
+
+  per-campaign:
+ campaign   n  accounts   lots  effect_per_lot  contribution_per_lot
+       67 251        97  63.21          -18.63                 -0.96
+       68 286       119  88.84            3.24                  0.23
+       69 218        95  68.93           15.01                  0.84
+       70 264       119  81.36            2.46                  0.16
+       71 253       106  71.58           30.08                  1.75
+       72 227       104  78.25          -17.07                 -1.09
+       73 224       103  72.95          -31.95                 -1.90
+       74 279       119  82.05          -20.10                 -1.34
+       75 276       126  89.62          -35.05                 -2.56
+       76 204        94  59.49           46.53                  2.25
+       77 281        80  99.20           -4.30                 -0.35
+       78 352        89 118.70           -9.51                 -0.92
+       79 321        92 101.46          -10.70                 -0.88
+       80 196        61  59.78           -8.79                 -0.43
+       81 142        35  47.41          -21.06                 -0.81
+       82 141        46  45.71            3.91                  0.15
+
+==============================================================================
+5. THE ONE PRE-REGISTERED SECONDARY TEST (one-sided, positive)
+==============================================================================
+  slope      : -5.34 $/lot per unit of log(size_ratio)
+  95% CI     : [-24.78, +14.75]  one-sided 95% lower bound -21.57
+  one-sided p: 0.7081  -> NOT supported
+
+==============================================================================
+6. DESCRIPTIVE ESCALATION TIERS (no verdict; cannot replace the primary)
+==============================================================================
+     tier    n  accounts  lot_weighted_per_lot  ci_low  ci_high  equal_weighted_per_lot                    note
+1.3x-2.0x 2603       459                 -3.66  -15.39     8.25                    5.87 descriptive; no verdict
+2.0x-2.5x  476       248                  3.77  -25.43    32.32                   16.94 descriptive; no verdict
+    >2.5x  836       361                -17.11  -40.34     7.67                  -26.98 descriptive; no verdict
+
+==============================================================================
+7. AFTER-A-WIN ESCALATION -- registered DO-NOT-FADE, descriptive only
+==============================================================================
+  n=2,703  accounts=463  lot-weighted -7.76/lot  95% CI [-22.90, +7.12]
+  Descriptive. No confirmatory profit test and no verdict attaches.
+
+==============================================================================
+8. STAGE 3 COMPARABILITY READOUT (carries no verdict)
+==============================================================================
+  equal-trade-weighted mean per-lot +0.20/lot  95% CI [-13.60, +14.29]
+
+==============================================================================
+9. PRE-REGISTERED RISK-PROTOTYPE EVALUATION ON CAMPAIGNS 67-82
+==============================================================================
+Plan fixed before the seal opened:
+  stage4/spec/C22_Stage4_RiskPrototype_EvaluationPlan_PREREGISTERED.md
+Frozen constants are LOADED, never fitted. fit_constants() is not called
+anywhere on this path -- the weights, cuts and tier boundaries are the ones
+declared on development data and may not move because of what is seen here.
+
+  risk constants   : breach_score_constants.json  sha256 f9f0c5f38c5bd28a...
+  frozen cuts      : size 1.3 / 2.5, no-stop 0.5, wide-stop -6.622089, vol 0.00055735
+  frozen weights   : {'SIZE_ESCALATION': 25, 'SIZE_ESCALATION_HIGH': 35, 'LOSS_STATE': 15, 'LOSS_STREAK': 10, 'NO_STOP_HABIT': 15, 'WIDE_STOP_HABIT': 10, 'IN_DRAWDOWN': 15, 'NEAR_BREACH': 25, 'VOL_SPIKE': 10}
+  frozen tiers     : [[70, 'CRITICAL'], [50, 'HIGH'], [25, 'ELEVATED'], [0, 'NORMAL']]
+  frozen cohort    : fitted on campaigns <= 52 (p_sl 0.4554, p_tp 0.5530)
+
+  fade eligibility identical to the primary gate: 31,498/31,498
+
+  (1) tier distribution, (2) abstention, (3) confidence/history coverage,
+      (4) breach-proxy rate by tier:
+           n_trades  proxy_breach_rate  mean_points  median_history  share_pct
+risk_tier                                                                     
+ABSTAIN        4747              42.24        10.73            0.00      15.07
+NORMAL         7207              31.72         9.87            4.00      22.88
+ELEVATED      10054              40.77        34.31            5.00      31.92
+HIGH           6920              52.53        57.19            6.00      21.97
+CRITICAL       2570              58.56        81.18            6.00       8.16
+
+  abstention rate      : 15.07%
+  confidence coverage  : {'HIGH': 19487, 'MEDIUM': 7262, 'NONE': 4747, 'LOW': 2}
+  (5) ORDERING CHECK   : REPRODUCES
+      live-tier rates  : {'NORMAL': np.float64(31.72), 'ELEVATED': np.float64(40.77), 'HIGH': np.float64(52.53), 'CRITICAL': np.float64(58.56)}
+
+  (6) action distribution:
+     recommended_action  n_trades  share_pct
+              NO_ACTION     17064      54.17
+        MONITOR_ACCOUNT      5772      18.32
+ABSTAIN_FROM_AUTOMATION      4747      15.07
+PRIORITY_FADE_CANDIDATE      2882       9.15
+        STRONGEST_ALERT       836       2.65
+STANDARD_FADE_CANDIDATE       197       0.63
+
+  Breach label is a REALISED-EQUITY PROXY, not the platform's breach event. Tiers are operational bands, never calibrated probabilities. No parameter was changed on the basis of anything reported here.
+  No combined fade-plus-risk profit result is computed, and no tier is
+  described as a probability. The breach label is a REALISED-EQUITY PROXY.
+
+  identifier-free per-campaign decision counts written (159 rows).
+
+==============================================================================
+11. RESULT RECORD
+==============================================================================
+{
+  "candidate": "P4_GATE",
+  "n_selected": 3915,
+  "coverage_all": 0.12429360594323449,
+  "accounts": 481,
+  "effect_per_lot": -5.841234310645156,
+  "ci_low": -15.45934112352947,
+  "ci_high": 4.303826392405861,
+  "p_value": 0.25537231384307846,
+  "campaigns_positive": 6,
+  "verdict": "FAIL"
+}
+
+A null here is a null AT THIS DESIGN'S POWER. Report it as a failure to
+validate, never as proof that no edge exists.

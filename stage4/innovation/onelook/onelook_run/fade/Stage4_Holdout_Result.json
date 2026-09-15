@@ -1,0 +1,126 @@
+{
+  "candidate": "P4_GATE",
+  "confirmatory": true,
+  "n_selected": 3915,
+  "n_all": 31498,
+  "coverage_all": 0.12429360594323449,
+  "accounts": 481,
+  "lots": 1228.54,
+  "effect_per_lot": -5.841234310645156,
+  "ci_low": -15.45934112352947,
+  "ci_high": 4.303826392405861,
+  "p_value": 0.25537231384307846,
+  "equal_weighted_per_lot": 0.19785924882512035,
+  "equal_weighted_ci": [
+    -13.597523760087322,
+    14.29315104332146
+  ],
+  "campaigns_positive": 6,
+  "n_campaigns_official": 16,
+  "campaigns_with_estimate": 16,
+  "campaigns_zero_selection": 0,
+  "sign_test_p_on_estimable": 0.454498291015625,
+  "sign_test_n_estimable": 16,
+  "n_campaigns": 16,
+  "sign_test_p": 0.454498291015625,
+  "verdict": "FAIL",
+  "significant": false,
+  "above_hurdle": false,
+  "consistent": false,
+  "campaign_sign_required": 11,
+  "campaign_denominator": 16,
+  "official": true,
+  "hurdle": 0.0,
+  "meaning": "no positive effect at this design's power",
+  "run_utc": "2026-09-15T10:27:22.469234+00:00",
+  "artifact_sha256": "c2db51e173aa01b5d4cb47c157bffad6f53c8a41b0df966b844d2b7c6323fca6",
+  "python": "3.10.12",
+  "pandas": "2.3.3",
+  "numpy": "2.2.6",
+  "secondary": [
+    {
+      "readout": "after-win escalation (do-not-fade)",
+      "value": -7.759623671358803,
+      "ci_low": -22.902693100066326,
+      "ci_high": 7.123978830820729
+    },
+    {
+      "readout": "equal-weighted (Stage 3 comparability)",
+      "value": 0.19785924882512035,
+      "ci_low": -13.597523760087322,
+      "ci_high": 14.29315104332146
+    }
+  ],
+  "coverage_report": {
+    "n_selected": 3915,
+    "n_all_trades": 31498,
+    "n_history_eligible": 26751,
+    "coverage_all_trades": 0.12429360594323449,
+    "coverage_history_eligible": 0.14634966917124592,
+    "n_no_prior_open": 4746,
+    "n_no_prior_closed": 4747,
+    "n_prior_loss_defined": 26751,
+    "n_prior_loss_true": 14987
+  },
+  "eligibility_audit": {
+    "equal_timestamp_excluded": 15,
+    "prior_still_open_at_t": 0,
+    "zero_duration_rows": 7,
+    "rows": 31498,
+    "accounts": 500
+  },
+  "seal": "AUTHORIZED OPEN",
+  "rehearsal": false,
+  "evaluation_campaigns": [
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82
+  ],
+  "risk_evaluation": {
+    "abstention_rate": 0.15070798145914027,
+    "confidence_distribution": {
+      "HIGH": 19487,
+      "MEDIUM": 7262,
+      "NONE": 4747,
+      "LOW": 2
+    },
+    "ordering": "REPRODUCES",
+    "live_tier_rates": {
+      "NORMAL": 31.72,
+      "ELEVATED": 40.77,
+      "HIGH": 52.53,
+      "CRITICAL": 58.56
+    },
+    "note": "Breach label is a REALISED-EQUITY PROXY, not the platform's breach event. Tiers are operational bands, never calibrated probabilities. No parameter was changed on the basis of anything reported here.",
+    "constants_sha256": "f9f0c5f38c5bd28a8e6644aef1f9b19356eb86e0aa6def01eb20d8c8d8949aa6",
+    "constants_file": "breach_score_constants.json",
+    "fade_eligibility_rows_identical": 31498,
+    "constants_were_fitted_here": false
+  },
+  "secondary_slope": {
+    "statistic": "weighted least-squares slope of reverseProfit/amount on log(size_ratio), lot weights",
+    "slope_per_log_unit": -5.344771883673615,
+    "ci_low": -24.776497664140013,
+    "ci_high": 14.754033834903822,
+    "one_sided_lower_95": -21.568060915181935,
+    "p_value_one_sided": 0.7081459270364817,
+    "alpha": 0.05,
+    "n": 3915,
+    "accounts": 481,
+    "supported": false,
+    "direction": "positive (pre-declared)"
+  }
+}

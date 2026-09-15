@@ -1,0 +1,7 @@
+recommended_action,n_trades,share_pct,note
+NO_ACTION,17064,54.17,No action.
+MONITOR_ACCOUNT,5772,18.32,"No fade signal, but the account is behaving like one that breaches. Put it on the monitoring list."
+ABSTAIN_FROM_AUTOMATION,4747,15.07,"Not enough resolved history to score this account. Abstain from automation and treat as UNKNOWN, never as safe."
+PRIORITY_FADE_CANDIDATE,2882,9.15,Fade candidate on an elevated-risk account. Prioritise it and put the account's exposure in front of a human.
+STRONGEST_ALERT,836,2.65,Extreme size escalation on an elevated-risk account. Strongest alert: review before the next ticket.
+STANDARD_FADE_CANDIDATE,197,0.63,Fade candidate. Route through the normal fade process.
