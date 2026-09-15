@@ -1,6 +1,6 @@
 # Stage 4 identity-correction manifest
 
-Generated 2026-09-15T06:11:12.461496+00:00 by `stage4/innovation/make_manifest.py`.
+Generated 2026-09-15T06:11:36.146256+00:00 by `stage4/innovation/make_manifest.py`.
 
 **Campaigns 67–82 outcome seal: INTACT.** Nothing listed here was produced from, or informed by, any campaign 67–82 trade, User Data row, market row or filename beyond the refusal count in the User Data audit. `STAGE4_HOLDOUT_AUTHORIZED` is `False`.
 
@@ -150,11 +150,11 @@ Hashes are of the WORKING-TREE bytes as git stores them; `.gitattributes` normal
 | `stage4/innovation/onelook/COMBINED_EXECUTION_PLAN.md` | 9,329 | `43bf9fb0dacc550d7111d048a9096617cb4b1ae2067a5c551357037398b2ecb7` |
 | `stage4/innovation/onelook/EXECUTION_COMMAND.md` | 6,445 | `3afda852c65bcadddc896cf8808d6f3442eb305311eca7657aac31408b4a59d4` |
 | `stage4/innovation/onelook/FAILURE_PROCEDURE.md` | 4,223 | `975ebd365207a11ab8dca3a58073f76832cb9c199c9852d47261788a9c1e1ebf` |
-| `stage4/innovation/onelook/PRERUN_MANIFEST.md` | 8,561 | `33e2c715b79018a59439dd328e7391106e442d42642985fc8704b70f4e765efd` |
+| `stage4/innovation/onelook/PRERUN_MANIFEST.md` | 8,561 | `521e379c8f9cdc9de27d60a61bd0df3df2fcc7ebd843a6d8a3f616635581e434` |
 | `stage4/innovation/onelook/REHEARSAL_LOG.md` | 7,143 | `dd60e4de436e3407c4fdd964b24ac83d5b0b77a19d803ec56121441d77007c45` |
 | `stage4/innovation/onelook/attempt_1_SCHEMA_FAILURE_NOT_A_RESULT/ONELOOK_FAILURE.txt` | 1,613 | `900ad38ae6c517c7996dbf610217720302bc550214b7d6967cc32a3053924de1` |
 | `stage4/innovation/onelook/attempt_1_SCHEMA_FAILURE_NOT_A_RESULT/README.md` | 3,990 | `67be0d12088cc6b380cc1aff77e20180557c822656bf040722d42f549800d46d` |
-| `stage4/innovation/onelook/freeze_ref.json` | 758 | `bd5c6d5b8c1d5ff547a268449a8d33d3a797fea9e968f9da4c171253f36b619e` |
+| `stage4/innovation/onelook/freeze_ref.json` | 758 | `9a708bc121b68a8a98720fb85bcbbf5a8e96a22f354fd3ffc878e9c5c3a1c175` |
 | `stage4/innovation/onelook/make_prerun_manifest.py` | 12,490 | `63ff8f0729c16f36da1c617cd073fd1d14a90c63c75517852109cb3840272054` |
 | `stage4/innovation/onelook/pinned_hashes.json` | 1,902 | `d141887b2fdb4ea4f8cadfc234de7250ca9a51991af66ce68f122913163922af` |
 | `stage4/innovation/onelook/preflight.py` | 34,678 | `ccbad9e4ac9093220800725685fb9277f5dcc90f17a1167585e4b60f18e00fd1` |

@@ -1,11 +1,11 @@
 {
   "authorised_commit": "NOT recorded here. It is HEAD, it is supplied at run time in C22_AUTHORIZED_ONELOOK_COMMIT, and preflight requires HEAD, origin/stage4-innovation-sprint and that value to agree.",
-  "implementation_freeze_commit": "4b74a6759e2232c7908daa385f46cfdd88910b1d",
+  "implementation_freeze_commit": "5996a4bb3beb4e90b2429e5cef4aeeab1ef700dd",
   "permitted_paths_changed_after_freeze": [
     "stage4/innovation/Stage4_Identity_Correction_Manifest.md",
     "stage4/innovation/onelook/PRERUN_MANIFEST.md",
     "stage4/innovation/onelook/freeze_ref.json"
   ],
   "purpose": "the commit whose bytes are the implementation that runs. preflight proves every pinned file is byte-identical at this commit and at HEAD, so the manifest commit demonstrably changed no code.",
-  "written_utc": "2026-09-14T10:04:06.204665+00:00"
+  "written_utc": "2026-09-15T06:11:36.109295+00:00"
 }

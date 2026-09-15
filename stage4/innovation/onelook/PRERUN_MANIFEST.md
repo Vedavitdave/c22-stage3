@@ -1,6 +1,6 @@
 # Pre-run manifest — combined Campaign 67–82 one-look run
 
-Generated 2026-09-14T10:04:06.207282+00:00.
+Generated 2026-09-15T06:11:36.110453+00:00.
 
 **NOT RUN. `STAGE4_HOLDOUT_AUTHORIZED` is `False` in source. No Campaign 67–82 outcome has been viewed, computed, retained or used.**
 
@@ -11,7 +11,7 @@ Every hash below is verified by `onelook/preflight.py` before a sealed byte is r
 | role | commit | what it fixes |
 |---|---|---|
 | base / model | `01b6b960c95310e54a79a573732eb181fb0b7ecd` | Sentinel model 1.0.0, product 1.1.0, the identity correction and the corrected-input rerun. Historical. |
-| implementation freeze | `4b74a6759e2232c7908daa385f46cfdd88910b1d` | the exact bytes of the code that will run. `preflight.check_implementation_freeze` proves no pinned file changed between this commit and `HEAD`. |
+| implementation freeze | `5996a4bb3beb4e90b2429e5cef4aeeab1ef700dd` | the exact bytes of the code that will run. `preflight.check_implementation_freeze` proves no pinned file changed between this commit and `HEAD`. |
 | authorised | **not printed here** | this manifest is part of that commit, so naming it here would be circular. It is supplied at run time in `C22_AUTHORIZED_ONELOOK_COMMIT` and must equal `HEAD` **and** `origin/stage4-innovation-sprint`. |
 
 ## Identities that decide a number
@@ -46,11 +46,11 @@ Every hash below is verified by `onelook/preflight.py` before a sealed byte is r
 
 | file | bytes | sha256 |
 |---|---:|---|
-| `stage4/innovation/run_final_onelook.py` | 32,652 | `291f1e1466323c978e992e4fd6f9b78d60314e18d58f0a177c9da914afbc3f6c` |
-| `stage4/innovation/onelook/preflight.py` | 32,879 | `f97c925222876e936d96fb69444ce23366fe13cf5098848a3bb574c7c6bf64cc` |
+| `stage4/innovation/run_final_onelook.py` | 32,692 | `0b10287bdcae4eb897da5f0a168fc0b2da403f3fb085e2921c7cd2a7997515ff` |
+| `stage4/innovation/onelook/preflight.py` | 34,678 | `ccbad9e4ac9093220800725685fb9277f5dcc90f17a1167585e4b60f18e00fd1` |
 | `stage4/innovation/onelook/staged_identity.py` | 9,296 | `982cb4542de6f33d05ca6e1d338176c242830c987bfed4be71ca05f645478f20` |
 | `stage4/innovation/onelook/sentinel_holdout.py` | 19,327 | `7d06aa5047961d4b43db27cd39811d9e1b6b5501408c22222058a540a18ef93d` |
-| `stage4/innovation/onelook/pinned_hashes.json` | 1,902 | `fca01787323541c3467501801c28a69f93e3d429b904e52eb925324df4cf746f` |
+| `stage4/innovation/onelook/pinned_hashes.json` | 1,902 | `d141887b2fdb4ea4f8cadfc234de7250ca9a51991af66ce68f122913163922af` |
 | `stage4/innovation/onelook/COMBINED_EXECUTION_PLAN.md` | 9,329 | `43bf9fb0dacc550d7111d048a9096617cb4b1ae2067a5c551357037398b2ecb7` |
 | `stage4/innovation/onelook/EXECUTION_COMMAND.md` | 6,445 | `3afda852c65bcadddc896cf8808d6f3442eb305311eca7657aac31408b4a59d4` |
 | `stage4/innovation/onelook/FAILURE_PROCEDURE.md` | 4,223 | `975ebd365207a11ab8dca3a58073f76832cb9c199c9852d47261788a9c1e1ebf` |
@@ -58,7 +58,7 @@ Every hash below is verified by `onelook/preflight.py` before a sealed byte is r
 | `stage4/innovation/onelook/templates/SENTINEL_RESULT_TEMPLATE.md` | 3,393 | `28d6bafe04f2f88a3cb52dac4205be37a3fe1931300de97f9c22a32eff1c52d3` |
 | `stage4/innovation/onelook/templates/FADE_RESULT_TEMPLATE.md` | 1,473 | `ae1c5063d9c9236f6781f83cc43a328fa532346c3078ba823eff4b8350931575` |
 | `stage4/innovation/onelook/templates/COMPLIANCE_RESULT_TEMPLATE.md` | 1,655 | `d5000c43563fcb3bcc80659b969e9c51057311deb4ccd67ca1564da1ae2751ab` |
-| `stage4/innovation/tests/test_onelook_runner.py` | 51,181 | `ad79036e5eea11d3fc50549eddb3a358af2bf84d70947a874ffed5ee3bead4fa` |
+| `stage4/innovation/tests/test_onelook_runner.py` | 54,004 | `32438c2dc6e7f6e1f878dcc963fb8e8fef2bbe5ae93a14b7a20129dfbea4be58` |
 
 ## Pinned implementation files
 
@@ -74,12 +74,12 @@ Bytes that decide a number. A change to any of these refuses the run.
 | `stage4/code/validate.py` | `7a97ff55d00df8b0841c5938a0e98489029828d03cc87ac197c0345f9892b79a` |
 | `stage4/code/walkforward.py` | `4586999b76403843c29c851f387007cdda4a5b25aadf1ad1cd2ac3905b3ea78f` |
 | `stage4/innovation/compliance.py` | `797336c4b057bd405ec671cf14efb9cc13f5493361e80e130bac8f7a732d8c7e` |
-| `stage4/innovation/identity.py` | `5117e165a84f23b9d362e5804f5a8a8ea867b344945b831918c71f783b1e6697` |
-| `stage4/innovation/onelook/preflight.py` | `f97c925222876e936d96fb69444ce23366fe13cf5098848a3bb574c7c6bf64cc` |
+| `stage4/innovation/identity.py` | `452298e0ba6bb0017d11e5178f502ba22d8957b1e737d94c0372dad1157dde68` |
+| `stage4/innovation/onelook/preflight.py` | `ccbad9e4ac9093220800725685fb9277f5dcc90f17a1167585e4b60f18e00fd1` |
 | `stage4/innovation/onelook/sentinel_holdout.py` | `7d06aa5047961d4b43db27cd39811d9e1b6b5501408c22222058a540a18ef93d` |
 | `stage4/innovation/onelook/staged_identity.py` | `982cb4542de6f33d05ca6e1d338176c242830c987bfed4be71ca05f645478f20` |
 | `stage4/innovation/person_cluster.py` | `d05dc366521dab984bfd9afaaaca5a842ee71524d8adf0055804f6b6ac16216f` |
-| `stage4/innovation/run_final_onelook.py` | `291f1e1466323c978e992e4fd6f9b78d60314e18d58f0a177c9da914afbc3f6c` |
+| `stage4/innovation/run_final_onelook.py` | `0b10287bdcae4eb897da5f0a168fc0b2da403f3fb085e2921c7cd2a7997515ff` |
 | `stage4/innovation/run_model_a.py` | `984fbefe81ae26423e6d4d2fa12a815cbfaafa5282e9a9d7bbc84a508c48916e` |
 | `stage4/innovation/sentinel/sentinel.py` | `3696b1c23a3c11bf1511c39d643d9b10fa84bb77fbd9f2e017e09fb85b7cc8bf` |
 | `stage4/innovation/sprint_features.py` | `909f2244e7251b51386c25d66eeebf5560829a629337e2920b4abd584cecb0fd` |
