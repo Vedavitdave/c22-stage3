@@ -1,0 +1,81 @@
+
+============================================================================
+1. SCORE THE SYNTHETIC CAMPAIGN
+============================================================================
+campaign 99 · 36 trades · 6 accounts · coverage 81%
+model sentinel-risk-model-1.0.0 · model_sha256 07682fe5f1562d05… VERIFIED against the validated value
+
+============================================================================
+2. THE ACCOUNT QUEUE -- one current row per account, Critical first
+============================================================================
+       accountId risk_band risk_score risk_change_since_previous_trade  new_alert_transition                                                                                                              context_flags
+    SYNTH-RED-01  Critical     0.6998                          +0.0499                  True                      came off a loss; sized up 1.75x vs own average; in drawdown; 89% of allowance used; 6 losses in a row
+   SYNTH-CRIT-01  Critical     0.9768                          +0.0367                 False came off a loss; sized up 2.47x vs own average; in drawdown; 282% of allowance used; rarely sets a stop; 5 losses in a row
+  SYNTH-AMBER-01     Amber     0.5373                          +0.0014                 False                                                                                  sized up 1.4x vs own average; in drawdown
+  SYNTH-GREEN-01     Green     0.3380                          +0.0037                 False                                                                                                            came off a loss
+  SYNTH-GREEN-02     Green     0.3603                          -0.0275                 False                                                                                                            nothing notable
+SYNTH-ABSTAIN-01   ABSTAIN          —                                —                 False                                                                                                            nothing notable
+
+36 trade-level events collapse to 6 account rows.
+ABSTAIN means UNKNOWN, NOT SAFE -- it is never shown as Green.
+
+============================================================================
+3. TRANSITION ALERTS -- fire on the upward crossing, not on every high-risk trade
+============================================================================
+  2026-04-06 12:03:00+00:00  SYNTH-CRIT-01      → Red      (newly entered or escalated within Red/Critical)
+  2026-04-06 12:09:00+00:00  SYNTH-CRIT-01      → Critical (newly entered or escalated within Red/Critical)
+  2026-04-06 11:37:00+00:00  SYNTH-RED-01       → Red      (newly entered or escalated within Red/Critical)
+  2026-04-06 11:45:00+00:00  SYNTH-RED-01       → Critical (newly entered or escalated within Red/Critical)
+
+4 alert(s) across 2 unique account(s), from 7 high-risk trade-level rows. That difference is the whole point of the queue design.
+
+============================================================================
+4. FAIL CLOSED -- a missing required column
+============================================================================
+  REFUSED, as designed:
+    SCHEMA ERROR in BROKEN_missing_column_Campaign 99 Data 06 Apr 2026 XAUUSD only (1D).csv: missing required column(s) ['slPrice']. Found ['accountId', 'instrument', 'lotSize', 'closeTradeId', 'positionId', 'closeOrderId', 
+
+============================================================================
+5. FAIL CLOSED -- an altered model artefact
+============================================================================
+  REFUSED, as designed:
+    MODEL INTEGRITY FAILURE -- the artefact is not the one that passed validation:
+  artefact_file_sha256: found e4e3c944ff670fd56b6cccb9cdfc902837048273a8c4bf1a55fd7dc36aaabd28 expected 1766285b82c1b49c425a99fb7ec81b8cfffda
+  frozen artefact restored and re-verified.
+
+============================================================================
+6. IDENTITY REVIEW -- a flag that provably does not move the score
+============================================================================
+  identity review flags: 1
+    REVIEW-0001 · 2 account ids · PENDING C22 POLICY INTERPRETATION
+    "The same email-linked participant is associated with more than one account ID within the same campaign. Operational review is required to distinguish …"
+
+  scores identical with and without User Data: True
+
+============================================================================
+7. LIVE SHADOW vs POST-CAMPAIGN EVALUATION -- two modes, one frozen model
+============================================================================
+  as_of cutoff            : 2026-04-06 12:00:00
+  live shadow  : live shadow (campaign in progress)
+                 25 trades visible, 1 account(s) currently Critical, 0 currently Red
+  full replay  : post-campaign evaluation (full file)
+                 36 trades visible
+
+  every trade visible in both modes scored identically: True
+
+  post-campaign evaluation -- counted in ACCOUNTS, against the realised-equity PROXY:
+    accounts                     : 6
+    hit the proxy                : 1
+    warned BEFORE the proxy      : 1
+    warning coverage             : 100%
+    late alerts                  : 0
+    alerted, no proxy hit        : 1
+    basis                        : realised-equity PROXY, not C22's official automatic breach record
+
+============================================================================
+DEMONSTRATION COMPLETE
+============================================================================
+Every account id above uses the synthetic SYNTH- prefix and every email uses an RFC 2606 documentation domain.
+No real user or trading record appears anywhere in this demo.
+
+Open the dashboard with:  ./run_dashboard.sh

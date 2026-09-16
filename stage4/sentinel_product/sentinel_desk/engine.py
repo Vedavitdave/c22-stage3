@@ -1,0 +1,965 @@
+#!/usr/bin/env python3
+"""C22 Sentinel — Campaign Risk Intelligence. THE shared scoring engine.
+
+TWO MODES, AND THE OPPORTUNITY BETWEEN THEM
+--------------------------------------------
+C22's existing system detects a breach WHEN IT OCCURS -- max-drawdown enforcement is
+automatic, and that remains the official source of truth. The trade information Sentinel
+needs is available DURING a campaign; C22 simply does not review it before enforcement
+fires. That gap is the product.
+
+  MODE 1 -- LIVE SHADOW. Process trades sequentially as a campaign runs, hold one current
+  risk state per account, and raise a deduplicated alert only when an account NEWLY enters or
+  re-enters Red or Critical. Sentinel may identify elevated risk BEFORE a breach occurs. It
+  runs alongside automatic enforcement as decision support: it terminates nothing, changes no
+  leverage, alters no routing and modifies no challenge treatment.
+
+  MODE 2 -- POST-CAMPAIGN EVALUATION. Replay each account chronologically, compare the
+  warnings against eventual outcomes, and measure warning coverage, lead time, late alerts
+  and false alerts -- plus failure pathways and cohort behaviour. This is how C22 decides
+  whether the shadow signal is operationally useful, before any intervention policy is even
+  contemplated.
+
+The same engine and the same frozen model serve both. The only difference is whether the
+replay is of a campaign still running or one already closed.
+
+ONE IMPLEMENTATION, THREE SURFACES
+-----------------------------------
+The Python API, the command-line runner and the dashboard all call `score_campaign` in this
+module. Nothing re-implements the model. A second implementation is how two surfaces come to
+disagree about a number that a risk desk is acting on.
+
+THE MODEL IS FROZEN AND IS NOT TOUCHED
+---------------------------------------
+`stage4/innovation/sentinel/sentinel_model_v1_1.json` is the exact artefact that passed the
+Campaign 67-82 one-look evaluation. This module loads it, verifies both of its hashes before
+every scoring run, and scores through the frozen `sentinel.py` scorer. It does not retrain,
+recalibrate, reorder, re-impute, re-band or re-target anything.
+
+WHAT THE SCORE IS, AND IS NOT
+-------------------------------
+A RANKING. `class_weight=balanced` inflates the predicted values and the development
+calibration curve runs high in the middle deciles, which is exactly why the bands are
+quantile-defined. It is not a calibrated probability of anything.
+
+The target is the REALISED-EQUITY BREACH PROXY -- account-campaign realised equity below
+$4,800 after the trade opens -- and NOT C22's official platform breach event.
+
+This is analytical decision support. It is not a sanction, a trading instruction, an
+enforcement mechanism, or a probability.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import sys
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+HERE = Path(__file__).resolve().parent
+PRODUCT = HERE.parent
+REPO = PRODUCT.parent.parent
+for p in (REPO / "stage4" / "innovation", REPO / "stage4" / "innovation" / "sentinel",
+          REPO / "stage4" / "code", REPO / "code"):
+    sys.path.insert(0, str(p))
+
+import market as mkt                                   # noqa: E402
+import sentinel as S                                   # noqa: E402
+import sprint_features as sf                           # noqa: E402
+
+ARTEFACT_PATH = REPO / "stage4/innovation/sentinel/sentinel_model_v1_1.json"
+SCORER_PATH = REPO / "stage4/innovation/sentinel/sentinel.py"
+
+# The validated identities. Pinned here and checked before every run.
+VALIDATED_MODEL_SHA = "07682fe5f1562d053c675334be09924584defd967b7c28c2652ab73623986564"
+VALIDATED_ARTIFACT_SHA = "23bd28b23736dbb1502aff97c777d6339c21a1725e67b96734b43e0f08c58566"
+VALIDATED_ARTEFACT_FILE_SHA = "1766285b82c1b49c425a99fb7ec81b8cfffda76ffe1360ea20ec6af24dd3c297"
+VALIDATED_SCORER_FILE_SHA = "3696b1c23a3c11bf1511c39d643d9b10fa84bb77fbd9f2e017e09fb85b7cc8bf"
+MODEL_VERSION = "sentinel-risk-model-1.0.0"
+PRODUCT_VERSION = "sentinel-risk-product-1.1.0"
+
+BANDS = ["Green", "Amber", "Red", "Critical"]
+ALERT_BANDS = {"Red", "Critical"}
+BAND_RANK = {"ABSTAIN": -1, "Green": 0, "Amber": 1, "Red": 2, "Critical": 3}
+
+# Development band mix, from the frozen design. Reference only -- drift is a finding about
+# the population, never a reason to move a threshold.
+DEV_BAND_REFERENCE = {"Green": 0.50, "Amber": 0.25, "Red": 0.15, "Critical": 0.10}
+
+# Post-campaign REVIEW notes. These describe what the analyst is looking at, not an
+# operational instruction: C22 enforces drawdown automatically and reviews after the
+# campaign, so nothing here asks anyone to intervene mid-campaign.
+REVIEW_NOTES = {
+    "Green": "Low ranked risk throughout. No review priority.",
+    "Amber": "Elevated ranked risk. Worth including in aggregate pattern review.",
+    "Red": "High ranked risk. Review the journey: what changed, and how early was it "
+           "visible?",
+    "Critical": "Highest ranked risk. Priority case for failure-pathway analysis and "
+                "campaign/rule design review.",
+    "ABSTAIN": "UNKNOWN -- not safe, not Green. Insufficient resolved history to rank.",
+}
+RECOMMENDED_ACTIONS = REVIEW_NOTES          # retained name; review-oriented content
+
+BANNED_AT_FEATURE_BOUNDARY = [
+    "profit", "netProfit", "reverseProfit", "closePrice", "closeDateTime", "durationSec",
+    "slPrice", "tpPrice", "commission", "swap",
+    "accountId", "account_key", "person_id", "email", "EMAIL", "ACCOUNT", "IP ADDRESS",
+    "ip_address", "device_id", "telegram_username",
+    "multiple_account_compliance_breach", "compliance_status", "linked_account_count",
+    "identity_review_flag",
+]
+
+
+class SentinelProductError(RuntimeError):
+    """Raised when inputs, schema or model artefacts cannot be trusted. Fails closed."""
+
+
+def sha_file(p: Path) -> str:
+    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+
+
+# ---------------------------------------------------------------------------
+# model health
+# ---------------------------------------------------------------------------
+
+def verify_model(strict: bool = True) -> dict:
+    """Verify the frozen artefact BEFORE scoring. Refuses on any mismatch."""
+    if not ARTEFACT_PATH.exists():
+        raise SentinelProductError(f"MODEL ARTEFACT MISSING: {ARTEFACT_PATH}")
+    art_file_sha = sha_file(ARTEFACT_PATH)
+    scorer_sha = sha_file(SCORER_PATH)
+    art = json.loads(ARTEFACT_PATH.read_text())
+    checks = {
+        "artefact_file_sha256": (art_file_sha, VALIDATED_ARTEFACT_FILE_SHA),
+        "scorer_file_sha256": (scorer_sha, VALIDATED_SCORER_FILE_SHA),
+        "model_sha256": (art.get("model_sha256"), VALIDATED_MODEL_SHA),
+        "artifact_sha256": (art.get("artifact_sha256"), VALIDATED_ARTIFACT_SHA),
+        "model_version": (art.get("model_version"), MODEL_VERSION),
+        "product_version": (art.get("product_version"), PRODUCT_VERSION),
+    }
+    bad = {k: {"found": a, "validated": b} for k, (a, b) in checks.items() if a != b}
+    if bad and strict:
+        raise SentinelProductError(
+            f"MODEL INTEGRITY FAILURE -- the artefact is not the one that passed validation:\n"
+            + "\n".join(f"  {k}: found {v['found']} expected {v['validated']}"
+                        for k, v in bad.items())
+            + "\nRefusing to score. A product that scores through an altered model is "
+              "reporting numbers no evidence supports.")
+    # the frozen scorer re-verifies its own hashes and raises if they disagree
+    S.load_artifact(ARTEFACT_PATH)
+    return {"ok": not bad, "mismatches": bad,
+            "artefact_file_sha256": art_file_sha, "scorer_file_sha256": scorer_sha,
+            "model_sha256": art["model_sha256"], "artifact_sha256": art["artifact_sha256"],
+            "model_version": art["model_version"],
+            "product_version": art["product_version"],
+            "n_features": art["features"]["n"],
+            "band_thresholds": art["bands"]["thresholds"],
+            "abstention_rule": art["abstention"]["rule"]}
+
+
+# ---------------------------------------------------------------------------
+# faithful model contributions
+# ---------------------------------------------------------------------------
+
+def contributions(feats: pd.DataFrame, art: dict) -> tuple:
+    """Per-row (standardised value x frozen coefficient). Reconciles to the logit exactly.
+
+    These are the MODEL DRIVERS -- the actual arithmetic that moved the score. They are a
+    different thing from the scorer's threshold-based reason codes, which are readable
+    CONTEXT FLAGS. The product never mixes the two, because "you rarely use a stop" can be
+    true while contributing almost nothing to this row's score.
+    """
+    order = art["features"]["order"]
+    med = pd.Series(art["features"]["imputation_median"]).reindex(order)
+    mu = pd.Series(art["features"]["standardisation_mean"]).reindex(order)
+    sd = pd.Series(art["features"]["standardisation_sd"]).reindex(order)
+    coef = pd.Series(art["model"]["coefficients"]).reindex(order)
+    X = feats[order].astype(float).fillna(med)
+    z = (X - mu) / sd
+    contrib = z * coef
+    logit = art["model"]["intercept"] + contrib.sum(axis=1)
+    return contrib, logit
+
+
+def assert_contributions_reconcile(contrib: pd.DataFrame, logit: pd.Series, art: dict,
+                                   risk_score: pd.Series, tol: float = 1e-9) -> float:
+    """intercept + sum(contributions) must equal the model logit, and sigmoid(logit) the
+    score. An explanation that does not add up to the number is not an explanation."""
+    recon = art["model"]["intercept"] + contrib.sum(axis=1)
+    d1 = float(np.nanmax(np.abs(recon - logit))) if len(recon) else 0.0
+    p = 1.0 / (1.0 + np.exp(-logit))
+    m = risk_score.notna().to_numpy()
+    d2 = float(np.nanmax(np.abs(p.to_numpy()[m] - risk_score.to_numpy()[m]))) if m.any() else 0.0
+    if d1 > tol or d2 > tol:
+        raise SentinelProductError(
+            f"EXPLANATION RECONCILIATION FAILURE: max |intercept + sum(contrib) - logit| = "
+            f"{d1:.3e}, max |sigmoid(logit) - risk_score| = {d2:.3e}. The displayed drivers "
+            f"do not add up to the displayed score. Refusing to present them.")
+    return max(d1, d2)
+
+
+def top_drivers(contrib: pd.DataFrame, n_up: int = 3, n_down: int = 2) -> pd.DataFrame:
+    """Top positive (risk-raising) and top negative (risk-reducing) contributors per row."""
+    cols = list(contrib.columns)
+    vals = contrib.to_numpy()
+    order = np.argsort(-vals, axis=1)
+    up, down = [], []
+    for i in range(len(vals)):
+        o = order[i]
+        pos = [(cols[j], vals[i, j]) for j in o if vals[i, j] > 0][:n_up]
+        neg = [(cols[j], vals[i, j]) for j in o[::-1] if vals[i, j] < 0][:n_down]
+        up.append("; ".join(f"{k} {v:+.3f}" for k, v in pos) or "none")
+        down.append("; ".join(f"{k} {v:+.3f}" for k, v in neg) or "none")
+    return pd.DataFrame({"model_drivers_up": up, "model_drivers_down": down},
+                        index=contrib.index)
+
+
+# ---------------------------------------------------------------------------
+# input loading -- one campaign, replayed chronologically
+# ---------------------------------------------------------------------------
+
+REQUIRED_TRADE_COLUMNS = [
+    "accountId", "openDateTime", "closeDateTime", "amount", "side", "openPrice",
+    "netProfit", "slPrice", "tpPrice", "durationSec",
+]
+
+
+def load_campaign_trades(path: str | Path) -> pd.DataFrame:
+    """One campaign's User Trades file. Fails closed on schema or timestamp problems."""
+    p = Path(path)
+    if not p.is_file():
+        raise SentinelProductError(f"INPUT MISSING: no trades file at {p}")
+    from config import ID_COLS
+    dtype = {c: str for c in ID_COLS}
+    try:
+        df = (pd.read_excel(p, dtype=dtype) if p.suffix.lower() in (".xlsx", ".xls")
+              else pd.read_csv(p, dtype=dtype))
+    except Exception as e:                                       # noqa: BLE001
+        raise SentinelProductError(f"INPUT UNREADABLE: {p.name}: {e}") from e
+
+    missing = [c for c in REQUIRED_TRADE_COLUMNS if c not in df.columns]
+    if missing:
+        raise SentinelProductError(
+            f"SCHEMA ERROR in {p.name}: missing required column(s) {missing}. Found "
+            f"{list(df.columns)}. Refusing to score a file whose schema is not understood.")
+
+    import re
+    m = re.search(r"Campaign\s+(\d+)", p.name)
+    if m:
+        df["campaign"] = int(m.group(1))
+    elif "campaign" in df.columns:
+        if df["campaign"].nunique() != 1:
+            raise SentinelProductError(
+                f"CAMPAIGN AMBIGUITY in {p.name}: {df['campaign'].nunique()} campaigns in one "
+                f"file. This product scores ONE campaign at a time. Refusing.")
+        df["campaign"] = df["campaign"].astype(int)
+    else:
+        raise SentinelProductError(
+            f"CAMPAIGN AMBIGUITY: cannot determine the campaign for {p.name}. Put the "
+            f"campaign number in the filename (\"Campaign 71 ...\") or supply a single-valued "
+            f"`campaign` column. Refusing to guess.")
+
+    for c in ("openDateTime", "closeDateTime"):
+        df[c] = pd.to_datetime(df[c], utc=True, format="mixed", errors="coerce")
+    bad = int(df["openDateTime"].isna().sum())
+    if bad:
+        raise SentinelProductError(
+            f"INVALID TIMESTAMPS in {p.name}: {bad} row(s) have an unparseable openDateTime. "
+            f"A trade whose entry time is unknown cannot be replayed. Refusing.")
+
+    sides = sorted({str(v).strip().upper() for v in df["side"].dropna().unique()})
+    if set(sides) - {"BUY", "SELL"}:
+        raise SentinelProductError(
+            f"UNRECOGNISED SIDE VALUE(S) in {p.name}: {sides}. Expected BUY or SELL.")
+    if (df["amount"].astype(float) <= 0).any():
+        raise SentinelProductError(f"DATA ERROR in {p.name}: non-positive `amount` present.")
+
+    df = df.sort_values(["accountId", "campaign", "openDateTime", "closeDateTime"],
+                        kind="mergesort").reset_index(drop=True)
+    df["trade_seq"] = df.groupby(["accountId", "campaign"]).cumcount()
+    df["row_id"] = (df["accountId"].astype(str) + "|" + df["campaign"].astype(str)
+                    + "|" + df["trade_seq"].astype(str))
+    return df
+
+
+def build_features(panel: pd.DataFrame, bars: pd.DataFrame, art: dict) -> tuple:
+    """The frozen 18-feature frame, built from strictly pre-entry information only.
+
+    Every definition is the audited one, reused unchanged: `sprint_features.build_state`
+    wraps the locked `build_entry_features`, the habit statistics are same-campaign and use
+    only trades with `closeDateTime < t`, and the market state is attached from bars strictly
+    earlier than the open. Cohort habit constants come from the FROZEN artefact, not from the
+    file being scored -- scoring must not depend on the population it is handed.
+    """
+    state = sf.build_state(panel)
+    stats = sf.within_campaign_habit_stats(panel)
+    hab = sf.apply_cohort_habits(stats, art["cohort_habit_constants"])
+    market = sf.build_market(panel, bars)
+    frame = pd.concat([state, stats, hab.drop(columns=[c for c in hab.columns
+                                                       if c in stats.columns]), market],
+                      axis=1)
+    frame = frame.loc[:, ~frame.columns.duplicated()]
+
+    order = art["features"]["order"]
+    feats = pd.DataFrame(index=panel.index)
+    for c in order:
+        if c in state.columns:
+            feats[c] = state[c]
+        elif c in hab.columns:
+            feats[c] = hab[c]
+        elif c in market.columns:
+            feats[c] = market[c]
+        elif c == "history_eligible":
+            feats[c] = (state["n_prior_closed_campaign"] > 0).astype(float)
+        else:
+            raise SentinelProductError(
+                f"FEATURE CONSTRUCTION FAILURE: the frozen model requires {c!r} and this "
+                f"product does not know how to build it. Refusing to score.")
+    feats = feats[order]
+    assert_no_banned_at_boundary(feats)
+    abstain = (state["n_prior_closed_campaign"] == 0).to_numpy()
+    return feats, abstain, frame
+
+
+def assert_no_banned_at_boundary(feats: pd.DataFrame) -> pd.DataFrame:
+    """Fail closed on PRESENCE at the feature boundary, before the scorer sees the frame."""
+    bad = [c for c in feats.columns
+           if c in BANNED_AT_FEATURE_BOUNDARY or "email" in str(c).lower()]
+    if bad:
+        raise SentinelProductError(
+            f"BANNED FIELD AT THE FEATURE BOUNDARY: {bad}. Strict on presence, not use.")
+    return feats
+
+
+# ---------------------------------------------------------------------------
+# the account queue and transition alerts
+# ---------------------------------------------------------------------------
+
+def build_account_queue(events: pd.DataFrame) -> pd.DataFrame:
+    """ONE CURRENT ROW PER ACCOUNT -- the operational view.
+
+    The one-look run produced thousands of trade-level rows in Red and Critical. That is not
+    a queue anybody can work. The desk needs to know which ACCOUNTS need attention now, so
+    the queue carries the latest eligible event per account and the event history sits
+    underneath it.
+    """
+    if events.empty:
+        return events.copy()
+    idx = (events.sort_values(["campaign", "accountId", "openDateTime", "trade_seq"],
+                              kind="mergesort")
+           .groupby(["campaign", "accountId"], sort=False).tail(1).index)
+    q = events.loc[idx].copy()
+    q["band_rank"] = q["risk_band"].map(BAND_RANK).fillna(-1)
+    q = q.sort_values(["band_rank", "risk_change_since_previous_trade"],
+                      ascending=[False, False], kind="mergesort").drop(columns="band_rank")
+    return q.reset_index(drop=True)
+
+
+def mark_transitions(events: pd.DataFrame) -> pd.DataFrame:
+    """Flag the trade at which an account NEWLY ENTERS or RE-ENTERS Red or Critical.
+
+    An alert fires on the UPWARD CROSSING, not on every subsequent high-risk trade. An
+    account that stays Critical for forty trades is one alert, not forty. If it drops out of
+    the alert bands and later returns, that is a new alert -- the desk needs to know the
+    situation recurred.
+    """
+    ev = events.sort_values(["campaign", "accountId", "openDateTime", "trade_seq"],
+                            kind="mergesort").copy()
+    new_alert, prev_rank = [], {}
+    for camp, acct, band in zip(ev["campaign"], ev["accountId"], ev["risk_band"]):
+        key = (camp, acct)
+        was = prev_rank.get(key)
+        now_alert = band in ALERT_BANDS
+        was_alert = was in ALERT_BANDS if was is not None else False
+        escalated = (now_alert and was in ALERT_BANDS
+                     and BAND_RANK[band] > BAND_RANK[was])
+        new_alert.append(bool(now_alert and (not was_alert or escalated)))
+        prev_rank[key] = band
+    ev["new_alert_transition"] = new_alert
+    ev["alert_reason"] = np.where(
+        ev["new_alert_transition"],
+        "newly entered or escalated within Red/Critical", "")
+    out = events.copy()
+    out["new_alert_transition"] = ev["new_alert_transition"].reindex(out.index)
+    out["alert_reason"] = ev["alert_reason"].reindex(out.index)
+    return out
+
+
+def context_flags(frame: pd.DataFrame, events: pd.DataFrame) -> pd.Series:
+    """Human-readable behavioural conditions. NOT the model's arithmetic.
+
+    Kept deliberately separate from the model drivers. These describe the TRADER; the
+    drivers describe the SCORE. Presenting one as the other is how a risk desk ends up
+    defending a number with a reason that did not produce it -- a threshold flag can be true
+    while contributing almost nothing to this row.
+    """
+    n = len(events)
+    parts = [pd.Series([""] * n, index=events.index) for _ in range(6)]
+
+    def col(name):
+        return (frame[name].reindex(events.index) if name in frame.columns
+                else pd.Series(np.nan, index=events.index))
+
+    pl, sr = col("prior_loss"), col("size_ratio")
+    idd, du = col("in_drawdown"), col("drawdown_used_frac")
+    ps, ls = col("p_sl"), col("prior_loss_streak")
+
+    parts[0] = np.where(pl.fillna(0) == 1, "came off a loss", "")
+    parts[1] = np.where(sr.notna() & (sr > 1.3),
+                        "sized up " + sr.round(2).astype(str) + "x vs own average", "")
+    parts[2] = np.where(idd.fillna(0) == 1, "in drawdown", "")
+    parts[3] = np.where(du.notna() & (du > 0.5),
+                        (100 * du).round(0).astype("Int64").astype(str)
+                        + "% of allowance used", "")
+    parts[4] = np.where(ps.notna() & (ps < 0.25), "rarely sets a stop", "")
+    parts[5] = np.where(ls.notna() & (ls >= 3),
+                        ls.fillna(0).astype(int).astype(str) + " losses in a row", "")
+    joined = ["; ".join([x for x in row if x]) or "nothing notable"
+              for row in zip(*parts)]
+    return pd.Series(joined, index=events.index)
+
+
+# ---------------------------------------------------------------------------
+# the public API
+# ---------------------------------------------------------------------------
+
+@dataclass
+class SentinelResult:
+    """Everything the three surfaces need. All of them read this, none re-computes it."""
+    events: pd.DataFrame
+    queue: pd.DataFrame
+    summary: dict
+    audit: dict
+    health: dict
+    identity_review: pd.DataFrame = field(default_factory=pd.DataFrame)
+    review: pd.DataFrame = field(default_factory=pd.DataFrame)
+    pathways: pd.DataFrame = field(default_factory=pd.DataFrame)
+    cohorts: pd.DataFrame = field(default_factory=pd.DataFrame)
+    evaluation: dict = field(default_factory=dict)
+
+    def to_dict(self) -> dict:
+        return {"summary": self.summary, "audit": self.audit, "health": self.health}
+
+
+def score_campaign(trades_path, market_path, user_data_path=None, as_of=None,
+                   strict_model: bool = True) -> SentinelResult:
+    """Score one campaign as a chronological replay. THE entry point for every surface.
+
+    Each trade receives the score that would have been available at its own opening time:
+    historical features use only trades eligible before that open, market features only bars
+    completed before it. `as_of` truncates the replay to a moment in time, so the desk can
+    ask "what did we know at 14:00?" and get the answer it would have had.
+
+    `user_data_path` is OPTIONAL and is used for identity review only. Sentinel scoring never
+    requires it and is never changed by it.
+    """
+    started = datetime.now(timezone.utc)
+    health = verify_model(strict=strict_model)
+    art = S.load_artifact(ARTEFACT_PATH)
+
+    panel = load_campaign_trades(trades_path)
+    if as_of is not None:
+        cutoff = pd.Timestamp(as_of, tz="UTC") if pd.Timestamp(as_of).tz is None \
+            else pd.Timestamp(as_of)
+        panel = panel[panel["openDateTime"] <= cutoff].copy()
+        if panel.empty:
+            raise SentinelProductError(
+                f"NOTHING TO SCORE: no trade opened at or before as_of={cutoff}.")
+    campaign = int(panel["campaign"].iloc[0])
+
+    m1 = mkt.load_m1(market_path)
+    bars = mkt.bar_features(m1)
+    feats, abstain, frame = build_features(panel, bars, art)
+
+    decisions = S.score(feats, art, abstain, fade_eligible=None, person_ref=None)
+
+    contrib, logit = contributions(feats, art)
+    recon = assert_contributions_reconcile(contrib, logit, art, decisions["risk_score"])
+    drivers = top_drivers(contrib)
+
+    events = pd.DataFrame(index=panel.index)
+    events["campaign"] = panel["campaign"]
+    events["accountId"] = panel["accountId"]
+    events["trade_seq"] = panel["trade_seq"]
+    events["openDateTime"] = panel["openDateTime"]
+    events["amount"] = panel["amount"]
+    events["side"] = panel["side"].astype(str).str.upper()
+    events["risk_score"] = decisions["risk_score"]
+    events["risk_band"] = decisions["risk_band"]
+    events["scored"] = decisions["scored"]
+    events["coverage_flag"] = decisions["coverage_flag"]
+    events["model_drivers_up"] = drivers["model_drivers_up"]
+    events["model_drivers_down"] = drivers["model_drivers_down"]
+    events["context_flags"] = context_flags(frame, events)
+    events["n_prior_closed_campaign"] = frame["n_prior_closed_campaign"]
+    events["drawdown_used_frac"] = frame["drawdown_used_frac"]
+    events["size_ratio"] = frame["size_ratio"]
+
+    # change since the account's PREVIOUS trade, computed on the replay order
+    events = events.sort_values(["campaign", "accountId", "openDateTime", "trade_seq"],
+                                kind="mergesort")
+    events["risk_change_since_previous_trade"] = (
+        events.groupby(["campaign", "accountId"], sort=False)["risk_score"].diff())
+    events["previous_risk_band"] = (
+        events.groupby(["campaign", "accountId"], sort=False)["risk_band"].shift())
+    events = mark_transitions(events)
+    events["recommended_action"] = events["risk_band"].map(RECOMMENDED_ACTIONS)
+
+    queue = build_account_queue(events)
+    identity = review_identity(user_data_path, panel, campaign)
+    review = build_account_review(events, panel)
+    pathways = failure_pathways(events, frame, review)
+    cohorts = cohort_comparison(review, user_data_path, campaign)
+    evaluation = evaluate_warnings(review, events)
+
+    scored_n = int(events["scored"].sum())
+    band_mix = (events.loc[events["scored"], "risk_band"].value_counts(normalize=True)
+                .reindex(BANDS).fillna(0.0).to_dict())
+    q_bands = queue["risk_band"].value_counts().reindex(BANDS + ["ABSTAIN"]).fillna(0)
+    summary = {
+        "campaign": campaign,
+        "as_of": str(as_of) if as_of is not None else "full file",
+        "input_time_range": [str(panel["openDateTime"].min()),
+                             str(panel["openDateTime"].max())],
+        "trades_processed": int(len(panel)),
+        "accounts": int(panel["accountId"].nunique()),
+        "scored_events": scored_n,
+        "abstained_events": int(len(events) - scored_n),
+        "scoring_coverage": float(scored_n / len(events)) if len(events) else 0.0,
+        "accounts_by_current_band": {k: int(v) for k, v in q_bands.items()},
+        "accounts_currently_red": int(q_bands.get("Red", 0)),
+        "accounts_currently_critical": int(q_bands.get("Critical", 0)),
+        "accounts_abstained": int(q_bands.get("ABSTAIN", 0)),
+        "new_alert_transitions": int(events["new_alert_transition"].sum()),
+        "unique_accounts_with_a_transition": int(
+            events.loc[events["new_alert_transition"], "accountId"].nunique()),
+        "event_band_mix_scored": band_mix,
+        "development_band_reference": DEV_BAND_REFERENCE,
+        "identity_review_flags": int(len(identity)),
+        "accounts_reaching_red_or_critical": int(
+            review["first_high_risk_time"].notna().sum()),
+        "accounts_hitting_breach_proxy": int(review["breach_proxy_hit"].sum()),
+        "flagged_before_breach_proxy": int(review["flagged_before_proxy"].sum()),
+        "median_trades_of_warning": (
+            float(review.loc[review["flagged_before_proxy"], "trades_of_warning"].median())
+            if review["flagged_before_proxy"].any() else None),
+        "mode": ("live shadow (campaign in progress)" if as_of is not None
+                 else "post-campaign evaluation (full file)"),
+    }
+    audit = {
+        "run_started_utc": started.isoformat(),
+        "run_finished_utc": datetime.now(timezone.utc).isoformat(),
+        "trades_file": str(Path(trades_path).name),
+        "trades_file_sha256": sha_file(Path(trades_path)),
+        "market_file": str(Path(market_path).name),
+        "user_data_file": (str(Path(user_data_path).name) if user_data_path else None),
+        "as_of": str(as_of) if as_of is not None else None,
+        "model_version": health["model_version"],
+        "product_version": health["product_version"],
+        "model_sha256": health["model_sha256"],
+        "artifact_sha256": health["artifact_sha256"],
+        "scorer_file_sha256": health["scorer_file_sha256"],
+        "explanation_reconciliation_max_error": recon,
+        "feature_order": art["features"]["order"],
+        "band_thresholds": art["bands"]["thresholds"],
+        "abstention_rule": art["abstention"]["rule"],
+        "target": "realised-equity breach PROXY (equity < $4,800 after the trade opens); "
+                  "NOT C22's official platform breach event",
+        "score_meaning": "RANKING, not a calibrated probability",
+        "local_processing": True,
+        "network_calls": 0,
+    }
+    health["feature_missingness"] = {c: float(feats[c].isna().mean())
+                                     for c in art["features"]["order"]}
+    health["scored_share"] = summary["scoring_coverage"]
+    health["band_mix_vs_development"] = {
+        b: {"observed": band_mix.get(b, 0.0), "development": DEV_BAND_REFERENCE[b]}
+        for b in BANDS}
+    health["guards"] = {
+        "model_integrity": "PASS",
+        "feature_order": "PASS",
+        "banned_fields_at_boundary": "PASS",
+        "explanation_reconciliation": f"PASS (max error {recon:.2e})",
+    }
+    return SentinelResult(events=events.reset_index(drop=True), queue=queue,
+                          summary=summary, audit=audit, health=health,
+                          identity_review=identity, review=review, pathways=pathways,
+                          cohorts=cohorts, evaluation=evaluation)
+
+
+def cohort_comparison(review: pd.DataFrame, user_data_path, campaign: int) -> pd.DataFrame:
+    """Returning vs first-appearance participants, and the predeclared band cohorts.
+
+    The returning/first-appearance split is the one the frozen model was validated on
+    (returning PR-AUC 0.6170, first appearance 0.5628) and is the only identity-derived
+    cohort here. It requires User Data; without it the band cohorts are still reported.
+    No new cohort is invented from the data in front of us.
+    """
+    rows = []
+    for b in BANDS:
+        sub = review[review["peak_band"] == b]
+        if len(sub):
+            rows.append({
+                "cohort": f"peak band {b}", "accounts": int(len(sub)),
+                "breach_proxy_rate": float(sub["breach_proxy_hit"].mean()),
+                "median_peak_score": float(sub["peak_score"].median()),
+                "median_trades_of_warning": float(
+                    sub.loc[sub["flagged_before_proxy"], "trades_of_warning"].median())
+                if sub["flagged_before_proxy"].any() else np.nan,
+                "basis": "predeclared band cohort",
+            })
+    ab = review[review["peak_band"] == "ABSTAIN"]
+    if len(ab):
+        rows.append({"cohort": "never scored (ABSTAIN)", "accounts": int(len(ab)),
+                     "breach_proxy_rate": float(ab["breach_proxy_hit"].mean()),
+                     "median_peak_score": np.nan, "median_trades_of_warning": np.nan,
+                     "basis": "coverage cohort -- unknown, not safe"})
+    return pd.DataFrame(rows)
+
+
+def review_identity(user_data_path, panel: pd.DataFrame, campaign: int) -> pd.DataFrame:
+    """OPTIONAL identity review. Never a model input, never a score, never a band.
+
+    WORDING IS DELIBERATE AND POLICY-PENDING. C22 has not yet confirmed how to interpret one
+    email-linked participant holding more than one account id within a campaign. Until they
+    do, this is an IDENTITY REVIEW FLAG and nothing stronger: it does not assert simultaneity,
+    it does not say "held at once", and it is not called a compliance breach. Retries,
+    replacements and administrative duplicates are indistinguishable from prohibited parallel
+    accounts in this data.
+
+    Emails are hashed on read and never returned. The frame carries an opaque REVIEW-nnnn
+    reference, never the person id and never the address.
+    """
+    cols = ["campaign", "person_ref", "n_account_ids", "account_ids", "status", "wording"]
+    empty = pd.DataFrame(columns=cols)
+    if not user_data_path:
+        return empty
+    p = Path(user_data_path)
+    if not p.is_file():
+        raise SentinelProductError(f"IDENTITY REVIEW: no User Data file at {p}")
+    try:
+        sys.path.insert(0, str(REPO / "stage4" / "innovation"))
+        import identity as I
+        d = I._read_account_email(p)                  # account + email VALUES only
+    except Exception as e:                                       # noqa: BLE001
+        raise SentinelProductError(
+            f"IDENTITY REVIEW REFUSED for {p.name}: {e}") from e
+
+    norm = d["email"].map(I.normalize_email)
+    d = d.assign(_norm=norm)
+    d = d[d["_norm"].notna()]
+    if d.empty:
+        return empty
+    # hash immediately; no address survives past this line
+    salt = hashlib.sha256(b"c22-sentinel-identity-review").digest()
+    d["_ref"] = [hashlib.sha256(salt + e.encode()).hexdigest()[:16] for e in d["_norm"]]
+    d = d.drop(columns=["_norm", "email"])
+
+    g = d.groupby("_ref")["account"].agg(["nunique", lambda x: sorted(set(x))])
+    g.columns = ["n_account_ids", "account_ids"]
+    g = g[g["n_account_ids"] > 1].reset_index(drop=True)
+    if g.empty:
+        return empty
+    return pd.DataFrame({
+        "campaign": campaign,
+        "person_ref": [f"REVIEW-{i+1:04d}" for i in range(len(g))],
+        "n_account_ids": g["n_account_ids"].to_numpy(),
+        "account_ids": [", ".join(map(str, a)) for a in g["account_ids"]],
+        "status": "PENDING C22 POLICY INTERPRETATION",
+        "wording": ("The same email-linked participant is associated with more than one "
+                    "account ID within the same campaign. Operational review is required to "
+                    "distinguish prohibited parallel accounts from retries, replacements or "
+                    "administrative duplicates."),
+    })[cols]
+
+
+# ---------------------------------------------------------------------------
+# the immutable validation evidence
+# ---------------------------------------------------------------------------
+# Fixed facts from the completed Campaign 67-82 one-look run. NOT recomputed here, NOT
+# recomputable here: the seal is spent and the run is immutable. Displayed so the product
+# never quietly substitutes today's monitoring numbers for validation numbers.
+ONE_LOOK_EVIDENCE = {
+    "status": "Validated prototype ready for C22 shadow-mode evaluation.",
+    "campaigns": "67-82 (16 campaigns), one authorised evaluation, seal spent",
+    "primary": {
+        "sentinel_pr_auc": 0.6039,
+        "corrected_hand_score_pr_auc": 0.5250,
+        "difference": 0.0790,
+        "difference_ci_person_clustered": [0.0591, 0.0984],
+        "criterion": "PR-AUC >= 0.55 AND strictly greater than the corrected hand score",
+        "result": "PASSED",
+    },
+    "band_observed_proxy_rate": {"Green": 0.265, "Amber": 0.428, "Red": 0.536,
+                                 "Critical": 0.693},
+    "critical_to_green_separation": "approximately 2.6x",
+    "cohorts": {"returning_person_pr_auc": 0.6170, "first_appearance_pr_auc": 0.5628},
+    "lead_time": {
+        "red_recall_before_proxy": 0.624,
+        "red_median_warning": "3 trades / approximately 23 minutes",
+        "critical_recall_before_proxy": 0.404,
+        "critical_median_warning": "2 trades / approximately 6 minutes",
+        "late_alert_rate": "approximately 30-38% of Red/Critical alerts were too late "
+                           "for intervention",
+    },
+    "caveats": [
+        "The score is a RANKING, not a calibrated probability. class_weight=balanced "
+        "inflates predicted values; bands are quantile-defined for that reason.",
+        "The target is a REALISED-EQUITY PROXY (equity below $4,800 after the trade "
+        "opens), NOT C22's official platform breach event.",
+        "There is no intraday floating-equity label; a float-through-and-recover is "
+        "invisible, and breached accounts stop trading so the panel truncates at the "
+        "moment of interest.",
+        "Approximately 30-38% of Red/Critical alerts historically arrived too late to act "
+        "on.",
+        "Critical warning time was short -- a median of about 6 minutes.",
+        "Decision support, not automatic enforcement.",
+    ],
+    "fade_research": {
+        "locked_p4_gate": "FAILED its confirmatory one-look test: -5.84/lot, 95% CI "
+                          "[-15.46, +4.30], p=0.2554, positive in 6 of 16 campaigns "
+                          "against a required 11.",
+        "direction_aware_sprint": "Both pre-registered candidates REJECTED on development "
+                                  "walk-forward data. F1 +0.13/lot (Holm p 0.9860), F2 "
+                                  "-12.91/lot (Holm p 0.7170); neither beat the failed P4 "
+                                  "gate.",
+        "product_position": "Fade is NOT an active strategy in this product. It appears "
+                            "only as an honest negative research result.",
+    },
+}
+
+
+# ---------------------------------------------------------------------------
+# post-campaign review: how and when each account became high risk
+# ---------------------------------------------------------------------------
+
+def realised_equity_proxy_outcome(panel: pd.DataFrame) -> pd.DataFrame:
+    """Per-account realised-equity PROXY outcome, reconstructed after the campaign.
+
+    THIS IS AN OUTCOME AND IT IS NEVER A MODEL INPUT. It is computed here only because a
+    completed campaign HAS outcomes, and a post-campaign review that cannot say what
+    eventually happened is not a review. It is built from closed trades in close order, and
+    it never touches the feature path -- a test asserts scores are identical whether or not
+    this is computed.
+
+    It is the PROXY C22 Sentinel was validated against -- account-campaign realised equity
+    below $4,800 after a trade opens -- and **not** C22's official platform breach event.
+    C22's automatic disqualification remains the source of truth; this column is an
+    analytical reconstruction, not an adjudication.
+    """
+    from s4config import START_BALANCE
+    BREACH_EQUITY = 4_800.0
+    rows = []
+    for (acct, camp), g in panel.groupby(["accountId", "campaign"], sort=False):
+        g = g.sort_values("closeDateTime", kind="mergesort")
+        equity = START_BALANCE + g["netProfit"].astype(float).cumsum()
+        hit = equity < BREACH_EQUITY
+        rows.append({
+            "accountId": acct, "campaign": camp,
+            "breach_proxy_hit": bool(hit.any()),
+            "breach_proxy_time": (g.loc[hit, "closeDateTime"].iloc[0] if hit.any()
+                                  else pd.NaT),
+            "final_realised_equity": float(equity.iloc[-1]) if len(equity) else np.nan,
+            "lowest_realised_equity": float(equity.min()) if len(equity) else np.nan,
+        })
+    return pd.DataFrame(rows)
+
+
+def build_account_review(events: pd.DataFrame, panel: pd.DataFrame) -> pd.DataFrame:
+    """ONE ROW PER ACCOUNT: peak band, final band, when risk first turned, and what happened.
+
+    This is the post-campaign review table. It answers the question C22 actually asks after a
+    campaign closes -- *how and when did this participant become high risk, and was it
+    visible in advance?* -- rather than the live-queue question the product no longer poses.
+    """
+    ev = events.sort_values(["campaign", "accountId", "openDateTime", "trade_seq"],
+                            kind="mergesort")
+    out = realised_equity_proxy_outcome(panel).set_index(["accountId", "campaign"])
+    rows = []
+    for (camp, acct), g in ev.groupby(["campaign", "accountId"], sort=False):
+        scored = g[g["scored"]]
+        bands = scored["risk_band"].tolist()
+        peak = max(bands, key=lambda b: BAND_RANK[b]) if bands else "ABSTAIN"
+        first_red = g.loc[g["risk_band"].isin(ALERT_BANDS), "openDateTime"]
+        first_crit = g.loc[g["risk_band"] == "Critical", "openDateTime"]
+        o = out.loc[(acct, camp)] if (acct, camp) in out.index else None
+        bt = o["breach_proxy_time"] if o is not None else pd.NaT
+        warn_red = int((g["openDateTime"] >= first_red.min()).sum() if len(first_red) else 0)
+        if pd.notna(bt) and len(first_red):
+            warn_red = int(((g["openDateTime"] >= first_red.min())
+                            & (g["openDateTime"] <= bt)).sum())
+        drivers = (scored["model_drivers_up"].iloc[-1] if len(scored) else "")
+        rows.append({
+            "campaign": camp, "accountId": acct,
+            "trades": int(len(g)),
+            "peak_band": peak,
+            "final_band": g["risk_band"].iloc[-1],
+            "peak_score": float(scored["risk_score"].max()) if len(scored) else np.nan,
+            "final_score": float(g["risk_score"].iloc[-1]),
+            "first_high_risk_time": (first_red.min() if len(first_red) else pd.NaT),
+            "first_critical_time": (first_crit.min() if len(first_crit) else pd.NaT),
+            "trades_of_warning": warn_red,
+            "principal_drivers": drivers,
+            "context_flags": (scored["context_flags"].iloc[-1] if len(scored) else ""),
+            "max_drawdown_used_frac": float(g["drawdown_used_frac"].max()),
+            "scored_trades": int(g["scored"].sum()),
+            "abstained_trades": int((~g["scored"]).sum()),
+            "breach_proxy_hit": (bool(o["breach_proxy_hit"]) if o is not None else False),
+            "breach_proxy_time": bt,
+            "flagged_before_proxy": bool(
+                len(first_red) and pd.notna(bt) and first_red.min() < bt),
+            "lowest_realised_equity": (float(o["lowest_realised_equity"])
+                                       if o is not None else np.nan),
+        })
+    r = pd.DataFrame(rows)
+    r["peak_rank"] = r["peak_band"].map(BAND_RANK)
+    return r.sort_values(["peak_rank", "peak_score"], ascending=[False, False]) \
+            .drop(columns="peak_rank").reset_index(drop=True)
+
+
+FAILURE_PATHWAY_RULES = {
+    "drawdown consumed": lambda f: f["drawdown_used_frac"] > 0.5,
+    "loss streak (3+)": lambda f: f["prior_loss_streak"] >= 3,
+    "sizing escalation (>1.3x)": lambda f: f["size_ratio"] > 1.3,
+    "weak stop-loss habit": lambda f: f["p_sl"] < 0.25,
+    "already in drawdown": lambda f: f["in_drawdown"] == 1,
+}
+
+
+def failure_pathways(events: pd.DataFrame, frame: pd.DataFrame,
+                     review: pd.DataFrame) -> pd.DataFrame:
+    """Which behavioural combinations co-occur at the moment risk first turns.
+
+    Descriptive, not causal, and not a model: these are the declared context conditions
+    evaluated at each account's FIRST high-risk trade. They describe what the population did,
+    which is what campaign and rule design needs.
+    """
+    firsts = review.dropna(subset=["first_high_risk_time"])
+    if firsts.empty:
+        return pd.DataFrame(columns=["pathway", "accounts", "share_of_high_risk",
+                                     "breach_proxy_rate"])
+    idx = []
+    for _, r in firsts.iterrows():
+        m = ((events["accountId"] == r["accountId"])
+             & (events["campaign"] == r["campaign"])
+             & (events["openDateTime"] == r["first_high_risk_time"]))
+        if m.any():
+            idx.append(events.index[m][0])
+    if not idx:
+        return pd.DataFrame(columns=["pathway", "accounts", "share_of_high_risk",
+                                     "breach_proxy_rate"])
+    f = frame.reindex(events.loc[idx].index)
+    hit = firsts["breach_proxy_hit"].to_numpy()[:len(idx)]
+    rows = []
+    for name, rule in FAILURE_PATHWAY_RULES.items():
+        try:
+            mask = rule(f).fillna(False).to_numpy().astype(bool)
+        except Exception:                                        # noqa: BLE001
+            continue
+        n = int(mask.sum())
+        rows.append({"pathway": name, "accounts": n,
+                     "share_of_high_risk": float(n / len(f)) if len(f) else 0.0,
+                     "breach_proxy_rate": (float(hit[mask].mean())
+                                           if n and len(hit) == len(mask) else np.nan)})
+    # the most common PAIRS, which is where design insight usually sits
+    names = list(FAILURE_PATHWAY_RULES)
+    for i in range(len(names)):
+        for j in range(i + 1, len(names)):
+            try:
+                a = FAILURE_PATHWAY_RULES[names[i]](f).fillna(False).to_numpy().astype(bool)
+                b = FAILURE_PATHWAY_RULES[names[j]](f).fillna(False).to_numpy().astype(bool)
+            except Exception:                                    # noqa: BLE001
+                continue
+            m = a & b
+            n = int(m.sum())
+            if n >= 2:
+                rows.append({"pathway": f"{names[i]} + {names[j]}", "accounts": n,
+                             "share_of_high_risk": float(n / len(f)),
+                             "breach_proxy_rate": (float(hit[m].mean())
+                                                   if len(hit) == len(m) else np.nan)})
+    return (pd.DataFrame(rows).sort_values("accounts", ascending=False)
+            .reset_index(drop=True))
+
+
+# ---------------------------------------------------------------------------
+# Mode 2: did the warnings actually warn?
+# ---------------------------------------------------------------------------
+
+def evaluate_warnings(review: pd.DataFrame, events: pd.DataFrame) -> dict:
+    """Compare Sentinel's alerts with eventual outcomes on a completed campaign.
+
+    Measured against the realised-equity PROXY, because that is the only outcome
+    reconstructible from trade data. C22's official automatic breach record is the source of
+    truth, and the shadow pilot exists precisely to repeat this comparison against that
+    record instead of the proxy.
+
+    Counted in ACCOUNTS, never in repeated trade-level alert rows -- the whole point of the
+    transition design.
+    """
+    if review.empty:
+        return {}
+    alerted = review["first_high_risk_time"].notna()
+    hit = review["breach_proxy_hit"].astype(bool)
+    before = review["flagged_before_proxy"].astype(bool)
+    late = alerted & hit & ~before
+    false_alerts = alerted & ~hit
+    warned = before.sum()
+    return {
+        "accounts": int(len(review)),
+        "accounts_alerted": int(alerted.sum()),
+        "accounts_hitting_proxy": int(hit.sum()),
+        "warning_coverage": float(warned / hit.sum()) if hit.sum() else np.nan,
+        "warned_before_proxy": int(warned),
+        "late_alerts": int(late.sum()),
+        "late_alert_rate": float(late.sum() / alerted.sum()) if alerted.sum() else np.nan,
+        "false_alert_accounts": int(false_alerts.sum()),
+        "false_alerts_per_proxy_caught": (float(false_alerts.sum() / warned)
+                                          if warned else np.nan),
+        "median_trades_of_warning": (
+            float(review.loc[before, "trades_of_warning"].median()) if warned else np.nan),
+        "alert_rate": float(alerted.sum() / len(review)),
+        "basis": "realised-equity PROXY, not C22's official automatic breach record",
+    }
+
+
+# The phrases this product must never use about itself. This module is the ONE place they
+# are spelled out; the scanner, the tests and the evidence script all import them from here,
+# so a file that contains one of these strings is a file making the claim. `engine.py` is
+# therefore the single named exemption in `test_the_product_never_claims_production_deployment`
+# -- a scanner that trips on its own vocabulary is a scanner nobody keeps.
+FORBIDDEN_CLAIMS = (
+    "production deployed",
+    "proven profitable",
+    "validated fade strategy",
+    "confirmed on unseen data",
+)
+
+# Tokens that mark a line as PROHIBITING a phrase rather than asserting it, so documentation
+# is still allowed to tell a reader what not to say.
+PROHIBITION_TOKENS = ("never", "not ", "no ", "absent", "forbidden", "rejected", "fail")
+
+INTERVENTION_OPTIONS = [
+    ("Automated warning",
+     "A message to the participant when the account first enters Red or Critical."),
+    ("Cooling-off prompt",
+     "An optional pause suggestion after a qualifying transition."),
+    ("Position-size safeguard",
+     "A soft cap or confirmation step while an account sits in Critical."),
+    ("Trader education",
+     "Targeted material keyed to the failure pathway the account is following."),
+    ("Customer-retention intervention",
+     "Outreach to participants whose journey suggests they will not complete."),
+    ("Internal risk monitoring",
+     "Desk visibility only, with no customer-facing action at all."),
+]
+
+ROLLOUT = [
+    "Shadow-score during campaigns, changing nothing about account treatment.",
+    "Compare Sentinel's warnings with C22's official automatic breach records afterwards.",
+    "Measure operational usefulness -- coverage, lead time, late and false alerts.",
+    "Only then test a single intervention, under separate governance.",
+]

@@ -1,0 +1,9 @@
+# C22 Sentinel — Behavioural Risk Desk
+# Pinned to the versions the validated model was scored under.
+pandas==2.3.3
+numpy==2.2.6
+scikit-learn==1.7.2
+scipy==1.15.3
+openpyxl>=3.1
+streamlit>=1.40
+plotly>=5.20

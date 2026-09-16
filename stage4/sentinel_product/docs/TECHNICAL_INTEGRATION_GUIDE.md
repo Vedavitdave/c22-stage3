@@ -1,0 +1,174 @@
+# Technical integration guide
+
+## Install
+
+```bash
+cd stage4/sentinel_product
+pip install -r requirements.txt
+```
+
+Pinned to the versions the validated model was scored under: Python 3.10, pandas 2.3.3,
+numpy 2.2.6, scikit-learn 1.7.2, scipy 1.15.3, plus openpyxl, streamlit and plotly.
+
+The engine imports the frozen artefact and scorer from `stage4/innovation/sentinel/`, so the
+product directory is **not** relocatable on its own — keep it inside the repository tree, or
+carry the innovation directory with it.
+
+---
+
+## Python API
+
+```python
+import sys; sys.path.insert(0, "stage4/sentinel_product")
+from sentinel_desk import score_campaign, verify_model, SentinelProductError
+
+health = verify_model()          # raises before any scoring if a hash does not match
+
+try:
+    r = score_campaign(
+        trades_path="…/Campaign 74 Data 30 Mar 2026 XAUUSD only (1D).csv",
+        market_path="…/M1 XAUUSD.csv",
+        user_data_path=None,             # optional, identity review only
+        as_of="2026-09-16 14:00:00",     # None = post-campaign evaluation over the full file
+    )
+except SentinelProductError as e:
+    ...                                   # refusal: no partial scores exist
+```
+
+`r` is a `SentinelResult` dataclass:
+
+```python
+r.events r.queue r.summary r.audit r.health r.identity_review r.review r.pathways r.cohorts r.evaluation
+```
+
+`docs/OUTPUT_DATA_DICTIONARY.md` documents every field.
+
+### Mode is a consequence of `as_of`
+
+| `as_of` | mode | `summary["mode"]` |
+|---|---|---|
+| a timestamp | live shadow | `"live shadow (campaign in progress)"` |
+| `None` | post-campaign evaluation | `"post-campaign evaluation (full file)"` |
+
+The mode changes visibility and presentation only. A test asserts that a trade present in both
+views scores identically to 1e-12 and lands in the same band.
+
+---
+
+## CLI
+
+```bash
+python score_campaign.py \
+    --trades  "…/Campaign 74 … XAUUSD only (1D).csv" \
+    --market  "…/M1 XAUUSD.csv" \
+    --user-data "…/Campaign 74 … Traders only (1D).xlsx" \   # optional
+    --as-of   "2026-09-16 14:00:00" \                        # optional
+    --output-dir "$HOME/sentinel_out"                        # OUTSIDE the repository
+```
+
+Writes:
+
+| file | contents |
+|---|---|
+| `sentinel_event_scores.csv` | `events` — one row per trade |
+| `sentinel_account_queue.csv` | `queue` — one current row per account |
+| `sentinel_campaign_summary.json` | `summary` |
+| `sentinel_audit_record.json` | `audit` |
+| `sentinel_identity_review.csv` | only when flags exist |
+
+**Exit codes**
+
+| code | meaning |
+|---|---|
+| `0` | scored |
+| `2` | refused — the reason is printed and **no partial scores were produced** |
+
+---
+
+## Dashboard
+
+```bash
+./run_dashboard.sh          # or: python3 -m streamlit run dashboard.py
+```
+
+Local address, headless usage stats off. The dashboard computes no model number of its own; a
+test scans its source and asserts it.
+
+---
+
+## Scheduling a shadow run
+
+Sentinel is a batch scorer. A cron entry per campaign, or per fifteen minutes during a live
+campaign, is the whole integration:
+
+```bash
+*/15 * * * * cd /path/to/stage4/sentinel_product && \
+  python score_campaign.py --trades "$LIVE_TRADES" --market "$M1" \
+    --as-of "$(date -u '+%Y-%m-%d %H:%M:%S')" \
+    --output-dir "$HOME/sentinel_out/$(date -u +%Y%m%dT%H%M)" >> "$HOME/sentinel.log" 2>&1
+```
+
+Runs are independent and stateless. Alert acknowledgement is per-session state in the
+dashboard and is deliberately not persisted anywhere.
+
+---
+
+## Failure modes, and what they mean
+
+| exception / symptom | cause | correct response |
+|---|---|---|
+| `SCHEMA ERROR … missing required column(s)` | the trade file's schema is not understood | fix the export; do not rename columns to get past it without checking semantics |
+| `INPUT MISSING: no trades file at …` | path wrong | — |
+| unparseable timestamp | the decision clock is untrustworthy | fix the source |
+| unrecognised `side` value | direction not inferable | fix the source |
+| campaign ambiguity | more than one campaign in one file | split the file |
+| `BANNED FIELD AT THE FEATURE BOUNDARY: [...]` | an outcome, identity or compliance column reached the feature frame | this is a leakage guard. **Do not suppress it** |
+| model hash mismatch | the artefact or scorer changed | stop. The validated model is not what is on disk |
+| `IdentityError: … are BOTH present` | `account` and `account_id` both in User Data | resolve upstream; Sentinel will not guess |
+
+Every one of these raises **before** any score exists. There is no partial-result path, and
+the dashboard surfaces the text verbatim.
+
+### Schema evolution
+
+C22 renamed `account` to `account_id` mid-programme. The reader resolves the account column
+through an explicit alias table and refuses when both or neither are present. Add new aliases
+to `ACCOUNT_COLUMN_ALIASES` in `stage4/innovation/identity.py` — never by loosening the check.
+
+---
+
+## Verifying an integration
+
+```bash
+python demo/run_demo.py          # synthetic end-to-end, no real data
+python -m pytest tests -q        # 87 tests
+```
+
+The test suite covers the model hash chain, the leakage guards, the two-clock history, the
+completed-bar rule, alert deduplication, the mode equivalence, the evaluation partition, the
+privacy safeguards, the CSV round-trip, and every dashboard tab in both modes.
+
+---
+
+## Security, privacy and data handling
+
+* **No network calls.** None exist in the application and a test greps the source for them.
+* **Local only.** Everything runs where it is launched.
+* **Write real outputs outside the repository.** Account-keyed results are never committed;
+  every committed sample uses synthetic identifiers and RFC 2606 domains.
+* **Emails are never written.** The identity path uses a salted person ID.
+* **User Data is never required.** Scores are identical with and without it.
+* Operational account IDs may be displayed locally so C22 can act on them. That is a display
+  decision, not a storage one.
+
+---
+
+## Extending it safely
+
+Things that are safe: new views over `SentinelResult`, new export formats, new context flags
+(they are display-only), new predeclared cohorts agreed **before** looking at the data.
+
+Things that invalidate the validation and must not be done quietly: refitting or retuning the
+model, moving a band threshold, changing the abstention rule, adding or removing a feature,
+changing the target definition, or adding a field to the feature frame. The hashes exist to
+make each of these loud.

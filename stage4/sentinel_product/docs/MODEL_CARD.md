@@ -1,0 +1,195 @@
+# Model card — C22 Sentinel risk model
+
+| | |
+|---|---|
+| **Model version** | `sentinel-risk-model-1.0.0` |
+| **Product version** | `sentinel-risk-product-1.1.0` |
+| **Artefact** | `stage4/innovation/sentinel/sentinel_model_v1_1.json` |
+| **model_sha256** | `07682fe5f1562d053c675334be09924584defd967b7c28c2652ab73623986564` |
+| **artifact_sha256** | `23bd28b23736dbb1502aff97c777d6339c21a1725e67b96734b43e0f08c58566` |
+| **artefact file sha256** | `1766285b82c1b49c425a99fb7ec81b8cfffda76ffe1360ea20ec6af24dd3c297` |
+| **scorer file sha256** | `3696b1c23a3c11bf1511c39d643d9b10fa84bb77fbd9f2e017e09fb85b7cc8bf` |
+| **Type** | regularised logistic regression, `class_weight=balanced`, frozen Platt calibration |
+| **Features** | 18 |
+| **Trained on** | Campaigns 33–66 (development) |
+| **Validated on** | Campaigns 67–82, **one** authorised evaluation, seal now spent |
+| **Status** | **Validated prototype ready for C22 shadow-mode evaluation** |
+
+The model has not been refitted, retuned or re-thresholded since the freeze. Four hashes are
+verified before every scoring run.
+
+---
+
+## What it predicts
+
+**Target.** `realised_equity_breach_proxy` — account-campaign realised equity falls below
+$4,800 (4% below the $5,000 start balance) at some point **after** this trade opens.
+
+**This is a proxy and not C22's platform breach event.** Only realised close-to-close P&L is
+observable from trade data, so a float-through-and-recover is invisible; and breached accounts
+stop trading, so the panel truncates precisely at the moment of interest.
+
+**The output is a RANKING, not a probability.** `class_weight=balanced` inflates predicted
+values. That is exactly why the bands are quantile-defined rather than probability-defined,
+and why no output in this product is ever labelled a percentage chance of breach.
+
+---
+
+## Features (18, frozen order and coefficients)
+
+| feature | coefficient |
+|---|---|
+| `size_ratio` | +0.0004 |
+| `log_size_ratio` | +0.0441 |
+| `prior_loss` | +0.0110 |
+| `prior_loss_streak` | +0.0000 |
+| `trade_number` | +0.0000 |
+| `n_prior_open_campaign` | +0.0000 |
+| `n_prior_closed_campaign` | −0.0039 |
+| `equity_at_open` | −0.1820 |
+| `in_drawdown` | −0.0081 |
+| `drawdown_used_frac` | **+0.5030** |
+| `history_eligible` | +0.0144 |
+| `p_sl` | −0.1731 |
+| `p_tp` | −0.1022 |
+| `ell_hat_sl` | −0.0831 |
+| `ell_hat_tp` | −0.1623 |
+| `n_prior_stops_campaign` | +0.1225 |
+| `mkt_vol_30m` | +0.0034 |
+| `mkt_bar_age_min` | −0.0026 |
+
+Intercept −0.04941. Contributions are standardised value × coefficient and reconcile to the
+logit; the maximum reconciliation error of each run is recorded in the audit record.
+
+The dominant driver is **drawdown consumed**, followed by equity at open and the trader's
+stop-loss geometry. The model is mostly reading *how much room is left and how the account is
+behaving with it*.
+
+### Two history clocks, on purpose
+
+* `prior_lot_mean` runs on the **open** clock — what was visible when the trade opened.
+* `prior_loss` and the stop counters run on the **close** clock — only *resolved* history.
+
+Trades with equal timestamps are excluded from each other's history rather than included.
+
+### Market features use completed bars only
+
+`t_bar + 1min <= t_trade`. The in-progress minute is never visible.
+
+---
+
+## Fields that are banned, on presence
+
+Refused at the feature boundary whether or not they are used: `profit`, `netProfit`,
+`reverseProfit`, `closePrice`, `closeDateTime`, `durationSec`, `slPrice`, `tpPrice`,
+`commission`, `swap` (current trade only — prior trades are fine), `accountId`, `account_key`,
+`person_id`, `email`, IP address, `device_id`, `telegram_username`,
+`multiple_account_compliance_breach`, `compliance_status`, `linked_account_count`,
+`identity_review_flag`.
+
+---
+
+## Bands and abstention
+
+Thresholds are development quantiles over non-abstaining rows and **do not move**:
+
+| band | quantile | threshold |
+|---|---|---|
+| Green | 0.00 | — |
+| Amber | 0.50 | 0.50657 |
+| Red | 0.75 | 0.61097 |
+| Critical | 0.90 | 0.69973 |
+
+**Abstention.** `n_prior_closed_campaign == 0` → `ABSTAIN`. Development abstention rate 17.55%.
+ABSTAIN means **unknown, never safe**: a brand-new account is the one you know least about. It
+ranks below Green and is never merged into it.
+
+---
+
+## Validation — Campaigns 67–82, one authorised evaluation
+
+The holdout was opened exactly once, under a pre-registered protocol, with the seal now spent.
+These numbers are fixed and are not recomputed by this product.
+
+### Primary criterion — **PASSED**
+
+| | |
+|---|---|
+| Sentinel PR-AUC | **0.6039** |
+| Corrected hand score PR-AUC | 0.5250 |
+| Difference | **+0.0790** |
+| 95% CI (person-clustered) | **[+0.0591, +0.0984]** — excludes zero |
+| Criterion | PR-AUC ≥ 0.55 **and** strictly greater than the corrected hand score |
+
+### Band separation
+
+| band | observed breach-proxy rate |
+|---|---|
+| Green | 26.5% |
+| Amber | 42.8% |
+| Red | 53.6% |
+| Critical | **69.3%** |
+
+Critical-to-Green separation approximately **2.6×**, monotone across all four bands.
+
+### Lead time
+
+| | Red | Critical |
+|---|---|---|
+| recall before the proxy | 62.4% | 40.4% |
+| median warning | 3 trades / ≈23 min | 2 trades / ≈6 min |
+
+**Approximately 30–38% of Red/Critical alerts arrived too late to act on.**
+
+### Cohorts — the strongest single result
+
+| cohort | development expectation | holdout |
+|---|---|---|
+| returning participant | 0.6141 | **0.6170** |
+| first appearance | 0.5493 | **0.5628** |
+
+The ordering replicated on unseen data. That is the best available indication the model is
+reading something real rather than fitting noise.
+
+---
+
+## Known limitations
+
+1. The score is a ranking, not a calibrated probability.
+2. The target is a realised-equity proxy, not C22's official breach event.
+3. There is no intraday floating-equity label; float-through-and-recover is invisible, and the
+   panel truncates at the moment of interest.
+4. ~30–38% of Red/Critical alerts were historically too late to act on.
+5. Critical warning time is short — a median of about 6 minutes.
+6. Decision support, not automatic enforcement.
+7. Trained and validated on XAUUSD single-day campaigns only. Nothing here transfers to other
+   instruments or campaign structures without new validation.
+8. First-appearance accounts are ranked less well than returning ones, and accounts with no
+   resolved history are not ranked at all.
+
+---
+
+## Intended and unintended use
+
+**Intended.** Shadow-mode ranking and explanation of breach risk during a campaign;
+post-campaign review of whether the warnings warned; campaign and rule design informed by
+descriptive failure pathways.
+
+**Not intended, and not implemented.** Automatic account termination, automatic B-booking,
+trading against the customer, leverage changes, sanctions, or any determination that a breach
+occurred. Sentinel is not a compliance system and its identity review is not a compliance
+finding.
+
+---
+
+## Related research — an honest negative result
+
+A directional fade strategy was investigated and **rejected**, twice:
+
+* The locked P4 gate **failed** its confirmatory one-look test: −5.84/lot, 95% CI
+  [−15.46, +4.30], p = 0.2554; positive in 6 of 16 campaigns against a required 11.
+* A subsequent direction-aware sprint pre-registered exactly two candidates. Both were
+  **rejected** on development walk-forward data: F1 +0.13/lot (Holm p 0.9860), F2 −12.91/lot
+  (Holm p 0.7170). Neither beat the already-failed P4 gate.
+
+Fade is **not** an active strategy in this product. It appears only as a negative result.

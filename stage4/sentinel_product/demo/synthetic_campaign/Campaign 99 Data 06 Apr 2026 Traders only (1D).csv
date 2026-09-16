@@ -1,0 +1,7 @@
+account,email,ip_address
+SYNTH-GREEN-01,alpha@example.com,203.0.113.10
+SYNTH-AMBER-01,bravo@example.com,203.0.113.10
+SYNTH-RED-01,charlie@example.com,203.0.113.10
+SYNTH-CRIT-01,delta@example.com,203.0.113.10
+SYNTH-ABSTAIN-01,echo@example.com,203.0.113.10
+SYNTH-GREEN-02,alpha@example.com,203.0.113.10

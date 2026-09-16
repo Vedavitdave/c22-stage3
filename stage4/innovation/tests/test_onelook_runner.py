@@ -1178,22 +1178,37 @@ def test_a_rehearsal_may_overwrite_its_own_previous_output(tmp_path):
     PF.check_output_destination(_rep(), str(out), rehearsing=True)
 
 
-def test_the_real_onelook_output_directory_is_clear_right_now():
-    """The retry must not be able to trip over attempt 1's leftovers.
+def test_attempt_1_is_preserved_and_the_completed_run_is_intact():
+    """UPDATED after the one-look run completed on 15 September 2026.
 
-    Attempt 1's failure record is preserved byte-for-byte in
-    `onelook/attempt_1_SCHEMA_FAILURE_NOT_A_RESULT/`, with its sha256 recorded there and in
-    the worklog. `onelook_run/` is the retry's destination and must be clear.
+    This test originally asserted that `onelook_run/` was EMPTY, because a leftover file
+    there would have made `_publish` refuse at the end of the retry and waste the test. That
+    guarantee did its job: the directory was cleared, preflight gained
+    `check_output_destination`, and the retry ran to completion.
+
+    The run has now happened, so an empty output directory is no longer the correct
+    invariant -- the completed results legitimately live there and must never be deleted.
+    What still matters, and what this now guards, is that attempt 1's failure record is
+    preserved byte-for-byte and that the completed one-look result is present and unaltered.
+    The pre-run guarantee is not weakened: `check_output_destination` still refuses a
+    non-empty destination, and its own tests still cover that.
     """
+    import hashlib
     archive = REPO / "stage4/innovation/onelook/attempt_1_SCHEMA_FAILURE_NOT_A_RESULT"
     preserved = archive / "ONELOOK_FAILURE.txt"
     assert preserved.exists(), "attempt 1's failure record must be preserved"
-    import hashlib
     assert hashlib.sha256(preserved.read_bytes()).hexdigest() == (
         "900ad38ae6c517c7996dbf610217720302bc550214b7d6967cc32a3053924de1"), (
         "the preserved failure record is not byte-identical to the original")
+
     run_dir = REPO / "stage4/innovation/onelook/onelook_run"
-    leftovers = sorted(q.name for q in run_dir.iterdir()) if run_dir.is_dir() else []
-    assert not leftovers, (
-        f"the retry's output directory still contains {leftovers}; preflight would refuse "
-        f"the run, and discovering that after the seal opened would waste the test")
+    assert run_dir.is_dir(), "the completed one-look results must not be deleted"
+    result = run_dir / "ONELOOK_RESULT.json"
+    assert result.exists(), "the completed one-look result is missing"
+    assert hashlib.sha256(result.read_bytes()).hexdigest() == (
+        "55d67573b67bbc6b70c6ae24672ffacb45aa28e59c75912642422463318f2432"), (
+        "the immutable one-look result has been altered")
+    log = run_dir / "ONELOOK_LOG.txt"
+    assert hashlib.sha256(log.read_bytes()).hexdigest() == (
+        "e9196f2baf2f171765e889cada9c1ddb88e7a333034b32a91c9f9e72ab4ab11b"), (
+        "the immutable one-look log has been altered")
