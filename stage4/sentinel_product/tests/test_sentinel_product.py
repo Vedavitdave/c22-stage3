@@ -27,6 +27,8 @@ for p in (PRODUCT, PRODUCT / "demo", REPO / "stage4" / "innovation",
 
 import sentinel_desk.engine as E                        # noqa: E402
 from sentinel_desk import SentinelProductError, score_campaign, verify_model  # noqa: E402
+import sentinel_desk.canonical as CANON                # noqa: E402
+from sentinel_desk.canonical import canonical_digest   # noqa: E402
 
 DATA = PRODUCT / "demo" / "synthetic_campaign"
 TRADES = DATA / "Campaign 99 Data 06 Apr 2026 XAUUSD only (1D).csv"
@@ -590,30 +592,82 @@ def test_the_artefact_itself_confirms_sentinel_has_no_calibration_layer():
 
 
 # =============================================================================
-# The scores themselves must not move. Pinned, so any future change is loud.
+# The scores themselves must not move. Pinned canonically, so a change is loud -- and a
+# different runtime is not mistaken for one.
 # =============================================================================
 
-SCORE_DIGEST = "52a8ca28e10173b224abed35a60c7184a1671fa49067e1cbd2080c2b300a1708"
-
-
-def _score_digest(r) -> str:
-    cols = ["accountId", "trade_seq", "risk_score", "risk_band", "scored", "coverage_flag",
-            "model_drivers_up", "model_drivers_down", "context_flags",
-            "new_alert_transition", "risk_change_since_previous_trade"]
-    blob = r.events.sort_values(["accountId", "trade_seq"])[cols].to_csv(index=False)
-    return hashlib.sha256(blob.encode()).hexdigest()
+# Established by exporting commit 9cb18ec -- the state BEFORE the 1.1.1 and 1.1.2 correctness
+# passes -- into an isolated directory, scoring its synthetic campaign with THIS serialiser,
+# and hashing the result. Not by reading today's output and writing it down.
+CANONICAL_BASELINE_9CB18EC = \
+    "a8a2741aad055ef3b0ea3eddd9b37e8cf03a707d5ed9b1f3c65f9933bd849f1b"
 
 
 def test_the_frozen_model_output_digest_is_unchanged(result):
-    """Every score, band, driver, context flag and transition on the synthetic campaign.
+    """Every score, band, driver, context flag, coverage flag and transition.
 
-    This digest was recorded at commit 9cb18ec, BEFORE the release-1.1.1 correctness pass
-    (the live-mode outcome firewall, the cohort identity layer, the Platt wording fix and the
-    open-trade handling). It must survive all of them: none of those changes was allowed to
-    touch a model number, and this is the assertion that says so rather than the claim.
+    The digest is canonical: fixed row and column order, an explicit null token, stable
+    booleans, floats quantised to 12 decimals and rendered with a fixed format, serialised as
+    sorted-key JSON. It therefore compares the MODEL's output rather than the runtime's float
+    formatting.
 
-    If this test fails, something changed the model's output. Find out what before changing
-    the constant.
+    The previous version of this test hashed `to_csv` output, whose float rendering depends
+    on the Python build. That digest could differ between two runs that were numerically
+    identical -- a failure with nothing to do with the model, reported as a changed model. The
+    conclusion it was reaching for still holds under the canonical comparison; the method did
+    not.
     """
-    assert _score_digest(result) == SCORE_DIGEST, (
+    assert canonical_digest(result.events) == CANONICAL_BASELINE_9CB18EC, (
         "the frozen model's output on the synthetic campaign has changed")
+
+
+def test_the_canonical_digest_is_not_sensitive_to_float_formatting():
+    """A quantisation-sized perturbation must not change the digest; a real one must."""
+    import numpy as _np
+    df = pd.DataFrame({
+        "accountId": ["A", "A"], "trade_seq": [0, 1],
+        "risk_score": [0.5, 0.61234567890123],
+        "risk_band": ["Green", "Red"], "scored": [True, True],
+        "coverage_flag": ["SCORED", "SCORED"],
+        "model_drivers_up": ["x", "y"], "model_drivers_down": ["", ""],
+        "context_flags": ["", ""], "new_alert_transition": [False, True],
+        "risk_change_since_previous_trade": [_np.nan, 0.11234567890123],
+    })
+    base = canonical_digest(df)
+    below = df.copy()
+    below.loc[1, "risk_score"] += 1e-15            # far below the declared precision
+    assert canonical_digest(below) == base
+    real = df.copy()
+    real.loc[1, "risk_score"] += 1e-6              # a change a band decision could see
+    assert canonical_digest(real) != base
+
+
+def test_the_canonical_digest_distinguishes_null_from_zero_and_from_the_string_nan():
+    import numpy as _np
+
+    def frame(v):
+        return pd.DataFrame({
+            "accountId": ["A"], "trade_seq": [0], "risk_score": [0.5],
+            "risk_band": ["Green"], "scored": [True], "coverage_flag": ["SCORED"],
+            "model_drivers_up": [""], "model_drivers_down": [""], "context_flags": [""],
+            "new_alert_transition": [False], "risk_change_since_previous_trade": [v]})
+    null, zero = canonical_digest(frame(_np.nan)), canonical_digest(frame(0.0))
+    assert null != zero, "a missing value hashed the same as a zero"
+    assert CANON.NA_TOKEN in CANON.canonical_json(frame(_np.nan))
+    assert "nan" not in CANON.canonical_json(frame(_np.nan)).lower().replace("__na__", "")
+
+
+def test_the_canonical_digest_is_row_order_independent(result):
+    shuffled = result.events.sample(frac=1.0, random_state=7)
+    assert canonical_digest(shuffled) == canonical_digest(result.events)
+
+
+def test_the_canonical_comparison_reports_where_a_difference_is(result):
+    changed = result.events.copy()
+    idx = changed.index[changed["risk_score"].notna()][0]
+    changed.loc[idx, "risk_score"] = float(changed.loc[idx, "risk_score"]) + 0.01
+    cmp = CANON.compare(result.events, changed)
+    assert cmp["equal"] is False
+    assert cmp["mismatched_cells"]["risk_score"] == 1
+    assert cmp["max_abs_diff"]["risk_score"] == pytest.approx(0.01, abs=1e-9)
+    assert CANON.compare(result.events, result.events)["equal"] is True

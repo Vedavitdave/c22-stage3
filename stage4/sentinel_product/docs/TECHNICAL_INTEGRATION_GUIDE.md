@@ -4,11 +4,22 @@
 
 ```bash
 cd stage4/sentinel_product
-pip install -r requirements.txt
+python3.10 -m venv .venv && . .venv/bin/activate     # Python 3.10.12
+pip install -r requirements.txt                      # runtime
+pip install -r requirements-dev.txt                  # tests
 ```
 
-Pinned to the versions the validated model was scored under: Python 3.10, pandas 2.3.3,
-numpy 2.2.6, scikit-learn 1.7.2, scipy 1.15.3, plus openpyxl, streamlit and plotly.
+**Exact versions, not ranges.** Python 3.10.12 — the interpreter the frozen model's single
+authorised validation ran on, per the immutable one-look log — with pandas 2.3.3,
+numpy 2.2.6, scikit-learn 1.7.2, scipy 1.15.3, openpyxl 3.1.5, streamlit 1.64.0 and
+plotly 7.1.0. Test tooling (pytest 9.1.1) is in `requirements-dev.txt` so the runtime contract
+stays exactly what the product needs to run.
+
+This matters more than it looks. The previous file described `streamlit>=1.40` and
+`plotly>=5.20` as pinned. They are ranges, and a resolver landing on Plotly 5.x crashed the
+post-campaign Account Risk Journey tab — invisibly, because the tests only ever ran under a
+newer Plotly. `evidence/FRESH_ENV_PROOF.md` records twelve checks run inside an environment
+built from these two files and nothing else.
 
 The engine imports the frozen artefact and scorer from `stage4/innovation/sentinel/`, so the
 product directory is **not** relocatable on its own — keep it inside the repository tree, or
@@ -74,12 +85,34 @@ else:
     hit_rate = None          # the campaign has not closed; there is nothing to average
 ```
 
-### Cohorts need history
+### Cohorts need COMPLETE history
 
 `user_data_history` accepts a directory or a list of User Data files from campaigns strictly
-earlier than the one being scored. Without it the returning / first-appearance split is
-reported unavailable in `summary["cohort_identity_status"]`, because C22 reassigns account IDs
-every campaign and a single current-campaign file cannot establish a prior appearance.
+earlier than the one being scored. Participants are linked by normalised email only, because
+C22 reassigns account IDs every campaign.
+
+The **validated** cohort is defined against the complete observable history — every campaign
+from 33 through C−1 — so that is what it takes to emit `returning participant` and
+`first appearance`. Anything less gets `observed previously in supplied history` and
+`history incomplete — prior appearance unknown`, and the validated cohort evidence does not
+apply to them. Code consuming cohorts should branch on the status rather than on the presence
+of rows:
+
+```python
+st = r.summary["cohort_identity_status"]
+if st["validated_cohort_available"]:
+    ...                     # returning / first appearance, validated
+else:
+    missing = st["missing_campaigns"]      # name these to the user; do not infer a cohort
+```
+
+### Post-campaign mode verifies the campaign closed
+
+`as_of=None` asserts a closed campaign. If unresolved rows remain, `outcome_availability`
+becomes `"INCOMPLETE OUTCOMES"`, `evaluation` carries a status and no metrics, and every
+outcome column is withheld — the same treatment as live mode, under a different word. Check
+`r.summary["outcome_availability"] == "resolved from closed trades"` before deriving anything
+from an outcome column.
 
 ---
 
@@ -159,6 +192,8 @@ dashboard and is deliberately not persisted anywhere.
 | `USER DATA CAMPAIGN UNKNOWN` | the campaign is not in the filename | rename, or supply the right file |
 | `HISTORICAL IDENTITY REFUSED: … STRICTLY EARLIER` | a current or future campaign was passed as history | remove it |
 | `DUPLICATE HISTORICAL CAMPAIGN` | the same campaign twice | de-duplicate |
+| `AMBIGUOUS ACCOUNT IDENTITY` | one account ID, two different emails | fix upstream; Sentinel will not pick by row order |
+| `INVALID as_of` | the cutoff is not a readable timestamp | pass e.g. `"2026-09-16 14:00:00"` |
 
 Every one of these raises **before** any score exists. There is no partial-result path, and
 the dashboard surfaces the text verbatim.

@@ -317,3 +317,83 @@ def test_a_null_open_time_is_still_fatal(tmp_path):
     with pytest.raises(SentinelProductError) as e:
         score_campaign(trades_path=g, market_path=MARKET)
     assert "INVALID TIMESTAMPS" in str(e.value)
+
+
+# =============================================================================
+# 5. `as_of=None` claims the campaign has CLOSED. Verify that rather than assume it.
+# =============================================================================
+
+def test_a_genuinely_closed_campaign_reports_complete_outcomes(twins):
+    _, b, _ = twins
+    r = score_campaign(trades_path=b, market_path=MARKET)
+    assert r.summary["outcome_availability"] == "resolved from closed trades"
+    assert r.summary["unresolved_trades_in_file"] == 0
+    assert "status" not in r.evaluation, "a closed campaign must produce real metrics"
+    assert r.evaluation["accounts_hitting_proxy"] == 2
+
+
+def test_an_unfinished_campaign_opened_post_campaign_is_marked_incomplete(tmp_path):
+    """The failure this prevents: a running campaign scored with as_of=None would otherwise
+    report a complete evaluation over data that has not finished happening."""
+    rows = [trade("SYNTH-I-01", 1, "09:00", "09:20", -50.0),
+            trade("SYNTH-I-01", 2, "09:30", "09:50", -60.0),
+            trade("SYNTH-I-01", 3, "10:00", None, None, amount=0.30)]   # STILL OPEN
+    f = write_trades(rows, tmp_path, tag=" unfinished")
+    r = score_campaign(trades_path=f, market_path=MARKET)          # no as_of
+
+    assert r.summary["outcome_availability"] == E.INCOMPLETE_OUTCOMES
+    assert r.summary["unresolved_trades_in_file"] == 1
+    assert r.evaluation["status"] == E.INCOMPLETE_OUTCOMES
+    assert r.evaluation["unresolved_trades"] == 1
+    assert "has not closed" in r.evaluation["reason"]
+
+    # outcome-derived values withheld, exactly as in live mode
+    assert r.review["breach_proxy_hit"].isna().all()
+    assert r.review["flagged_before_proxy"].isna().all()
+    assert r.review["lowest_realised_equity"].isna().all()
+    assert (r.review["outcome_status"] == E.INCOMPLETE_OUTCOMES).all()
+    assert r.summary["accounts_hitting_breach_proxy"] == E.INCOMPLETE_OUTCOMES
+    assert r.summary["flagged_before_breach_proxy"] == E.INCOMPLETE_OUTCOMES
+
+    # score-only output is unaffected
+    assert len(r.events) == 3
+    assert r.events["risk_score"].notna().any()
+    assert r.queue["risk_band"].notna().all()
+
+
+def test_an_unfinished_campaign_never_reports_zero_breaches(tmp_path):
+    rows = [trade("SYNTH-I-02", 1, "09:00", "09:20", -50.0),
+            trade("SYNTH-I-02", 2, "09:30", None, None, amount=0.30)]
+    f = write_trades(rows, tmp_path, tag=" unfinished2")
+    r = score_campaign(trades_path=f, market_path=MARKET)
+    assert r.summary["accounts_hitting_breach_proxy"] != 0
+    assert not (r.review["breach_proxy_hit"] == False).any()        # noqa: E712
+
+
+def test_the_incomplete_status_is_distinct_from_the_live_one(tmp_path, twins):
+    """Two different situations, two different words -- a reader should be able to tell
+    'the campaign is still running' from 'you opened an unfinished file in the wrong mode'."""
+    a, _, cutoff = twins
+    live = score_campaign(trades_path=a, market_path=MARKET, as_of=cutoff)
+    rows = [trade("SYNTH-I-03", 1, "09:00", "09:20", -50.0),
+            trade("SYNTH-I-03", 2, "09:30", None, None, amount=0.30)]
+    f = write_trades(rows, tmp_path, tag=" unfinished3")
+    incomplete = score_campaign(trades_path=f, market_path=MARKET)
+    assert live.summary["outcome_availability"] == E.NOT_AVAILABLE_LIVE
+    assert incomplete.summary["outcome_availability"] == E.INCOMPLETE_OUTCOMES
+    assert E.NOT_AVAILABLE_LIVE != E.INCOMPLETE_OUTCOMES
+
+
+@pytest.mark.parametrize("bad", ["not a timestamp", "", "2026-13-45 99:99:99", object()])
+def test_an_invalid_as_of_raises_a_product_error_not_a_traceback(twins, bad):
+    a, _, _ = twins
+    with pytest.raises(SentinelProductError) as e:
+        score_campaign(trades_path=a, market_path=MARKET, as_of=bad)
+    assert "as_of" in str(e.value)
+
+
+def test_a_cutoff_before_every_trade_is_refused_clearly(twins):
+    a, _, _ = twins
+    with pytest.raises(SentinelProductError) as e:
+        score_campaign(trades_path=a, market_path=MARKET, as_of="2026-04-06 00:01:00")
+    assert "NOTHING TO SCORE" in str(e.value)

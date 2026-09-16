@@ -5,6 +5,91 @@ frozen and is pinned by four SHA-256 hashes.
 
 ---
 
+## 1.1.2 — 16 September 2026 — correctness and reproducibility pass
+
+No retraining, refitting, recalibration or retuning. The frozen artefact, scorer,
+coefficients, features, bands, thresholds, abstention rule and the Campaigns 67–82 one-look
+results are untouched, and the canonical score digest is unchanged from commit `9cb18ec`.
+
+### Fixed — "first appearance" was claimed from an incomplete history
+
+The cohort resolver labelled anyone absent from whichever historical files happened to be
+supplied as `first appearance`. That does not follow. If campaign 40 was missing and the
+participant traded in campaign 40, the label was false — and false in the direction that
+flatters the product, because the validation evidence attaches 0.5628 PR-AUC to it.
+
+The validated cohort is now defined as the Stage 4 definition always was: against the
+**complete** observable history, every campaign from **33** through **C−1**. The resolver
+reports expected, supplied and missing campaigns, the history span, duplicates,
+current-or-future files and a `history_complete` flag. Only a complete window emits
+`returning participant` and `first appearance`. An incomplete one emits
+`observed previously in supplied history` and
+`history incomplete — prior appearance unknown`, whose `basis` says in words that the
+validated 0.6170 / 0.5628 evidence does not apply — and the dashboard withholds that evidence
+paragraph entirely rather than printing it beside labels it does not describe. The missing
+campaigns are named in the API, the CLI, the dashboard and the exports.
+
+Also fixed: one account ID mapped to two different emails is now refused
+(`AMBIGUOUS ACCOUNT IDENTITY`) rather than resolved by row order. Identical duplicate rows are
+collapsed and counted.
+
+### Fixed — the dashboard crashed on any Plotly 5.x
+
+`fig.add_vline(x=<pandas Timestamp>, annotation_text=…)` does integer arithmetic on the x
+value while placing the annotation, raising `TypeError: Addition/subtraction of integers and
+integer-arrays with Timestamp is no longer supported` on Plotly 5.x. That killed the
+post-campaign Account Risk Journey tab for any account with a breach-proxy time. It passed in
+development only because the installed Plotly happened to be 7.x, while the requirements file
+permitted `plotly>=5.20`.
+
+`sentinel_desk/charts.py` now places the line as a shape and its label as an annotation, both
+taking an ISO-8601 string, and it is verified on Plotly 5.24.1 and 7.1.0.
+
+### Fixed — "pinned" requirements that were ranges
+
+`streamlit>=1.40` and `plotly>=5.20` were described as pins. They are ranges, and that is
+exactly how the crash above reached a product described as tested. Every version is now exact,
+test tooling is separated into `requirements-dev.txt`, and `evidence/FRESH_ENV_PROOF.md`
+records twelve checks — API, CLI, demo, dashboard start, all seven tabs in both modes, the
+breach-proxy marker, fail-closed refusal, undeclared-import scan and the canonical digest —
+run inside an environment built from those two files and nothing else.
+
+The runtime is pinned to **Python 3.10.12**, not the repository root's 3.11.15. The root file
+records the Stage 3 runtime; `stage4/python-version.txt` and, decisively, the immutable
+one-look log and result both say the frozen model was validated on 3.10.12. Pinning a Python
+the model was never validated on would weaken the claim the pin exists to support.
+
+### Fixed — a runtime-sensitive regression digest
+
+The 1.1.1 digest hashed `to_csv` output, whose float rendering depends on the Python build. It
+could differ between two numerically identical runs — a failure with nothing to do with the
+model, reported as a changed model. `sentinel_desk/canonical.py` replaces it: fixed row and
+column order, an explicit `__NA__` token, stable booleans, floats quantised to 12 decimals and
+rendered with a fixed format, serialised as sorted-key JSON.
+
+The baseline was re-established honestly rather than by copying today's output:
+`evidence/make_canonical_baseline.py` exports commit `9cb18ec` with `git archive` into a
+temporary directory, scores it with today's serialiser, and compares. Digests equal
+(`a8a2741a…`), maximum absolute difference **0.0** on every numeric column, zero mismatched
+cells. The old conclusion survives; the old method did not.
+
+### Fixed — `as_of=None` claimed a closed campaign without checking
+
+Post-campaign mode now verifies that every trade has resolved. If any has not, the status is
+`INCOMPLETE OUTCOMES`, the evaluation carries a reason and no metrics, and every outcome
+column is withheld — the same treatment as live mode, under a deliberately different word.
+Scores, bands and drivers are unaffected. An unreadable `as_of` now raises a
+`SentinelProductError` naming the problem instead of a raw pandas traceback.
+
+### Tests
+
+168, up from 135. New: `tests/test_charts_compat.py` (8). `test_cohort_identity.py` rewritten
+around the completeness contract (29), `test_live_mode_contract.py` extended with the
+post-campaign completeness and invalid-`as_of` cases (26), and five canonical-digest tests
+including one proving the digest ignores a sub-precision perturbation but catches a real one.
+
+---
+
 ## 1.1.1 — 16 September 2026 — product-correctness pass
 
 A focused correctness pass. **No retraining, refitting, recalibration or retuning.** The model

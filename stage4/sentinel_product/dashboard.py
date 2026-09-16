@@ -32,8 +32,10 @@ from sentinel_desk import (  # noqa: E402
     BANDS, DEV_BAND_REFERENCE, RECOMMENDED_ACTIONS, SentinelProductError, score_campaign,
     verify_model,
 )
+from sentinel_desk.charts import add_timestamp_vline  # noqa: E402
 from sentinel_desk.engine import (  # noqa: E402
-    INTERVENTION_OPTIONS, NOT_AVAILABLE_LIVE, ONE_LOOK_EVIDENCE, ROLLOUT,
+    INCOMPLETE_OUTCOMES, INTERVENTION_OPTIONS, NOT_AVAILABLE_LIVE, ONE_LOOK_EVIDENCE,
+    ROLLOUT,
 )
 
 BAND_COLOUR = {"Critical": "#8E1B1B", "Red": "#C6452C", "Amber": "#C98A16",
@@ -131,11 +133,23 @@ if R is None:
 ev, q, s, h = R.events, R.queue, R.summary, R.health
 rv, pw, ch, evl = R.review, R.pathways, R.cohorts, R.evaluation
 LIVE = mode.startswith("Live")
+INCOMPLETE = s["outcome_availability"] == INCOMPLETE_OUTCOMES
+WITHHELD = LIVE or INCOMPLETE
 st.markdown(
     f"<div class='caveat'><b>Mode: {'LIVE SHADOW' if LIVE else 'POST-CAMPAIGN EVALUATION'}"
     f"</b> — {s['mode']}. Sentinel runs <b>alongside</b> C22's automatic breach enforcement "
     f"and never replaces it. No account is terminated, no leverage is changed, no routing is "
     f"altered.</div>", unsafe_allow_html=True)
+if INCOMPLETE:
+    st.error(
+        f"**Outcomes: {INCOMPLETE_OUTCOMES}.** "
+        f"{s['unresolved_trades_in_file']} trade(s) in this file have no close time or no "
+        f"realised profit, so the campaign has **not closed** — post-campaign evaluation "
+        f"would be reporting a complete result over incomplete data. Scores, bands and "
+        f"drivers below are unaffected; breach-proxy results, realised equity and "
+        f"warning-quality metrics are withheld. Score it in **live shadow** mode with an "
+        f"`as_of` cutoff while it is running, and replay it here once every trade has "
+        f"closed.")
 if LIVE:
     st.markdown(
         f"<div class='caveat'><b>Outcomes: {NOT_AVAILABLE_LIVE}.</b> Trades opened after the "
@@ -252,7 +266,7 @@ with tabs[1]:
     hero(k[2], "First high risk",
          "—" if rrow is None or pd.isna(rrow["first_high_risk_time"])
          else str(rrow["first_high_risk_time"])[11:16])
-    if LIVE:
+    if WITHHELD:
         hero(k[3], "Trades since alert",
              "—" if rrow is None or pd.isna(rrow["trades_since_first_high_risk"])
              else f"{int(rrow['trades_since_first_high_risk'])}")
@@ -284,8 +298,9 @@ with tabs[1]:
             x=trans["openDateTime"], y=trans["risk_score"], mode="markers", name="alert",
             marker=dict(size=17, symbol="circle-open", color="#111", line=dict(width=2.4))))
     if rrow is not None and pd.notna(rrow["breach_proxy_time"]):
-        fig.add_vline(x=rrow["breach_proxy_time"], line_dash="dash", line_color="#8E1B1B",
-                      annotation_text="breach proxy", annotation_position="top")
+        # NOT add_vline: on Plotly 5.x that does integer arithmetic on the Timestamp and
+        # raises. See sentinel_desk/charts.py.
+        add_timestamp_vline(fig, rrow["breach_proxy_time"], label="breach proxy")
     fig.update_layout(height=390, margin=dict(l=10, r=10, t=30, b=10),
                       yaxis_title="ranking score (not a probability)",
                       xaxis_title="trade opening time",
@@ -328,9 +343,9 @@ with tabs[2]:
                "measured against the realised-equity **proxy** — the only outcome "
                "reconstructible from trade data. The shadow pilot repeats this comparison "
                "against C22's official automatic breach record, which is the source of truth.")
-    if LIVE:
+    if WITHHELD:
         st.warning(
-            f"**{NOT_AVAILABLE_LIVE}.**\n\n"
+            f"**{NOT_AVAILABLE_LIVE if LIVE else INCOMPLETE_OUTCOMES}.**\n\n"
             "Whether a warning warned can only be answered against what actually happened, "
             "and at the cutoff it has not happened yet. Warning coverage, late alerts, false "
             "alerts per proxy caught and median lead time are therefore withheld — **not "
@@ -339,9 +354,8 @@ with tabs[2]:
             "Re-run this campaign in post-campaign evaluation mode, with no `as_of` cutoff, "
             "once it has closed.")
         st.caption("The account review below the fold carries the same rule: its "
-                   "`outcome_status` column reads "
-                   f"`{NOT_AVAILABLE_LIVE}` on every row, and its breach-proxy columns are "
-                   "explicitly unknown rather than false.")
+                   "`outcome_status` column says so on every row, and its breach-proxy "
+                   "columns are explicitly unknown rather than false.")
     elif not evl:
         st.info("No accounts to evaluate in this replay.")
     else:
@@ -408,7 +422,7 @@ with tabs[2]:
         st.download_button("Export the review table (CSV)", rv.to_csv(index=False).encode(),
                            f"sentinel_campaign_review_{s['campaign']}.csv", "text/csv")
 
-    if LIVE:
+    if WITHHELD:
         st.markdown("#### Account review — score-only columns")
         st.caption("Everything here is knowable at the cutoff. The outcome columns are "
                    "omitted rather than filled in.")
@@ -448,7 +462,7 @@ with tabs[3]:
                          yaxis=dict(autorange="reversed"),
                          plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)")
         c[0].plotly_chart(f9, use_container_width=True)
-        pw_show = pw.drop(columns=["breach_proxy_rate"]) if LIVE else pw
+        pw_show = pw.drop(columns=["breach_proxy_rate"]) if WITHHELD else pw
         c[1].dataframe(pw_show.rename(columns={"share_of_high_risk": "share of high-risk",
                                                "breach_proxy_rate": "proxy rate",
                                                "outcome_basis": "outcome"}),
@@ -456,7 +470,7 @@ with tabs[3]:
                        column_config={
                            "share of high-risk": st.column_config.NumberColumn(format="%.1%%"),
                            "proxy rate": st.column_config.NumberColumn(format="%.1%%")})
-        if LIVE:
+        if WITHHELD:
             st.info(f"The conditions and account counts above are knowable at the cutoff and "
                     f"are shown. The **proxy rate per pathway is {NOT_AVAILABLE_LIVE}** — "
                     f"which pathways end badly is an outcome, and the campaign has not "
@@ -473,24 +487,44 @@ with tabs[4]:
                "one the frozen model was validated on — no cohort is invented from the data "
                "in front of us, which is how a subgroup search starts.")
     cstat = s.get("cohort_identity_status") or {}
-    if cstat.get("history_campaigns"):
+    if cstat.get("validated_cohort_available"):
         st.success(
-            f"Returning / first-appearance established from historical User Data for "
-            f"campaign(s) {cstat['history_campaigns']}, linked by "
+            f"**Validated cohort available.** Complete observable history supplied — every "
+            f"campaign from {cstat['observable_history_starts_at']} through "
+            f"{s['campaign'] - 1}. Participants are linked by "
             f"**{cstat.get('linked_on', 'normalised email')}**. "
-            f"{cstat.get('accounts_labelled', 0)} account(s) labelled.")
+            f"{cstat.get('accounts_labelled', 0)} account(s) labelled from "
+            f"{cstat.get('identity_rows_read', 0)} identity row(s), "
+            f"{cstat.get('duplicate_identity_rows_collapsed', 0)} identical duplicate(s) "
+            f"collapsed.")
+    elif cstat.get("supplied_campaigns"):
+        miss = cstat.get("missing_campaigns") or []
+        st.warning(
+            f"**History incomplete — the validated cohort is withheld.** "
+            f"Supplied: {cstat['supplied_campaigns']}. "
+            f"**Missing {len(miss)} campaign(s): {miss}.**\n\n"
+            f"The validated *returning participant* / *first appearance* split is defined "
+            f"against C22's complete observable history (campaign "
+            f"{cstat['observable_history_starts_at']} through {s['campaign'] - 1}). Absence "
+            f"from a partial window does not establish a first appearance — if a participant "
+            f"traded in one of the missing campaigns, that label would simply be wrong.\n\n"
+            f"The weaker labels below say only what the supplied files support, and the "
+            f"validated 0.6170 / 0.5628 cohort evidence **does not apply to them**. "
+            f"Participants are linked by normalised email only — account IDs are reassigned "
+            f"each campaign, so an ID cannot carry identity across one.")
     else:
         st.warning(
             f"**Returning / first appearance is unavailable.** {cstat.get('reason', '')}. "
             "C22 reassigns account IDs every campaign, so a participant can only be "
             "recognised across campaigns by email — and one current-campaign file contains "
-            "no earlier campaign to recognise them from. Supply earlier campaigns' User Data "
-            "in the sidebar to enable it. It is **not** guessed from the current file.")
+            "no earlier campaign to recognise them from. The validated split needs every "
+            f"campaign from {cstat.get('observable_history_starts_at', 33)} through "
+            f"{s['campaign'] - 1}. It is **not** guessed from the current file.")
     if ch.empty:
         st.info("No cohort rows for this replay.")
     else:
         c = st.columns([1.3, 1])
-        if LIVE:
+        if WITHHELD:
             f10 = px.bar(ch, x="cohort", y="accounts", text_auto=True, color="cohort",
                          color_discrete_sequence=px.colors.qualitative.Safe)
             f10.update_layout(height=340, showlegend=False,
@@ -506,13 +540,18 @@ with tabs[4]:
                               plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)")
         c[0].plotly_chart(f10, use_container_width=True)
         ch_show = (ch.drop(columns=["breach_proxy_rate", "median_trades_of_warning"])
-                   if LIVE else ch)
+                   if WITHHELD else ch)
         c[1].dataframe(ch_show, use_container_width=True, hide_index=True, height=340)
-        if LIVE:
+        if WITHHELD:
             st.info(f"Cohort **labels and account counts** are shown; cohort **outcome "
                     f"rates and lead times are {NOT_AVAILABLE_LIVE}**. Which cohort fares "
                     f"worse is a result, and results need a finished campaign.")
-        st.markdown(f"""
+        if not cstat.get("validated_cohort_available"):
+            st.caption("The validated cohort evidence is deliberately not shown here: with "
+                       "an incomplete history there is no validated cohort for it to "
+                       "describe.")
+        else:
+            st.markdown(f"""
 **Validated cohort evidence** (Campaigns 67–82, immutable): returning participants
 **{ONE_LOOK_EVIDENCE['cohorts']['returning_person_pr_auc']:.4f}** PR-AUC, first appearance
 **{ONE_LOOK_EVIDENCE['cohorts']['first_appearance_pr_auc']:.4f}** — against a development
@@ -520,8 +559,8 @@ expectation of 0.6141 and 0.5493. The ordering replicated on unseen data, which 
 strongest single indication that the model is reading something real rather than fitting
 noise. The returning/first-appearance split requires the CURRENT campaign's User Data **and**
 earlier campaigns' User Data — account IDs are reassigned each campaign, so the link is the
-normalised email and nothing else. Without the history, only the band and coverage cohorts
-above are available, and the split is reported as unavailable rather than guessed.
+normalised email and nothing else. Without a complete history, only the band and coverage
+cohorts above are available, and the split is reported as unavailable rather than guessed.
 """)
 
 # ================================================== 6. MODEL HEALTH & EVIDENCE

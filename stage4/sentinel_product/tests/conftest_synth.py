@@ -113,3 +113,16 @@ def twin_campaigns(tmp_path: Path, cutoff_hhmm: str = "12:00"):
     a = write_trades(rows_a, tmp_path, tag=" A")
     b = write_trades(rows_b, tmp_path, tag=" B")
     return a, b, t(cutoff_hhmm)
+
+
+def small_campaign(tmp_path: Path, campaign: int, accounts) -> Path:
+    """A closed campaign with enough resolved history per account to be scoreable."""
+    rows, s = [], 0
+    for a in accounts:
+        for i, (o, c, net) in enumerate([("09:00", "09:20", -30.0),
+                                         ("09:30", "09:50", -40.0),
+                                         ("10:00", "10:20", -35.0),
+                                         ("10:30", "10:50", -25.0)]):
+            s += 1
+            rows.append(trade(a, s, o, c, net, amount=0.10 + 0.03 * i))
+    return write_trades(rows, tmp_path, campaign=campaign, tag=" cohort")

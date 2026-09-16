@@ -127,9 +127,44 @@ campaign. Identity therefore cannot travel on an account ID; the only honest cro
 link is the normalised email address. And one current-campaign file cannot establish that a
 participant appeared before — it contains no earlier campaign for them to have appeared in.
 
+### The completeness rule
+
+The **validated** cohort — `returning participant` versus `first appearance` — is defined
+against C22's **complete observable history**: every campaign from **33** (where the
+observable history begins) through **C−1**. "First appearance" is a claim about all of it.
+
+Supplying a partial window does not license that claim. If campaign 40 is missing and the
+participant traded in campaign 40, calling them a first appearance is simply false — and
+false in the direction that flatters the product, because the validation evidence attaches
+performance numbers to that label.
+
+So Sentinel reports two different things:
+
+| history supplied | labels emitted | validated cohort evidence |
+|---|---|---|
+| every campaign 33 … C−1 | `returning participant` / `first appearance` | applies |
+| some campaigns missing | `observed previously in supplied history` / `history incomplete — prior appearance unknown` | **does not apply** |
+| none | no cohort at all — reported unavailable | — |
+
+`summary["cohort_identity_status"]` always reports `expected_campaigns`,
+`supplied_campaigns`, `missing_campaigns`, `history_start`, `history_end`,
+`history_complete` and `validated_cohort_available`, so a reader can see exactly what the
+label rests on. The dashboard names the missing campaigns on screen.
+
+### Account-to-email ambiguity
+
+One account ID mapped to two **different** valid emails is refused
+(`AMBIGUOUS ACCOUNT IDENTITY`) rather than resolved. "Last row wins" would assign a person's
+identity by row order, which silently merges one participant's history into another's.
+Identical duplicate rows are a data-entry artefact, not an ambiguity: they are collapsed and
+counted in `duplicate_identity_rows_collapsed`.
+
 | condition | behaviour |
 |---|---|
 | campaign cannot be inferred from the filename | **refused** — `USER DATA CAMPAIGN UNKNOWN` |
+| a campaign earlier than 33 | **refused** — outside the observable history |
+| an account ID mapped to two different emails | **refused** — `AMBIGUOUS ACCOUNT IDENTITY` |
+| some campaigns in 33 … C−1 absent | accepted, but the **validated** cohort is withheld |
 | a file from the current campaign, or a later one | **refused** — history is strictly earlier |
 | the same campaign supplied twice | **refused** — `DUPLICATE HISTORICAL CAMPAIGN` |
 | a listed file does not exist | **refused** — `USER DATA HISTORY MISSING` |

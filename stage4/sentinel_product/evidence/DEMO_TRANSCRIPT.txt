@@ -84,17 +84,31 @@ ABSTAIN means UNKNOWN, NOT SAFE -- it is never shown as Green.
   still reported, because knowable: peak band, first Red/Critical, trades since alert, drivers, context flags
 
 ============================================================================
-9. RETURNING vs FIRST APPEARANCE -- linked by email, never by account id
+9. PRIOR APPEARANCE -- claimed only as far as the history actually reaches
 ============================================================================
-  C22 reassigns account ids every campaign, so identity cannot travel on an id.
+  C22 reassigns account ids every campaign, so identity cannot travel on an id;
+  the link is the normalised email. And the VALIDATED returning / first-appearance
+  cohort is defined against the COMPLETE observable history: every campaign from
+  33 through C-1.
 
-  without history : cohort unavailable -- no historical User Data supplied, and one current-campaign file cannot establish a prior appearance
-  with history    : established from historical User Data (campaigns [97, 98], linked on normalised email only (account IDs are reassigned each campaign))
-    returning participant   : 4 account(s), proxy rate 0%
-    first appearance        : 2 account(s), proxy rate 50%
+  (a) no history at all : cohort unavailable -- no historical User Data supplied, and one current-campaign file cannot establish a prior appearance
 
-  SYNTH-GREEN-01 is alpha@, who traded campaign 97 as SYNTH-OLD-9701 -> RETURNING
-  SYNTH-CRIT-01's id was reused in campaign 98 by a different person -> NOT returning
+  (b) campaign 99 with campaigns [97, 98] supplied:
+      status              : history incomplete -- validated cohort withheld
+      missing             : 64 campaign(s) (33-96 minus the supplied ones)
+      validated cohort    : WITHHELD
+      observed previously in supplied history      : 4 account(s)
+      history incomplete -- prior appearance unknown: 2 account(s)
+      -> absence from a partial window is NOT a first appearance. If a
+         participant traded in one of the missing campaigns, that label is false.
+
+  (c) campaign 35 with campaigns [33, 34] supplied -- a COMPLETE window:
+      status              : validated cohort -- complete observable history (33-34)
+      validated cohort    : available
+      returning participant                        : 2 account(s)
+      first appearance                             : 4 account(s)
+      -> trader00 and trader02 appeared in 33 and 34 under account ids that no
+         longer exist; the email is what recognised them.
 
   scores identical with and without the identity history: True
 

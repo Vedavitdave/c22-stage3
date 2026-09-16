@@ -133,6 +133,30 @@ def main() -> int:
         "email": ["someone.else@example.org", "bravo@example.com"],
     }).to_csv(hist / "Campaign 98 Data 30 Mar 2026 Traders only (1D).csv", index=False)
 
+    # A SECOND, tiny campaign that demonstrates the only situation in which the VALIDATED
+    # returning / first-appearance cohort may be emitted: a complete observable history.
+    # C22's history begins at campaign 33, so campaign 35 needs exactly 33 and 34 -- two
+    # files. Campaign 99 would need sixty-six, which is why the main demo above shows the
+    # incomplete case instead. Both are real situations and the product must be honest in
+    # each.
+    comp = OUT / "complete_history_campaign_35"
+    (comp / "history").mkdir(parents=True, exist_ok=True)
+    c35 = df.copy()
+    c35["accountId"] = c35["accountId"].str.replace("SYNTH-", "SYNTH35-", regex=False)
+    c35.to_csv(comp / "Campaign 35 Data 09 Mar 2026 XAUUSD only (1D).csv", index=False)
+    accounts = sorted(c35["accountId"].unique())
+    pd.DataFrame({
+        "account": accounts,
+        "email": [f"trader{i:02d}@example.com" for i in range(len(accounts))],
+    }).to_csv(comp / "Campaign 35 Data 09 Mar 2026 Traders only (1D).csv", index=False)
+    # trader00 and trader02 appeared before, under account ids that no longer mean anything
+    pd.DataFrame({"account": ["SYNTH33-A", "SYNTH33-B"],
+                  "email": ["trader00@example.com", "nobody@example.net"]}).to_csv(
+        comp / "history" / "Campaign 33 Data 24 Feb 2026 Traders only (1D).csv", index=False)
+    pd.DataFrame({"account_id": ["SYNTH34-A"],
+                  "email": ["trader02@example.com"]}).to_csv(
+        comp / "history" / "Campaign 34 Data 03 Mar 2026 Traders only (1D).csv", index=False)
+
     print(f"synthetic campaign written to {OUT}")
     print(f"  {len(df)} trades across {df.accountId.nunique()} accounts")
     print(f"  accounts: {sorted(df.accountId.unique())}")

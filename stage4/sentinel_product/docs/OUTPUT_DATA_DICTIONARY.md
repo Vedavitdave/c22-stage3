@@ -11,6 +11,23 @@ r.events r.queue r.summary r.audit r.health r.identity_review r.review r.pathway
 
 ---
 
+## Post-campaign mode verifies that the campaign actually closed
+
+`as_of=None` asserts a closed campaign. If any row still has a null `closeDateTime` or
+`netProfit`, that assertion is false, and the product says so rather than reporting a complete
+evaluation over incomplete data:
+
+* `summary["outcome_availability"]` → `"INCOMPLETE OUTCOMES"`,
+* `summary["unresolved_trades_in_file"]` → the count,
+* `evaluation` → `{"status": "INCOMPLETE OUTCOMES", "reason": …, "unresolved_trades": n,
+  "trades": m}` and no metrics,
+* every outcome column in `review`, `pathways` and `cohorts` withheld exactly as in live mode.
+
+Scores, bands, drivers, context flags, transitions and the queue are unaffected and are still
+produced. The two statuses are deliberately different words: `NOT AVAILABLE UNTIL CAMPAIGN
+CLOSE` means "you are running live"; `INCOMPLETE OUTCOMES` means "you opened an unfinished
+file in the wrong mode".
+
 ## What live mode withholds
 
 `as_of=None` is post-campaign evaluation and everything below is populated. `as_of=<time>` is
@@ -32,6 +49,9 @@ before these tables are built, so the suppression is structural.
 | `summary.accounts_hitting_breach_proxy` | the status string |
 | `summary.flagged_before_breach_proxy` | the status string |
 | `summary.median_trades_of_warning` | the status string |
+
+The same withholding applies, with the status `INCOMPLETE OUTCOMES`, when `as_of=None` is used
+on a campaign that has **not actually closed** — see below.
 
 Everything else — scores, bands, drivers, context flags, transitions, the queue, coverage,
 peak and final band, when risk first turned, `trades_since_first_high_risk`, cohort **labels
@@ -173,9 +193,17 @@ These are fixed in code, not discovered from the campaign in front of you.
 Rows always present: one per observed peak band, plus a coverage cohort for accounts that
 never scored.
 
-Rows present only when `user_data_history` was supplied: **`returning participant`** and
-**`first appearance`**, plus `cohort not established` for any reviewed account absent from the
-current campaign's User Data. The split is decided by **normalised email only** — C22
+Rows present only when `user_data_history` was supplied. Which pair appears depends on
+whether the window is complete:
+
+* complete history (campaigns 33 … C−1): **`returning participant`** and
+  **`first appearance`** — the validated cohort;
+* incomplete history: **`observed previously in supplied history`** and
+  **`history incomplete — prior appearance unknown`**, whose `basis` column says in words
+  that the validated 0.6170 / 0.5628 evidence does not apply to them.
+
+Plus `cohort not established` for any reviewed account absent from the current campaign's
+User Data. The split is decided by **normalised email only** — C22
 reassigns account IDs every campaign, so an ID cannot carry identity across one. Without
 historical files the split is reported as unavailable in
 `summary["cohort_identity_status"]` and no returning/first-appearance row appears at all.
@@ -192,8 +220,12 @@ No cohort is invented from the data in front of us — that is how a subgroup se
   reference, identity review flag count, and `mode`
   (`"live shadow (campaign in progress)"` or `"post-campaign evaluation (full file)"`).
   Also `outcome_availability`, `trades_still_open_at_as_of` (live only), and
-  `cohort_identity_status` — a dict carrying the status, the historical campaigns used, what
-  the link was made on, and how many accounts were labelled.
+  `cohort_identity_status` — a dict carrying `status`, `expected_campaigns`,
+  `supplied_campaigns`, `missing_campaigns`, `history_start`, `history_end`,
+  `history_complete`, `validated_cohort_available`, `observable_history_starts_at`,
+  `linked_on`, `accounts_labelled`, `identity_rows_read` and
+  `duplicate_identity_rows_collapsed`. Also `unresolved_trades_in_file` on the summary
+  itself.
 * **`health`** — `ok`, `mismatches`, the four hashes, `model_version`, `product_version`,
   `n_features` (18), `band_thresholds`, `abstention_rule`, `guards`
   (`model_integrity`, `feature_order`, `banned_fields_at_boundary`,

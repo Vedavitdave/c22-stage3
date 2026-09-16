@@ -14,9 +14,32 @@
 | **Trained on** | Campaigns 33–66 (development) |
 | **Validated on** | Campaigns 67–82, **one** authorised evaluation, seal now spent |
 | **Status** | **Validated prototype ready for C22 shadow-mode evaluation** |
+| **Runtime** | Python 3.10.12; pandas 2.3.3, numpy 2.2.6, scikit-learn 1.7.2, scipy 1.15.3, openpyxl 3.1.5, streamlit 1.64.0, plotly 7.1.0 — all exact |
 
 The model has not been refitted, retuned or re-thresholded since the freeze. Four hashes are
 verified before every scoring run.
+
+---
+
+## Environment, and why it is 3.10.12
+
+The product pins **Python 3.10.12** and exact versions of every package.
+
+That is not the repository root's `python-version.txt`, which says 3.11.15 — that file records
+the Stage 3 runtime. `stage4/python-version.txt` says 3.10.12, and more importantly the
+**immutable one-look record says 3.10.12** in both its log and its result file
+(`python 3.10.12  pandas 2.3.3  numpy 2.2.6`). The frozen model's single authorised validation
+was produced on that interpreter.
+
+Pinning the product to a Python the model was never validated on would weaken the very claim
+the pin exists to support, so the product follows the evidence rather than the older file. The
+deviation is deliberate and is recorded here rather than left as a silent inconsistency.
+
+Every version is exact. An earlier requirements file said "pinned" above `streamlit>=1.40` and
+`plotly>=5.20`; a resolver landing on Plotly 5.x crashed the post-campaign Account Risk Journey
+tab, and the tests never caught it because they only ever ran under a newer Plotly. A range is
+not a pin. `evidence/FRESH_ENV_PROOF.md` records the product exercised end to end in an
+environment built from these files alone.
 
 ---
 
@@ -175,9 +198,13 @@ reading something real rather than fitting noise.
    instruments or campaign structures without new validation.
 8. First-appearance accounts are ranked less well than returning ones, and accounts with no
    resolved history are not ranked at all.
-9. The returning / first-appearance label requires earlier campaigns' User Data. C22
-   reassigns account IDs every campaign, so without that history the cohort is unavailable —
-   which means you cannot tell which of the two performance regimes an account sits in.
+9. The returning / first-appearance label requires the **complete** observable history —
+   every campaign from 33 through C−1. C22 reassigns account IDs every campaign, so the link
+   is the normalised email, and absence from a partial window does not establish a first
+   appearance. With an incomplete window the product emits weaker labels and the cohort
+   performance figures below do not apply to them; with no history at all the cohort is
+   unavailable. In practice this means you often cannot tell which of the two performance
+   regimes an account sits in.
 10. During a live campaign every outcome-dependent figure is withheld rather than estimated.
     Warning quality can only be measured after the campaign closes.
 

@@ -111,17 +111,38 @@ cohort labels and counts.
 To see whether the warnings actually warned, re-run the same campaign in **post-campaign
 evaluation** mode, with no cutoff, once it has closed.
 
-## Returning vs first appearance needs earlier campaigns
+## If the campaign has not actually finished
+
+Post-campaign mode assumes the campaign has closed. If the file still contains trades that
+have not closed, Sentinel says **INCOMPLETE OUTCOMES** in red at the top and withholds the
+same things live mode does. It does not quietly report a complete evaluation over a campaign
+that is still running — which would look entirely normal and be entirely wrong. Score it in
+live shadow mode while it runs, and replay it here once every trade has closed.
+
+## Returning vs first appearance needs COMPLETE earlier campaigns
 
 C22 reassigns account IDs every campaign, so an account ID tells you nothing about whether the
 person behind it has been here before. The only reliable link is the participant's email
 address, and that means Sentinel has to see **earlier campaigns' User Data** to recognise
 anyone.
 
-Point the *Historical User Data* box at a folder of earlier campaigns' files and the split
-appears. Leave it empty and the tab says the cohort is unavailable — which is the honest
-answer, not a limitation to work around. Sentinel will not guess it from the current file,
-because the current file cannot contain the answer.
+There is a second, sharper requirement. "First appearance" means the participant appears
+**nowhere** in C22's observable history, which begins at campaign 33. So the validated split
+needs every campaign from 33 up to the one before this one. If campaign 40 is missing and the
+participant traded in campaign 40, calling them a first appearance is simply wrong.
+
+Point the *Historical User Data* box at a folder of earlier campaigns' files:
+
+* **all of them** → you get *returning participant* and *first appearance*, and the validated
+  cohort evidence beside them;
+* **some of them** → you get *observed previously in supplied history* and *history incomplete
+  — prior appearance unknown*, the tab names exactly which campaigns are missing, and the
+  validated evidence is deliberately not shown, because there is no validated cohort for it to
+  describe;
+* **none** → the cohort is reported unavailable.
+
+Sentinel will not guess from the current file, because the current file cannot contain the
+answer.
 
 Email addresses are read on your machine, normalised, and used only to check membership.
 Nothing that identifies a person appears in any table or export.

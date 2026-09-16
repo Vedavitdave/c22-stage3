@@ -34,9 +34,15 @@ not "did not happen".
 
 ## Quickstart
 
+**Runtime: Python 3.10.12**, with every package pinned to an exact version in
+`requirements.txt`. That is the runtime the frozen model was validated on — the immutable
+one-look record says so in its own log — so it is the runtime the product pins. See
+`docs/MODEL_CARD.md` for why this is 3.10.12 and not the repository root's 3.11.15.
+
 ```bash
 cd stage4/sentinel_product
-pip install -r requirements.txt
+pip install -r requirements.txt                 # runtime
+pip install -r requirements-dev.txt             # tests, optional
 
 # 1. See it work on synthetic data — no real campaign file needed
 python demo/run_demo.py
@@ -80,10 +86,12 @@ everything committed here uses synthetic identifiers.
 * **Failure pathways** — the declared behavioural conditions present at each account's first
   high-risk trade. Descriptive, not causal.
 * **Cohort comparison** — predeclared cohorts only (band, coverage, and returning vs first
-  appearance). The returning split needs **earlier campaigns' User Data**: C22 reassigns
-  account IDs every campaign, so participants are linked across campaigns by normalised email
-  and nothing else. Without that history the split is reported unavailable rather than
-  guessed. No cohort is invented from the data in front of us.
+  appearance). Participants are linked across campaigns by **normalised email and nothing
+  else**, because C22 reassigns account IDs every campaign. The **validated** split is
+  defined against the complete observable history — every campaign from 33 through C−1 — and
+  is emitted only when all of it is supplied. A partial window gets weaker labels that say so,
+  with the missing campaigns named; no history at all reports the cohort unavailable. Nothing
+  is guessed, and no cohort is invented from the data in front of us.
 * **Model health & evidence** — hash verification, guard outcomes, band-mix drift, and the
   fixed Campaigns 67–82 validation numbers.
 * **Pilot & intervention framework** — the shadow-first rollout and the intervention options
@@ -98,7 +106,8 @@ everything committed here uses synthetic identifiers.
 2. **The target is a realised-equity PROXY** — account-campaign realised equity falling below
    $4,800 after a trade opens — **not** C22's official platform breach event.
 3. **ABSTAIN means unknown, not safe.** An account with no resolved history in the campaign
-   is the one you know least about — and so is a blank outcome in live mode.
+   is the one you know least about — and so is a blank outcome in live mode, or a
+   `history incomplete` cohort label.
 
 Approximately 30–38% of Red/Critical alerts in validation arrived too late to act on, and the
 median Critical warning was about 6 minutes. `docs/LIMITATIONS_AND_RESPONSIBLE_USE.md` is not
@@ -119,6 +128,7 @@ optional reading.
 | `docs/C22_Sentinel_Shadow_Pilot.md` | the two-week shadow pilot and its KPIs |
 | `docs/LIMITATIONS_AND_RESPONSIBLE_USE.md` | what this must not be used for |
 | `docs/CHANGELOG.md` | version history |
+| `evidence/FRESH_ENV_PROOF.md` | the product proven in an environment built from the pins alone |
 | `docs/SUBMISSION_MANIFEST.md` | file inventory with SHA-256 |
 
 ---
@@ -133,6 +143,7 @@ review is separate from the model, cannot change any score, band or validation m
 ## Tests
 
 ```bash
-python -m pytest tests -q   # 134 tests: engine, live-mode contract, cohorts, safeguards,
-                            # and every dashboard tab in both modes
+python -m pytest tests -q   # 168 tests: engine, live-mode contract, cohort completeness,
+                            # chart compatibility, safeguards, and every dashboard tab in
+                            # both modes
 ```

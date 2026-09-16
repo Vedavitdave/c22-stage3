@@ -1,6 +1,6 @@
 # Visual verification — all seven tabs, both modes
 
-Generated 2026-09-16 03:44:20 UTC by `evidence/make_visual_verification.py`, on the synthetic demonstration campaign only. No real campaign data was used.
+Generated 2026-09-16 05:15:14 UTC by `evidence/make_visual_verification.py`, on the synthetic demonstration campaign only. No real campaign data was used.
 
 Pixel screenshots were not possible in this build environment (the browser download is blocked). Streamlit's own `AppTest` harness is used instead: it executes the real `dashboard.py` against the real engine output and records what each tab produced. A tab that failed to render would appear here as an empty inventory; an exception would abort this script.
 
@@ -59,6 +59,9 @@ Pixel screenshots were not possible in this build environment (the browser downl
 * live evaluation is unavailable — **present**
 * live outcomes are not estimated — **present**
 * cohorts are linked by email, not account id — **present**
+* incomplete history withholds the validated cohort — **present**
+* the missing campaigns are named — **present**
+* partial labels do not inherit the validated evidence — **present**
 * enforcement remains the source of truth — **present**
 * local processing, no network calls — **present**
 
@@ -73,6 +76,19 @@ Pixel screenshots were not possible in this build environment (the browser downl
 * "compliance breach" — **absent**
 * "held accounts at once" — **absent**
 * "simultaneous" — **absent**
+
+---
+
+## Cohort completeness
+
+The validated returning / first-appearance split is defined against C22's complete observable history (campaign 33 through C-1). The dashboard must show it only when that window is complete, and must say what is missing when it is not.
+
+* campaign 99 with campaigns [97, 98] — incomplete window declared: **yes**
+* the missing campaigns are named on screen: **yes**
+* validated cohort evidence NOT shown beside partial labels: **yes**
+* campaign 35 with campaigns [33, 34] — complete window, validated cohort shown: **yes**
+* validated cohort evidence shown there: **yes**
+* tabs rendered on the complete-history campaign: **7**, exception: **none**
 
 ---
 

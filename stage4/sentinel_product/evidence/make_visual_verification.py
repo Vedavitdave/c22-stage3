@@ -28,6 +28,7 @@ TRADES = DATA / "Campaign 99 Data 06 Apr 2026 XAUUSD only (1D).csv"
 MARKET = DATA / "M1_XAUUSD_synthetic.csv"
 UDATA = DATA / "Campaign 99 Data 06 Apr 2026 Traders only (1D).csv"
 UHIST = DATA / "history"
+COMPLETE = DATA / "complete_history_campaign_35"
 
 NOT_AVAILABLE = "NOT AVAILABLE UNTIL CAMPAIGN CLOSE"
 
@@ -51,6 +52,10 @@ CAVEATS = {
     "live evaluation is unavailable": "NOT AVAILABLE UNTIL CAMPAIGN CLOSE",  # noqa
     "live outcomes are not estimated": "not estimated from the trades that happen to have",
     "cohorts are linked by email, not account id": "account IDs are reassigned each campaign",
+    "incomplete history withholds the validated cohort":
+        "History incomplete — the validated cohort is withheld",
+    "the missing campaigns are named": "Missing",
+    "partial labels do not inherit the validated evidence": "does not apply to them",
     "enforcement remains the source of truth": "remains the official source of truth",
     "local processing, no network calls": "makes no network "
                                           "calls and no campaign data leaves this machine",
@@ -58,6 +63,21 @@ CAVEATS = {
 
 
 LIVE_CUTOFF = "2026-04-06 12:00:00"     # mid-campaign; the synthetic file runs 08:21-13:37
+
+
+def run_complete_history() -> AppTest:
+    """Campaign 35 with campaigns 33-34 supplied: the only state in which the VALIDATED
+    returning / first-appearance cohort may be shown."""
+    at = AppTest.from_file(str(PRODUCT / "dashboard.py"), default_timeout=300)
+    at.run()
+    at.text_input("trades").set_value(
+        str(COMPLETE / "Campaign 35 Data 09 Mar 2026 XAUUSD only (1D).csv"))
+    at.text_input("market").set_value(str(MARKET))
+    at.text_input("udata").set_value(
+        str(COMPLETE / "Campaign 35 Data 09 Mar 2026 Traders only (1D).csv"))
+    at.text_input("uhist").set_value(str(COMPLETE / "history"))
+    at.button("run").click().run()
+    return at
 
 
 def run(live: bool, with_user_data: bool = True) -> AppTest:
@@ -153,6 +173,29 @@ def main() -> int:
                     and bool(np.allclose(m["risk_score_l"], m["risk_score_f"],
                                          rtol=0, atol=1e-12, equal_nan=True))
                     and bool((m["risk_band_l"] == m["risk_band_f"]).all()))
+    full = run_complete_history()
+    if full.exception:
+        raise SystemExit(f"complete-history render raised: "
+                         f"{[str(e) for e in full.exception]}")
+    fb = blob(full)
+    out += ["", "---", "", "## Cohort completeness", "",
+            "The validated returning / first-appearance split is defined against C22's "
+            "complete observable history (campaign 33 through C-1). The dashboard must show "
+            "it only when that window is complete, and must say what is missing when it is "
+            "not.", ""]
+    out.append(f"* campaign 99 with campaigns [97, 98] — incomplete window declared: "
+               f"**{'yes' if 'the validated cohort is withheld' in b else 'NO — FAIL'}**")
+    out.append(f"* the missing campaigns are named on screen: "
+               f"**{'yes' if 'Missing 64 campaign(s)' in b else 'NO — FAIL'}**")
+    out.append(f"* validated cohort evidence NOT shown beside partial labels: "
+               f"**{'yes' if '**Validated cohort evidence**' not in b else 'NO — FAIL'}**")
+    out.append(f"* campaign 35 with campaigns [33, 34] — complete window, validated cohort "
+               f"shown: **{'yes' if 'Validated cohort available' in fb else 'NO — FAIL'}**")
+    out.append(f"* validated cohort evidence shown there: "
+               f"**{'yes' if '**Validated cohort evidence**' in fb else 'NO — FAIL'}**")
+    out.append(f"* tabs rendered on the complete-history campaign: **{len(full.tabs)}**, "
+               f"exception: **{'YES' if full.exception else 'none'}**")
+
     out += ["", "---", "", "## Live mode withholds outcomes", "",
             "Setting a cutoff blanks every outcome field on trades that had not closed by "
             "it, so nothing on screen can have been computed from something that had not "

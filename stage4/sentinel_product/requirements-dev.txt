@@ -1,0 +1,8 @@
+# C22 Sentinel — test and development tooling, on top of requirements.txt.
+#
+#   pip install -r requirements.txt -r requirements-dev.txt
+#
+# Kept separate so the shipped runtime contract stays exactly the packages the product needs
+# to run. Nothing here is imported by the engine, the CLI or the dashboard.
+
+pytest==9.1.1

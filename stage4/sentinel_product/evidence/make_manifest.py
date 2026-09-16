@@ -21,9 +21,10 @@ MANIFEST = PRODUCT / "docs" / "SUBMISSION_MANIFEST.md"
 SKIP_DIRS = {"__pycache__", ".pytest_cache"}
 
 GROUPS = [
-    ("Engine", ["sentinel_desk/__init__.py", "sentinel_desk/engine.py"]),
+    ("Engine", ["sentinel_desk/__init__.py", "sentinel_desk/engine.py",
+                "sentinel_desk/canonical.py", "sentinel_desk/charts.py"]),
     ("Interfaces", ["dashboard.py", "score_campaign.py", "run_dashboard.sh",
-                    "requirements.txt", "README.md"]),
+                    "requirements.txt", "requirements-dev.txt", "README.md"]),
     ("Documentation", None),          # docs/*, filled in below
     ("Tests", None),                  # tests/*
     ("Synthetic demonstration", None),    # demo/*

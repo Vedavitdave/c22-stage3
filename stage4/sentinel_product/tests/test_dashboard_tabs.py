@@ -27,6 +27,7 @@ DATA = PRODUCT / "demo" / "synthetic_campaign"
 TRADES = DATA / "Campaign 99 Data 06 Apr 2026 XAUUSD only (1D).csv"
 MARKET = DATA / "M1_XAUUSD_synthetic.csv"
 UDATA = DATA / "Campaign 99 Data 06 Apr 2026 Traders only (1D).csv"
+UHIST = DATA / "history"
 
 TABS = ("Live Shadow Queue", "Account Risk Journey", "Campaign Evaluation",
         "Failure Pathways", "Cohort Comparison", "Model Health & Evidence",
@@ -36,7 +37,8 @@ TABS = ("Live Shadow Queue", "Account Risk Journey", "Campaign Evaluation",
 LIVE_CUTOFF = "2026-04-06 12:00:00"      # mid-campaign; the file runs 08:21-13:37
 
 
-def _app(with_user_data: bool = False, live: bool = False, as_of: str | None = None):
+def _app(with_user_data: bool = False, live: bool = False, as_of: str | None = None,
+         history: str | None = None):
     if not TRADES.exists():
         import make_synthetic
         make_synthetic.main()
@@ -48,6 +50,8 @@ def _app(with_user_data: bool = False, live: bool = False, as_of: str | None = N
     at.text_input("market").set_value(str(MARKET))
     if with_user_data:
         at.text_input("udata").set_value(str(UDATA))
+    if history:
+        at.text_input("uhist").set_value(history)
     if as_of:
         at.text_input("as_of").set_value(as_of)
     at.button("run").click().run()
@@ -369,6 +373,22 @@ def test_the_cohort_split_is_declared_unavailable_without_history(app):
     assert "Returning / first appearance is unavailable" in b
     assert "reassigns account IDs every campaign" in b
     assert "not** guessed" in b or "not guessed" in b
+    assert "every campaign from 33 through 98" in b, (
+        "the dashboard must say which window the validated split needs")
+
+
+def test_an_incomplete_history_is_shown_as_incomplete_not_as_the_validated_cohort(tmp_path):
+    at = _app(with_user_data=True, history=str(UHIST))
+    assert not at.exception, [str(e) for e in at.exception]
+    b = _blob(at)
+    assert "History incomplete — the validated cohort is withheld" in b
+    assert "Missing" in b and "campaign(s)" in b
+    assert "does not apply to them" in b
+    assert "there is no validated cohort for it to describe" in b
+    # tab 6 legitimately reports the immutable validation record; what must NOT appear is
+    # the cohort tab's validated-evidence paragraph sitting beside partial-history labels
+    assert "**Validated cohort evidence**" not in b, (
+        "the validated cohort evidence was shown beside partial-history labels")
 
 
 def test_the_sidebar_offers_the_historical_user_data_input(app):

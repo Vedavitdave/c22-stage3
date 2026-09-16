@@ -1,9 +1,25 @@
-# C22 Sentinel — Behavioural Risk Desk
-# Pinned to the versions the validated model was scored under.
+# C22 Sentinel — EXACT runtime pins for the product.
+#
+# Python 3.10.12.
+#
+# Not a preference, and deliberately not the repository root's 3.11.15: the frozen Sentinel
+# model was validated under Python 3.10.12, and the immutable one-look record says so in its
+# own log and result file ("python 3.10.12  pandas 2.3.3  numpy 2.2.6").
+# `stage4/python-version.txt` declares the same. Running the frozen model on a Python it was
+# never validated on would weaken the reproducibility claim this file exists to make, so the
+# product pins the runtime the evidence was produced on. See docs/MODEL_CARD.md.
+#
+# Every version below is EXACT. An earlier version of this file said "pinned" above
+# `streamlit>=1.40` and `plotly>=5.20`, which is a range, not a pin -- and a resolver landing
+# on Plotly 5.x crashed the post-campaign Account Risk Journey tab. A range is how that
+# reaches a product described as tested.
+#
+# Development and test tooling lives in requirements-dev.txt.
+
 pandas==2.3.3
 numpy==2.2.6
 scikit-learn==1.7.2
 scipy==1.15.3
-openpyxl>=3.1
-streamlit>=1.40
-plotly>=5.20
+openpyxl==3.1.5
+streamlit==1.64.0
+plotly==7.1.0

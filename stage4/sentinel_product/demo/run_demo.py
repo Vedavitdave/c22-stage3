@@ -167,24 +167,55 @@ def main() -> int:
         print("  UNEXPECTED: an outcome survived into live mode")
         return 1
 
-    rule("9. RETURNING vs FIRST APPEARANCE -- linked by email, never by account id")
-    print("  C22 reassigns account ids every campaign, so identity cannot travel on an id.")
+    rule("9. PRIOR APPEARANCE -- claimed only as far as the history actually reaches")
+    print("  C22 reassigns account ids every campaign, so identity cannot travel on an id;")
+    print("  the link is the normalised email. And the VALIDATED returning / first-appearance")
+    print(f"  cohort is defined against the COMPLETE observable history: every campaign from")
+    print(f"  {E.HISTORY_START_CAMPAIGN} through C-1.\n")
+
     nohist = score_campaign(trades_path=TRADES, market_path=MARKET, user_data_path=UDATA)
-    print(f"\n  without history : {nohist.summary['cohort_identity_status']['status']}")
-    withhist = score_campaign(trades_path=TRADES, market_path=MARKET,
-                              user_data_path=UDATA, user_data_history=UHIST)
-    st = withhist.summary["cohort_identity_status"]
-    print(f"  with history    : {st['status']} "
-          f"(campaigns {st['history_campaigns']}, linked on {st['linked_on']})")
-    coh = withhist.cohorts
-    for name in ("returning participant", "first appearance"):
-        row = coh[coh["cohort"] == name]
+    print(f"  (a) no history at all : {nohist.summary['cohort_identity_status']['status']}")
+
+    partial = score_campaign(trades_path=TRADES, market_path=MARKET,
+                             user_data_path=UDATA, user_data_history=UHIST)
+    st = partial.summary["cohort_identity_status"]
+    miss = st["missing_campaigns"]
+    print(f"\n  (b) campaign 99 with campaigns {st['supplied_campaigns']} supplied:")
+    print(f"      status              : {st['status']}")
+    print(f"      missing             : {len(miss)} campaign(s) "
+          f"({miss[0]}-{miss[-1]} minus the supplied ones)")
+    print(f"      validated cohort    : "
+          f"{'available' if st['validated_cohort_available'] else 'WITHHELD'}")
+    for name in (E.COHORT_SEEN_IN_PARTIAL, E.COHORT_UNKNOWN_PARTIAL):
+        row = partial.cohorts[partial.cohorts["cohort"] == name]
         if len(row):
-            print(f"    {name:<24}: {int(row['accounts'].iloc[0])} account(s), "
-                  f"proxy rate {row['breach_proxy_rate'].iloc[0]:.0%}")
-    print("\n  SYNTH-GREEN-01 is alpha@, who traded campaign 97 as SYNTH-OLD-9701 -> RETURNING")
-    print("  SYNTH-CRIT-01's id was reused in campaign 98 by a different person -> NOT returning")
-    same = withhist.events["risk_score"].fillna(-1).equals(nohist.events["risk_score"].fillna(-1))
+            print(f"      {name:<45}: {int(row['accounts'].iloc[0])} account(s)")
+    print("      -> absence from a partial window is NOT a first appearance. If a")
+    print("         participant traded in one of the missing campaigns, that label is false.")
+
+    comp = DATA / "complete_history_campaign_35"
+    full = score_campaign(
+        trades_path=comp / "Campaign 35 Data 09 Mar 2026 XAUUSD only (1D).csv",
+        market_path=MARKET,
+        user_data_path=comp / "Campaign 35 Data 09 Mar 2026 Traders only (1D).csv",
+        user_data_history=comp / "history")
+    st2 = full.summary["cohort_identity_status"]
+    print(f"\n  (c) campaign 35 with campaigns {st2['supplied_campaigns']} supplied "
+          f"-- a COMPLETE window:")
+    print(f"      status              : {st2['status']}")
+    print(f"      validated cohort    : "
+          f"{'available' if st2['validated_cohort_available'] else 'WITHHELD'}")
+    for name in (E.COHORT_RETURNING, E.COHORT_FIRST):
+        row = full.cohorts[full.cohorts["cohort"] == name]
+        if len(row):
+            print(f"      {name:<45}: {int(row['accounts'].iloc[0])} account(s)")
+    print("      -> trader00 and trader02 appeared in 33 and 34 under account ids that no")
+    print("         longer exist; the email is what recognised them.")
+    if st2["validated_cohort_available"] is not True or st["validated_cohort_available"]:
+        print("  UNEXPECTED: the completeness rule did not behave as described")
+        return 1
+
+    same = partial.events["risk_score"].fillna(-1).equals(nohist.events["risk_score"].fillna(-1))
     print(f"\n  scores identical with and without the identity history: {same}")
     if not same:
         print("  UNEXPECTED: identity changed a score")

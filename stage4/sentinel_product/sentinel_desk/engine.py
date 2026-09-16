@@ -87,7 +87,7 @@ MODEL_VERSION = "sentinel-risk-model-1.0.0"
 PRODUCT_VERSION = "sentinel-risk-product-1.1.0"
 # The product's own release, which does move. It is reported, never verified against the
 # artefact, and it never touches a score.
-PRODUCT_RELEASE = "1.1.1"
+PRODUCT_RELEASE = "1.1.2"
 
 BANDS = ["Green", "Amber", "Red", "Critical"]
 ALERT_BANDS = {"Red", "Critical"}
@@ -249,6 +249,12 @@ NULLABLE_ON_AN_OPEN_TRADE = [
 FUTURE_OUTCOME_FIELDS = list(NULLABLE_ON_AN_OPEN_TRADE)
 
 NOT_AVAILABLE_LIVE = "NOT AVAILABLE UNTIL CAMPAIGN CLOSE"
+
+# `as_of=None` means "this campaign has closed". If unresolved trades are still present, it
+# has not, and a complete-looking evaluation would be a false claim rather than a rounding
+# error. Score-only output is still produced; everything outcome-derived is withheld under
+# this status.
+INCOMPLETE_OUTCOMES = "INCOMPLETE OUTCOMES"
 
 
 def load_campaign_trades(path: str | Path) -> pd.DataFrame:
@@ -549,8 +555,19 @@ def score_campaign(trades_path, market_path, user_data_path=None, as_of=None,
     masked_rows = 0
     cutoff = None
     if live:
-        cutoff = pd.Timestamp(as_of, tz="UTC") if pd.Timestamp(as_of).tz is None \
-            else pd.Timestamp(as_of)
+        try:
+            ts = pd.Timestamp(as_of)
+        except Exception as e:                                   # noqa: BLE001
+            raise SentinelProductError(
+                f"INVALID as_of: {as_of!r} is not a timestamp this product can read "
+                f"({type(e).__name__}: {e}). Use a value like \"2026-09-16 14:00:00\". "
+                f"Refusing to guess a cutoff -- the wrong one would silently change which "
+                f"trades are visible.") from e
+        if ts is pd.NaT or pd.isna(ts):
+            raise SentinelProductError(
+                f"INVALID as_of: {as_of!r} parsed to a null timestamp. Use a value like "
+                f"\"2026-09-16 14:00:00\", or omit as_of for post-campaign evaluation.")
+        cutoff = ts.tz_localize("UTC") if ts.tz is None else ts
         panel = panel[panel["openDateTime"] <= cutoff].copy()
         if panel.empty:
             raise SentinelProductError(
@@ -558,6 +575,11 @@ def score_campaign(trades_path, market_path, user_data_path=None, as_of=None,
         panel, masked_rows = mask_future_outcomes(panel, cutoff)
         panel = order_panel(panel)
     campaign = int(panel["campaign"].iloc[0])
+
+    # Post-campaign mode asserts the campaign has CLOSED. Verify it rather than assume it.
+    unresolved_rows = int((panel["closeDateTime"].isna()
+                           | panel["netProfit"].isna()).sum()) if not live else 0
+    outcomes_complete = live or unresolved_rows == 0
 
     m1 = mkt.load_m1(market_path)
     bars = mkt.bar_features(m1)
@@ -599,15 +621,37 @@ def score_campaign(trades_path, market_path, user_data_path=None, as_of=None,
 
     queue = build_account_queue(events)
     identity = review_identity(user_data_path, panel, campaign)
-    review = build_account_review(events, panel, live=live)
-    pathways = failure_pathways(events, frame, review, live=live)
+    # An incomplete closed campaign is treated exactly like a live one for outcome purposes:
+    # the outcomes do not exist yet, so nothing may be derived from them.
+    withhold = live or not outcomes_complete
+    status_text = NOT_AVAILABLE_LIVE if live else INCOMPLETE_OUTCOMES
+    review = build_account_review(events, panel, live=withhold,
+                                  outcome_status_text=status_text)
+    pathways = failure_pathways(events, frame, review, live=withhold,
+                                outcome_status_text=status_text)
     cohort_labels, cohort_status = resolve_participant_cohorts(
         user_data_path, user_data_history, campaign)
-    cohorts = cohort_comparison(review, cohort_labels, live=live)
-    evaluation = ({"status": NOT_AVAILABLE_LIVE,
-                   "reason": "Warning quality can only be measured once the campaign has "
-                             "closed and its outcomes exist."}
-                  if live else evaluate_warnings(review, events))
+    cohorts = cohort_comparison(review, cohort_labels, live=withhold,
+                                outcome_status_text=status_text)
+    if live:
+        evaluation = {"status": NOT_AVAILABLE_LIVE,
+                      "reason": "Warning quality can only be measured once the campaign has "
+                                "closed and its outcomes exist."}
+    elif not outcomes_complete:
+        evaluation = {
+            "status": INCOMPLETE_OUTCOMES,
+            "reason": (f"{unresolved_rows} of {len(panel)} trade(s) have no close time or no "
+                       f"realised profit, so this campaign has not closed. Post-campaign "
+                       f"evaluation would be reporting a complete result over incomplete "
+                       f"data. Scores, bands and drivers are unaffected and are shown; "
+                       f"breach-proxy results, realised equity and warning-quality metrics "
+                       f"are withheld. Score it with an `as_of` cutoff while it is running, "
+                       f"and re-run without one once every trade has closed."),
+            "unresolved_trades": unresolved_rows,
+            "trades": int(len(panel)),
+        }
+    else:
+        evaluation = evaluate_warnings(review, events)
 
     scored_n = int(events["scored"].sum())
     band_mix = (events.loc[events["scored"], "risk_band"].value_counts(normalize=True)
@@ -637,16 +681,20 @@ def score_campaign(trades_path, market_path, user_data_path=None, as_of=None,
             review["first_high_risk_time"].notna().sum()),
         # Outcome-dependent. In live mode these are NOT computed -- not zeroed, not assumed.
         "accounts_hitting_breach_proxy": (
-            NOT_AVAILABLE_LIVE if live else int(review["breach_proxy_hit"].sum())),
+            (NOT_AVAILABLE_LIVE if live else INCOMPLETE_OUTCOMES) if withhold
+            else int(review["breach_proxy_hit"].sum())),
         "flagged_before_breach_proxy": (
-            NOT_AVAILABLE_LIVE if live else int(review["flagged_before_proxy"].sum())),
+            (NOT_AVAILABLE_LIVE if live else INCOMPLETE_OUTCOMES) if withhold
+            else int(review["flagged_before_proxy"].sum())),
         "median_trades_of_warning": (
-            NOT_AVAILABLE_LIVE if live else
+            (NOT_AVAILABLE_LIVE if live else INCOMPLETE_OUTCOMES) if withhold else
             (float(review.loc[review["flagged_before_proxy"], "trades_of_warning"].median())
              if review["flagged_before_proxy"].any() else None)),
         "outcome_availability": (
-            NOT_AVAILABLE_LIVE if live else "resolved from closed trades"),
+            NOT_AVAILABLE_LIVE if live else
+            ("resolved from closed trades" if outcomes_complete else INCOMPLETE_OUTCOMES)),
         "trades_still_open_at_as_of": (masked_rows if live else None),
+        "unresolved_trades_in_file": (None if live else unresolved_rows),
         "cohort_identity_status": cohort_status,
         "mode": ("live shadow (campaign in progress)" if live
                  else "post-campaign evaluation (full file)"),
@@ -661,8 +709,10 @@ def score_campaign(trades_path, market_path, user_data_path=None, as_of=None,
         "user_data_history_campaigns": cohort_status.get("history_campaigns"),
         "as_of": str(as_of) if as_of is not None else None,
         "outcome_availability": (
-            NOT_AVAILABLE_LIVE if live else "resolved from closed trades"),
+            NOT_AVAILABLE_LIVE if live else
+            ("resolved from closed trades" if outcomes_complete else INCOMPLETE_OUTCOMES)),
         "future_outcome_rows_masked": (masked_rows if live else 0),
+        "unresolved_trades_in_file": (None if live else unresolved_rows),
         "model_version": health["model_version"],
         "product_version": health["product_version"],
         "product_release": PRODUCT_RELEASE,
@@ -697,8 +747,8 @@ def score_campaign(trades_path, market_path, user_data_path=None, as_of=None,
                           cohorts=cohorts, evaluation=evaluation)
 
 
-def cohort_comparison(review: pd.DataFrame, cohort_labels=None,
-                      live: bool = False) -> pd.DataFrame:
+def cohort_comparison(review: pd.DataFrame, cohort_labels=None, live: bool = False,
+                      outcome_status_text: str = NOT_AVAILABLE_LIVE) -> pd.DataFrame:
     """Predeclared cohorts only: peak band, coverage, and returning vs first appearance.
 
     The returning / first-appearance split is the one the frozen model was validated on
@@ -711,7 +761,8 @@ def cohort_comparison(review: pd.DataFrame, cohort_labels=None,
     with `outcome_basis` saying why. Account counts and median peak score are knowable at any
     moment and are reported in both modes.
     """
-    basis_outcome = NOT_AVAILABLE_LIVE if live else "realised-equity proxy, closed campaign"
+    basis_outcome = (outcome_status_text if live
+                     else "realised-equity proxy, closed campaign")
 
     def _rate(sub, col):
         if live or sub.empty:
@@ -748,12 +799,17 @@ def cohort_comparison(review: pd.DataFrame, cohort_labels=None,
 
     if cohort_labels:
         lab = review["accountId"].astype(str).map(cohort_labels)
-        for name in (COHORT_RETURNING, COHORT_FIRST):
+        for name in (COHORT_RETURNING, COHORT_FIRST,
+                     COHORT_SEEN_IN_PARTIAL, COHORT_UNKNOWN_PARTIAL):
             sub = review[lab == name]
             if len(sub):
-                rows.append(_row(name, sub,
-                                 "validated cohort -- linked across campaigns by "
-                                 "normalised email"))
+                validated = name in (COHORT_RETURNING, COHORT_FIRST)
+                rows.append(_row(name, sub, (
+                    "validated cohort -- complete observable history, linked across "
+                    "campaigns by normalised email" if validated else
+                    "PARTIAL HISTORY -- linked by normalised email across the supplied "
+                    "campaigns only. NOT the validated cohort; the validated 0.6170 / "
+                    "0.5628 evidence does not apply to this label")))
         unknown = int(lab.isna().sum())
         if unknown:
             rows.append({"cohort": "cohort not established", "accounts": unknown,
@@ -779,10 +835,28 @@ def cohort_comparison(review: pd.DataFrame, cohort_labels=None,
 # never returned, displayed or persisted, and the per-run salt below is random, so no hash
 # leaving this function can be matched against any other run.
 
+# The validated labels. These may be emitted ONLY when the observable history is complete.
 COHORT_RETURNING = "returning participant"
 COHORT_FIRST = "first appearance"
+
+# The honest labels for an incomplete window. They are deliberately NOT the validated pair,
+# and they are never compared with the validated 0.6170 / 0.5628 cohort evidence.
+#
+# The distinction is the whole point of this section. "Absent from the four historical files
+# somebody happened to pass in" is not "first appearance". If campaign 40 is missing and the
+# participant traded in campaign 40, calling them a first appearance is simply false -- and
+# false in the direction that flatters the product, because it manufactures a cohort the
+# validation evidence attaches performance numbers to.
+COHORT_SEEN_IN_PARTIAL = "observed previously in supplied history"
+COHORT_UNKNOWN_PARTIAL = "history incomplete -- prior appearance unknown"
+
 COHORT_UNAVAILABLE = ("cohort unavailable -- no historical User Data supplied, and one "
                       "current-campaign file cannot establish a prior appearance")
+
+# C22's observable history begins here. A campaign earlier than this cannot be supplied
+# because it does not exist in the data C22 provided.
+HISTORY_START_CAMPAIGN = 33
+
 _USER_DATA_SUFFIXES = (".xlsx", ".xls", ".csv")
 
 
@@ -801,16 +875,31 @@ def user_data_campaign(path: Path) -> int:
     return int(m.group(1))
 
 
-def resolve_history_files(user_data_history, campaign: int) -> list:
-    """Normalise the historical input into [(campaign, path), ...], strictly earlier only.
+def resolve_history_files(user_data_history, campaign: int) -> dict:
+    """Normalise the historical input and report exactly how complete it is.
 
-    Accepts a directory or an explicit list of files. Rejects, with the reason named:
-    a file whose campaign cannot be inferred; the same campaign supplied twice; and any file
-    from the current campaign or a later one -- which would be the future leaking into an
-    identity that is supposed to describe the past.
+    Accepts a directory or an explicit list of files. Returns a dict describing the window,
+    which the caller uses to decide whether the VALIDATED cohort may be emitted at all:
+
+        expected            every campaign from HISTORY_START_CAMPAIGN through campaign - 1
+        supplied            the campaigns actually resolved, sorted
+        missing             expected minus supplied -- the reason a window is incomplete
+        duplicates          campaigns supplied more than once (refused before returning)
+        current_or_future   campaigns >= the one being scored (refused before returning)
+        history_start/end   the observable span this window covers
+        complete            True only when nothing is missing and the span is the full one
+
+    Fails closed, by name, on: a file whose campaign cannot be inferred; the same campaign
+    twice; and any file from the current campaign or a later one. Those are input errors, not
+    incompleteness, and an incomplete window is a reportable state rather than an error.
     """
+    expected = list(range(HISTORY_START_CAMPAIGN, campaign))
+    empty = {"expected": expected, "supplied": [], "missing": expected, "duplicates": [],
+             "current_or_future": [], "history_start": None, "history_end": None,
+             "complete": False, "files": []}
     if user_data_history is None:
-        return []
+        return empty
+
     if isinstance(user_data_history, (str, Path)):
         root = Path(user_data_history)
         if root.is_dir():
@@ -824,10 +913,9 @@ def resolve_history_files(user_data_history, campaign: int) -> list:
                 f"USER DATA HISTORY MISSING: no file or directory at {root}")
     else:
         paths = [Path(q) for q in user_data_history]
-        missing = [str(q) for q in paths if not q.is_file()]
-        if missing:
-            raise SentinelProductError(
-                f"USER DATA HISTORY MISSING: no file at {missing}")
+        absent = [str(q) for q in paths if not q.is_file()]
+        if absent:
+            raise SentinelProductError(f"USER DATA HISTORY MISSING: no file at {absent}")
     if not paths:
         raise SentinelProductError(
             f"USER DATA HISTORY EMPTY: no User Data file found in {user_data_history}. "
@@ -843,13 +931,32 @@ def resolve_history_files(user_data_history, campaign: int) -> list:
                 f"campaign {campaign}. Historical identity may use STRICTLY EARLIER "
                 f"campaigns only -- a current or future file would let a later appearance "
                 f"decide whether a participant is 'returning'.")
+        if c < HISTORY_START_CAMPAIGN:
+            raise SentinelProductError(
+                f"HISTORICAL IDENTITY REFUSED: {q.name} is campaign {c}, earlier than the "
+                f"observable history start (campaign {HISTORY_START_CAMPAIGN}). Refusing a "
+                f"file from outside the window this product can reason about.")
         if c in seen:
             raise SentinelProductError(
                 f"DUPLICATE HISTORICAL CAMPAIGN: campaign {c} supplied twice "
                 f"({seen[c]} and {q.name}). Refusing to double-count a campaign.")
         seen[c] = q.name
         resolved.append((c, q))
-    return sorted(resolved)
+
+    resolved.sort()
+    supplied = [c for c, _ in resolved]
+    missing = [c for c in expected if c not in set(supplied)]
+    return {
+        "expected": expected,
+        "supplied": supplied,
+        "missing": missing,
+        "duplicates": [],
+        "current_or_future": [],
+        "history_start": supplied[0] if supplied else None,
+        "history_end": supplied[-1] if supplied else None,
+        "complete": bool(expected) and not missing,
+        "files": resolved,
+    }
 
 
 def _account_email_frame(path: Path):
@@ -865,28 +972,86 @@ def _account_email_frame(path: Path):
             f"USER DATA UNREADABLE: {Path(path).name}: {e}") from e
 
 
-def resolve_participant_cohorts(user_data_path, user_data_history, campaign: int):
-    """Label each CURRENT account as returning or first appearance. Returns (labels, status).
+def account_email_map(path: Path, salt: bytes) -> tuple:
+    """{account_id: salted email key} for one User Data file. Fails closed on a conflict.
 
-    `labels` maps the current campaign's account id -> cohort label, or None when the cohort
-    cannot be established. `status` is a small dict the summary carries, so a reader can see
-    exactly what the label rests on.
+    Identical duplicate rows are deduplicated and counted -- the same person listed twice is
+    a data-entry artefact, not an ambiguity. Two DIFFERENT valid emails on the same account
+    id is an ambiguity, and it is refused rather than resolved. "Last row wins" would pick a
+    person's identity by row order, which is how one participant's history silently becomes
+    another's.
 
-    The link is the normalised email and nothing else. Account IDs are reassigned between
-    campaigns, so treating one as a person would merge strangers and split individuals.
-    Nothing that identifies a person leaves this function: the returned labels are keyed by
-    the current campaign's own account ids, and the interim hashes use a salt generated
-    fresh for this call, so they cannot be matched against any other run's.
+    Returns (mapping, n_rows_read, n_duplicate_rows_collapsed). No address survives the
+    function: keys are salted hashes and the salt belongs to one call.
     """
-    history = resolve_history_files(user_data_history, campaign)
+    d, I = _account_email_frame(path)
+    norm = d["email"].map(I.normalize_email)
+    ok = norm.notna()
+    accounts = d.loc[ok, "account"].astype(str).to_numpy()
+    emails = norm[ok].to_numpy()
+
+    pairs = {}
+    duplicates = 0
+    for a, e in zip(accounts, emails):
+        if a in pairs:
+            if pairs[a] == e:
+                duplicates += 1
+                continue
+            raise SentinelProductError(
+                f"AMBIGUOUS ACCOUNT IDENTITY in {Path(path).name}: account {a!r} is mapped "
+                f"to more than one distinct email address. Identical duplicate rows are "
+                f"collapsed, but a conflicting mapping cannot be resolved -- picking one by "
+                f"row order would assign this account to whichever participant happened to "
+                f"be listed last. Refusing.")
+        pairs[a] = e
+    keyed = {a: hashlib.sha256(salt + e.encode()).hexdigest() for a, e in pairs.items()}
+    return keyed, int(ok.sum()), duplicates
+
+
+def resolve_participant_cohorts(user_data_path, user_data_history, campaign: int):
+    """Label each CURRENT account by prior appearance. Returns (labels, status).
+
+    THE COMPLETENESS RULE. The validated cohort -- `returning participant` versus
+    `first appearance` -- is defined against C22's COMPLETE observable history: every
+    campaign from 33 through C-1. "First appearance" means no appearance anywhere in that
+    window, and it is the label the validation evidence attaches 0.5628 PR-AUC to.
+
+    Absence from whichever files somebody happened to supply is a much weaker statement. If
+    campaign 40 is missing and the participant traded in campaign 40, calling them a first
+    appearance is false. So when the window is incomplete this function emits a different,
+    honest pair of labels -- `observed previously in supplied history` and
+    `history incomplete -- prior appearance unknown` -- and the status says which campaigns
+    are missing. The validated pair is withheld entirely, and the caller must not place the
+    validated cohort evidence beside these.
+
+    The link is the normalised email and nothing else: C22 reassigns account IDs every
+    campaign, so treating one as a person would merge strangers and split individuals.
+    Nothing identifying leaves this function -- the labels are keyed by the current
+    campaign's own account ids, and the interim hashes use a salt generated fresh for this
+    call, so they cannot be matched against any other run.
+    """
+    window = resolve_history_files(user_data_history, campaign)
+
+    def _status(**kw):
+        base = {"history_start": window["history_start"],
+                "history_end": window["history_end"],
+                "expected_campaigns": window["expected"],
+                "supplied_campaigns": window["supplied"],
+                "missing_campaigns": window["missing"],
+                "history_complete": window["complete"],
+                "observable_history_starts_at": HISTORY_START_CAMPAIGN,
+                "validated_cohort_available": False,
+                "linked_on": "normalised email only (account IDs are reassigned each "
+                             "campaign)"}
+        base.update(kw)
+        return base
+
     if not user_data_path:
-        return None, {"status": COHORT_UNAVAILABLE,
-                      "reason": "no current-campaign User Data supplied",
-                      "history_campaigns": [c for c, _ in history] or None}
-    if not history:
-        return None, {"status": COHORT_UNAVAILABLE,
-                      "reason": "no historical User Data supplied",
-                      "history_campaigns": None}
+        return None, _status(status=COHORT_UNAVAILABLE,
+                             reason="no current-campaign User Data supplied")
+    if not window["files"]:
+        return None, _status(status=COHORT_UNAVAILABLE,
+                             reason="no historical User Data supplied")
 
     cur_campaign = user_data_campaign(Path(user_data_path))
     if cur_campaign != campaign:
@@ -896,29 +1061,39 @@ def resolve_participant_cohorts(user_data_path, user_data_history, campaign: int
             f"one campaign's accounts with another campaign's identities.")
 
     salt = secrets.token_bytes(32)          # per-run: no reusable cross-campaign hash
-
-    def _keys(path):
-        d, I = _account_email_frame(path)
-        norm = d["email"].map(I.normalize_email)
-        ok = norm.notna()
-        return (d.loc[ok, "account"].astype(str).to_numpy(),
-                [hashlib.sha256(salt + e.encode()).hexdigest() for e in norm[ok]])
-
     seen_before = set()
-    for _, q in history:
-        _, keys = _keys(q)
-        seen_before.update(keys)
+    for _, q in window["files"]:
+        keyed, _, _ = account_email_map(q, salt)
+        seen_before.update(keyed.values())
 
-    accounts, keys = _keys(Path(user_data_path))
-    labels = {a: (COHORT_RETURNING if k in seen_before else COHORT_FIRST)
-              for a, k in zip(accounts, keys)}
-    del seen_before, keys, salt
-    return labels, {
-        "status": "established from historical User Data",
-        "history_campaigns": [c for c, _ in history],
-        "linked_on": "normalised email only (account IDs are reassigned each campaign)",
-        "accounts_labelled": len(labels),
-    }
+    current, rows_read, duplicate_rows = account_email_map(Path(user_data_path), salt)
+    complete = window["complete"]
+    hit, miss = ((COHORT_RETURNING, COHORT_FIRST) if complete
+                 else (COHORT_SEEN_IN_PARTIAL, COHORT_UNKNOWN_PARTIAL))
+    labels = {a: (hit if k in seen_before else miss) for a, k in current.items()}
+    del seen_before, current, salt
+
+    if complete:
+        status = _status(
+            status="validated cohort -- complete observable history "
+                   f"({HISTORY_START_CAMPAIGN}-{campaign - 1})",
+            validated_cohort_available=True,
+            accounts_labelled=len(labels),
+            identity_rows_read=rows_read,
+            duplicate_identity_rows_collapsed=duplicate_rows)
+    else:
+        status = _status(
+            status="history incomplete -- validated cohort withheld",
+            reason=(f"the validated returning / first-appearance cohort requires every "
+                    f"campaign from {HISTORY_START_CAMPAIGN} through {campaign - 1}; "
+                    f"{len(window['missing'])} are missing: {window['missing']}. Absence "
+                    f"from a partial window does not establish a first appearance, so the "
+                    f"validated labels are withheld and the validated cohort evidence does "
+                    f"not apply to the labels below."),
+            accounts_labelled=len(labels),
+            identity_rows_read=rows_read,
+            duplicate_identity_rows_collapsed=duplicate_rows)
+    return labels, status
 
 
 def review_identity(user_data_path, panel: pd.DataFrame, campaign: int) -> pd.DataFrame:
@@ -1096,7 +1271,8 @@ def realised_equity_proxy_outcome(panel: pd.DataFrame) -> pd.DataFrame:
 
 
 def build_account_review(events: pd.DataFrame, panel: pd.DataFrame,
-                         live: bool = False) -> pd.DataFrame:
+                         live: bool = False,
+                         outcome_status_text: str = NOT_AVAILABLE_LIVE) -> pd.DataFrame:
     """ONE ROW PER ACCOUNT: peak band, final band, when risk first turned, and what happened.
 
     Post-campaign this answers the question C22 actually asks once a campaign closes -- *how
@@ -1166,7 +1342,8 @@ def build_account_review(events: pd.DataFrame, panel: pd.DataFrame,
                 (float(o["lowest_realised_equity"]) if o is not None else np.nan)),
             "unresolved_trades": (
                 np.nan if live else (int(o["unresolved_trades"]) if o is not None else 0)),
-            "outcome_status": (NOT_AVAILABLE_LIVE if live else "resolved from closed trades"),
+            "outcome_status": (outcome_status_text if live
+                               else "resolved from closed trades"),
         })
     r = pd.DataFrame(rows)
     r["peak_rank"] = r["peak_band"].map(BAND_RANK)
@@ -1184,7 +1361,8 @@ FAILURE_PATHWAY_RULES = {
 
 
 def failure_pathways(events: pd.DataFrame, frame: pd.DataFrame,
-                     review: pd.DataFrame, live: bool = False) -> pd.DataFrame:
+                     review: pd.DataFrame, live: bool = False,
+                     outcome_status_text: str = NOT_AVAILABLE_LIVE) -> pd.DataFrame:
     """Which behavioural combinations co-occur at the moment risk first turns.
 
     Descriptive, not causal, and not a model: these are the declared context conditions
@@ -1212,7 +1390,7 @@ def failure_pathways(events: pd.DataFrame, frame: pd.DataFrame,
     f = frame.reindex(events.loc[idx].index)
     hit = (np.zeros(0, dtype=bool) if live
            else firsts["breach_proxy_hit"].astype(bool).to_numpy()[:len(idx)])
-    basis = (NOT_AVAILABLE_LIVE if live else "realised-equity proxy, closed campaign")
+    basis = (outcome_status_text if live else "realised-equity proxy, closed campaign")
     rows = []
     for name, rule in FAILURE_PATHWAY_RULES.items():
         try:
