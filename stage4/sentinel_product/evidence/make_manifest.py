@@ -49,7 +49,8 @@ def main() -> int:
         "# Submission manifest — C22 Sentinel", "",
         f"Generated {ts} by `evidence/make_manifest.py`. Every shipped file with its "
         "SHA-256. This manifest necessarily excludes itself.", "",
-        f"* product version — `{E.PRODUCT_VERSION}`",
+        f"* product release — `{E.PRODUCT_RELEASE}`",
+        f"* product version (field inside the frozen artefact) — `{E.PRODUCT_VERSION}`",
         f"* model version — `{E.MODEL_VERSION}`",
         "", "---", "",
         "## The frozen model — verified before every scoring run", "",

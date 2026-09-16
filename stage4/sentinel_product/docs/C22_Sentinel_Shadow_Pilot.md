@@ -26,7 +26,11 @@ recompute the same numbers.
 2. The M1 XAUUSD market file covering those campaigns.
 3. **The official automatic breach record and timestamp** per account-campaign. This is the
    one input Sentinel has never had.
-4. Optionally, User Data, for the returning-vs-first-appearance cohort split.
+4. Optionally, the current campaign's User Data — and, for the returning-vs-first-appearance
+   split, **earlier campaigns' User Data too**. C22 reassigns account IDs every campaign, so
+   participants can only be recognised across campaigns by email. Without the history the
+   cohort is reported unavailable rather than guessed, and the cohort KPI below cannot be
+   measured.
 
 ## What C22 does
 
@@ -36,8 +40,14 @@ in the dashboard. **Changes nothing about any account.**
 
 ## What C22 gets back
 
-Per campaign: the shadow queue, the account journeys, and — once the campaign closes and the
-official breach record is attached — the full evaluation scorecard.
+Per campaign: the shadow queue, the account journeys, the failure-pathway counts and the
+cohort labels — everything knowable while the campaign is running.
+
+Outcome-based results are **withheld during the campaign by design**: warning coverage, lead
+times, late-alert rates, breach rates per pathway and cohort outcome rates all report
+`NOT AVAILABLE UNTIL CAMPAIGN CLOSE`. They arrive in a second, post-campaign run once the
+campaign has closed and C22's official breach record is attached. A desk that sees a blank
+there is seeing "not yet known", never "no breach".
 
 ---
 

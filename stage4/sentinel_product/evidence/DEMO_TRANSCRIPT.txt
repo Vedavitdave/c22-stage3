@@ -73,6 +73,32 @@ ABSTAIN means UNKNOWN, NOT SAFE -- it is never shown as Green.
     basis                        : realised-equity PROXY, not C22's official automatic breach record
 
 ============================================================================
+8. LIVE MODE WITHHOLDS OUTCOMES -- it does not invent them
+============================================================================
+  trades still open at the cutoff : 1 (every outcome field on them is blanked before anything reads the panel)
+  outcome availability            : NOT AVAILABLE UNTIL CAMPAIGN CLOSE
+  evaluation                      : NOT AVAILABLE UNTIL CAMPAIGN CLOSE
+  breach_proxy_hit                : all unknown (never False -- 'not yet known' is not 'did not happen')
+  flagged_before_proxy            : all unknown
+  lowest_realised_equity          : withheld
+  still reported, because knowable: peak band, first Red/Critical, trades since alert, drivers, context flags
+
+============================================================================
+9. RETURNING vs FIRST APPEARANCE -- linked by email, never by account id
+============================================================================
+  C22 reassigns account ids every campaign, so identity cannot travel on an id.
+
+  without history : cohort unavailable -- no historical User Data supplied, and one current-campaign file cannot establish a prior appearance
+  with history    : established from historical User Data (campaigns [97, 98], linked on normalised email only (account IDs are reassigned each campaign))
+    returning participant   : 4 account(s), proxy rate 0%
+    first appearance        : 2 account(s), proxy rate 50%
+
+  SYNTH-GREEN-01 is alpha@, who traded campaign 97 as SYNTH-OLD-9701 -> RETURNING
+  SYNTH-CRIT-01's id was reused in campaign 98 by a different person -> NOT returning
+
+  scores identical with and without the identity history: True
+
+============================================================================
 DEMONSTRATION COMPLETE
 ============================================================================
 Every account id above uses the synthetic SYNTH- prefix and every email uses an RFC 2606 documentation domain.

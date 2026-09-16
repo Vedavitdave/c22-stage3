@@ -9,7 +9,7 @@
 | **artifact_sha256** | `23bd28b23736dbb1502aff97c777d6339c21a1725e67b96734b43e0f08c58566` |
 | **artefact file sha256** | `1766285b82c1b49c425a99fb7ec81b8cfffda76ffe1360ea20ec6af24dd3c297` |
 | **scorer file sha256** | `3696b1c23a3c11bf1511c39d643d9b10fa84bb77fbd9f2e017e09fb85b7cc8bf` |
-| **Type** | regularised logistic regression, `class_weight=balanced`, frozen Platt calibration |
+| **Type** | regularised logistic regression, `class_weight=balanced`, used directly — **no calibration layer** |
 | **Features** | 18 |
 | **Trained on** | Campaigns 33–66 (development) |
 | **Validated on** | Campaigns 67–82, **one** authorised evaluation, seal now spent |
@@ -32,6 +32,15 @@ stop trading, so the panel truncates precisely at the moment of interest.
 **The output is a RANKING, not a probability.** `class_weight=balanced` inflates predicted
 values. That is exactly why the bands are quantile-defined rather than probability-defined,
 and why no output in this product is ever labelled a percentage chance of breach.
+
+**Sentinel is not calibrated, and that is deliberate.** The frozen logistic model is used
+directly; no Platt or isotonic layer sits between it and the band assignment. The frozen
+Platt mapping recorded in the Stage 4 evidence belongs to the **corrected hand-score
+comparison baseline**: it was fitted on training campaigns only, so that the hand score —
+which emits points rather than probabilities — could be compared with Sentinel on a
+like-for-like probability and Brier footing. Attributing it to Sentinel would misdescribe the
+model. This is a wording correction only: it changes no score, no ranking, no band and no
+validated result.
 
 ---
 
@@ -166,6 +175,11 @@ reading something real rather than fitting noise.
    instruments or campaign structures without new validation.
 8. First-appearance accounts are ranked less well than returning ones, and accounts with no
    resolved history are not ranked at all.
+9. The returning / first-appearance label requires earlier campaigns' User Data. C22
+   reassigns account IDs every campaign, so without that history the cohort is unavailable —
+   which means you cannot tell which of the two performance regimes an account sits in.
+10. During a live campaign every outcome-dependent figure is withheld rather than estimated.
+    Warning quality can only be measured after the campaign closes.
 
 ---
 

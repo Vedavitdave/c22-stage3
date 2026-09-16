@@ -68,11 +68,18 @@ refuses to make it easy.
 
 ### 9.4 What the frozen model is, and what validated it
 
-Regularised logistic regression, `class_weight=balanced`, 18 features, frozen Platt
-calibration applied algebraically. Trained on development Campaigns 33–66; validated once on
-Campaigns 67–82 under a pre-registered protocol, seal now spent. Four SHA-256 hashes — the
-model block, the artefact self-hash, the artefact file and the scorer source — are verified
-**before every scoring run**, and any mismatch raises before a single score exists.
+Regularised logistic regression, `class_weight=balanced`, 18 features, **used directly with
+no calibration layer**. Trained on development Campaigns 33–66; validated once on Campaigns
+67–82 under a pre-registered protocol, seal now spent. Four SHA-256 hashes — the model block,
+the artefact self-hash, the artefact file and the scorer source — are verified **before every
+scoring run**, and any mismatch raises before a single score exists.
+
+*A note on the frozen Platt mapping,* which earlier drafts of this section misattributed.
+It belongs to the **corrected hand-score baseline**, not to Sentinel. The hand score emits
+points rather than probabilities, so it was Platt-scaled on training campaigns only to permit
+a like-for-like probability and Brier comparison against Sentinel. Sentinel itself is
+uncalibrated by design — which is why its output is a ranking and its bands are
+quantile-defined. Correcting the wording changes no score, ranking or validated result.
 
 | result | value |
 |---|---|

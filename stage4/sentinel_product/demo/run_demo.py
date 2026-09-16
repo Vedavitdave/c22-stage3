@@ -29,6 +29,7 @@ TRADES = DATA / "Campaign 99 Data 06 Apr 2026 XAUUSD only (1D).csv"
 BROKEN = DATA / "BROKEN_missing_column_Campaign 99 Data 06 Apr 2026 XAUUSD only (1D).csv"
 MARKET = DATA / "M1_XAUUSD_synthetic.csv"
 UDATA = DATA / "Campaign 99 Data 06 Apr 2026 Traders only (1D).csv"
+UHIST = DATA / "history"
 
 
 def rule(t):
@@ -144,6 +145,50 @@ def main() -> int:
     print(f"    late alerts                  : {evl['late_alerts']}")
     print(f"    alerted, no proxy hit        : {evl['false_alert_accounts']}")
     print(f"    basis                        : {evl['basis']}")
+
+    rule("8. LIVE MODE WITHHOLDS OUTCOMES -- it does not invent them")
+    lr = score_campaign(trades_path=TRADES, market_path=MARKET, as_of=cutoff)
+    print(f"  trades still open at the cutoff : {lr.summary['trades_still_open_at_as_of']} "
+          f"(every outcome field on them is blanked before anything reads the panel)")
+    print(f"  outcome availability            : {lr.summary['outcome_availability']}")
+    print(f"  evaluation                      : {lr.evaluation['status']}")
+    rvl = lr.review
+    print(f"  breach_proxy_hit                : "
+          f"{'all unknown' if rvl['breach_proxy_hit'].isna().all() else 'LEAKED'} "
+          f"(never False -- 'not yet known' is not 'did not happen')")
+    print(f"  flagged_before_proxy            : "
+          f"{'all unknown' if rvl['flagged_before_proxy'].isna().all() else 'LEAKED'}")
+    print(f"  lowest_realised_equity          : "
+          f"{'withheld' if rvl['lowest_realised_equity'].isna().all() else 'LEAKED'}")
+    print(f"  still reported, because knowable: peak band, first Red/Critical, trades since "
+          f"alert, drivers, context flags")
+    if not (rvl["breach_proxy_hit"].isna().all()
+            and rvl["flagged_before_proxy"].isna().all()):
+        print("  UNEXPECTED: an outcome survived into live mode")
+        return 1
+
+    rule("9. RETURNING vs FIRST APPEARANCE -- linked by email, never by account id")
+    print("  C22 reassigns account ids every campaign, so identity cannot travel on an id.")
+    nohist = score_campaign(trades_path=TRADES, market_path=MARKET, user_data_path=UDATA)
+    print(f"\n  without history : {nohist.summary['cohort_identity_status']['status']}")
+    withhist = score_campaign(trades_path=TRADES, market_path=MARKET,
+                              user_data_path=UDATA, user_data_history=UHIST)
+    st = withhist.summary["cohort_identity_status"]
+    print(f"  with history    : {st['status']} "
+          f"(campaigns {st['history_campaigns']}, linked on {st['linked_on']})")
+    coh = withhist.cohorts
+    for name in ("returning participant", "first appearance"):
+        row = coh[coh["cohort"] == name]
+        if len(row):
+            print(f"    {name:<24}: {int(row['accounts'].iloc[0])} account(s), "
+                  f"proxy rate {row['breach_proxy_rate'].iloc[0]:.0%}")
+    print("\n  SYNTH-GREEN-01 is alpha@, who traded campaign 97 as SYNTH-OLD-9701 -> RETURNING")
+    print("  SYNTH-CRIT-01's id was reused in campaign 98 by a different person -> NOT returning")
+    same = withhist.events["risk_score"].fillna(-1).equals(nohist.events["risk_score"].fillna(-1))
+    print(f"\n  scores identical with and without the identity history: {same}")
+    if not same:
+        print("  UNEXPECTED: identity changed a score")
+        return 1
 
     rule("DEMONSTRATION COMPLETE")
     print("Every account id above uses the synthetic SYNTH- prefix and every email uses an "

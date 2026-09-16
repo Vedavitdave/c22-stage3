@@ -52,6 +52,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
+import secrets
 import sys
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -80,7 +82,12 @@ VALIDATED_ARTIFACT_SHA = "23bd28b23736dbb1502aff97c777d6339c21a1725e67b96734b43e
 VALIDATED_ARTEFACT_FILE_SHA = "1766285b82c1b49c425a99fb7ec81b8cfffda76ffe1360ea20ec6af24dd3c297"
 VALIDATED_SCORER_FILE_SHA = "3696b1c23a3c11bf1511c39d643d9b10fa84bb77fbd9f2e017e09fb85b7cc8bf"
 MODEL_VERSION = "sentinel-risk-model-1.0.0"
+# PRODUCT_VERSION is a field INSIDE the frozen artefact and is verified against it, so it is
+# not a release number this product may bump -- changing it would mean changing the artefact.
 PRODUCT_VERSION = "sentinel-risk-product-1.1.0"
+# The product's own release, which does move. It is reported, never verified against the
+# artefact, and it never touches a score.
+PRODUCT_RELEASE = "1.1.1"
 
 BANDS = ["Green", "Amber", "Red", "Critical"]
 ALERT_BANDS = {"Red", "Critical"}
@@ -156,6 +163,7 @@ def verify_model(strict: bool = True) -> dict:
             "model_sha256": art["model_sha256"], "artifact_sha256": art["artifact_sha256"],
             "model_version": art["model_version"],
             "product_version": art["product_version"],
+            "product_release": PRODUCT_RELEASE,
             "n_features": art["features"]["n"],
             "band_thresholds": art["bands"]["thresholds"],
             "abstention_rule": art["abstention"]["rule"]}
@@ -227,6 +235,21 @@ REQUIRED_TRADE_COLUMNS = [
     "netProfit", "slPrice", "tpPrice", "durationSec",
 ]
 
+# The columns must be PRESENT -- the schema is the contract. Their VALUES may be null on a
+# trade that has not closed yet, which is the normal state of a live campaign. A null here
+# means "not yet known", and this product never lets that become a zero or a closed trade.
+NULLABLE_ON_AN_OPEN_TRADE = [
+    "closeDateTime", "netProfit", "profit", "reverseProfit", "closePrice", "durationSec",
+    "commission", "swap",
+]
+
+# What live mode is not allowed to see. In live mode every one of these is nulled on any row
+# that had not CLOSED by the cutoff, before the outcome layer runs -- so the suppression is
+# structural, not a flag somebody can forget to check.
+FUTURE_OUTCOME_FIELDS = list(NULLABLE_ON_AN_OPEN_TRADE)
+
+NOT_AVAILABLE_LIVE = "NOT AVAILABLE UNTIL CAMPAIGN CLOSE"
+
 
 def load_campaign_trades(path: str | Path) -> pd.DataFrame:
     """One campaign's User Trades file. Fails closed on schema or timestamp problems."""
@@ -247,7 +270,6 @@ def load_campaign_trades(path: str | Path) -> pd.DataFrame:
             f"SCHEMA ERROR in {p.name}: missing required column(s) {missing}. Found "
             f"{list(df.columns)}. Refusing to score a file whose schema is not understood.")
 
-    import re
     m = re.search(r"Campaign\s+(\d+)", p.name)
     if m:
         df["campaign"] = int(m.group(1))
@@ -278,12 +300,53 @@ def load_campaign_trades(path: str | Path) -> pd.DataFrame:
     if (df["amount"].astype(float) <= 0).any():
         raise SentinelProductError(f"DATA ERROR in {p.name}: non-positive `amount` present.")
 
+    return order_panel(df)
+
+
+def order_panel(df: pd.DataFrame) -> pd.DataFrame:
+    """Replay order and per-account sequence. Called again after a live-mode mask.
+
+    `closeDateTime` breaks ties between trades opened in the same instant, so the ordering
+    must be recomputed once future closes have been nulled -- otherwise a trade's position in
+    the replay would depend on when it eventually closed, which is exactly the kind of
+    information live mode is not allowed to use.
+    """
     df = df.sort_values(["accountId", "campaign", "openDateTime", "closeDateTime"],
                         kind="mergesort").reset_index(drop=True)
     df["trade_seq"] = df.groupby(["accountId", "campaign"]).cumcount()
     df["row_id"] = (df["accountId"].astype(str) + "|" + df["campaign"].astype(str)
                     + "|" + df["trade_seq"].astype(str))
     return df
+
+
+def mask_future_outcomes(panel: pd.DataFrame, cutoff: pd.Timestamp) -> tuple:
+    """Null every outcome field on any trade that had not CLOSED by `cutoff`.
+
+    This is the live-mode firewall. A trade opened before the cutoff may close long after it,
+    and its eventual profit, close price, close time and duration are simply not knowable at
+    the cutoff. Truncating on `openDateTime` alone -- which is what this product used to do --
+    left those future values sitting on the panel where the review, pathway, cohort and
+    evaluation layers would happily read them.
+
+    Nulling them here means no downstream code CAN see them, whether or not it remembers to
+    ask what mode it is in. A trade with no close time is treated exactly as the live file
+    would present it: still open, outcome unknown. It is never treated as closed at zero.
+
+    Returns the masked panel and the number of rows masked.
+    """
+    out = panel.copy()
+    unresolved = out["closeDateTime"].isna() | (out["closeDateTime"] > cutoff)
+    n = int(unresolved.sum())
+    if n:
+        for c in FUTURE_OUTCOME_FIELDS:
+            if c in out.columns:
+                if pd.api.types.is_datetime64_any_dtype(out[c]):
+                    out.loc[unresolved, c] = pd.NaT
+                else:
+                    out[c] = out[c].astype("float64") if pd.api.types.is_numeric_dtype(
+                        out[c]) else out[c].astype("object")
+                    out.loc[unresolved, c] = np.nan
+    return out, n
 
 
 def build_features(panel: pd.DataFrame, bars: pd.DataFrame, art: dict) -> tuple:
@@ -446,29 +509,54 @@ class SentinelResult:
 
 
 def score_campaign(trades_path, market_path, user_data_path=None, as_of=None,
-                   strict_model: bool = True) -> SentinelResult:
+                   user_data_history=None, strict_model: bool = True) -> SentinelResult:
     """Score one campaign as a chronological replay. THE entry point for every surface.
 
     Each trade receives the score that would have been available at its own opening time:
     historical features use only trades eligible before that open, market features only bars
-    completed before it. `as_of` truncates the replay to a moment in time, so the desk can
-    ask "what did we know at 14:00?" and get the answer it would have had.
+    completed before it.
 
-    `user_data_path` is OPTIONAL and is used for identity review only. Sentinel scoring never
-    requires it and is never changed by it.
+    TWO MODES, ONE FROZEN MODEL.
+
+    `as_of=None` is POST-CAMPAIGN EVALUATION: the campaign has closed, outcomes exist, and
+    the review, failure-pathway, cohort and evaluation layers report them.
+
+    `as_of=<timestamp>` is LIVE SHADOW, and it is a strict contract, not a filter. Trades
+    opened after the cutoff are dropped, AND every outcome field is nulled on any trade that
+    had not closed by the cutoff (see `mask_future_outcomes`). Nothing downstream can read a
+    future profit, close price, close time or duration, because those values are no longer on
+    the panel. Outcome-dependent results -- the breach proxy, realised equity, lead times,
+    breach rates and the whole evaluation layer -- are reported as
+    NOT AVAILABLE UNTIL CAMPAIGN CLOSE rather than as zero or "no breach". Scores, bands,
+    drivers, context flags, transitions and the queue are unaffected: they never depended on
+    an outcome in the first place.
+
+    `user_data_path` is OPTIONAL and is used for identity review and cohort labelling only.
+    Sentinel scoring never requires it and is never changed by it. It must belong to the same
+    campaign as the trades file.
+
+    `user_data_history` is OPTIONAL: a directory, or a list of User Data files, from campaigns
+    STRICTLY EARLIER than this one. It is the only way to know whether a participant has
+    appeared before -- one current-campaign file cannot establish that. Without it the
+    returning / first-appearance cohort is reported as unavailable rather than guessed.
     """
     started = datetime.now(timezone.utc)
     health = verify_model(strict=strict_model)
     art = S.load_artifact(ARTEFACT_PATH)
 
     panel = load_campaign_trades(trades_path)
-    if as_of is not None:
+    live = as_of is not None
+    masked_rows = 0
+    cutoff = None
+    if live:
         cutoff = pd.Timestamp(as_of, tz="UTC") if pd.Timestamp(as_of).tz is None \
             else pd.Timestamp(as_of)
         panel = panel[panel["openDateTime"] <= cutoff].copy()
         if panel.empty:
             raise SentinelProductError(
                 f"NOTHING TO SCORE: no trade opened at or before as_of={cutoff}.")
+        panel, masked_rows = mask_future_outcomes(panel, cutoff)
+        panel = order_panel(panel)
     campaign = int(panel["campaign"].iloc[0])
 
     m1 = mkt.load_m1(market_path)
@@ -511,10 +599,15 @@ def score_campaign(trades_path, market_path, user_data_path=None, as_of=None,
 
     queue = build_account_queue(events)
     identity = review_identity(user_data_path, panel, campaign)
-    review = build_account_review(events, panel)
-    pathways = failure_pathways(events, frame, review)
-    cohorts = cohort_comparison(review, user_data_path, campaign)
-    evaluation = evaluate_warnings(review, events)
+    review = build_account_review(events, panel, live=live)
+    pathways = failure_pathways(events, frame, review, live=live)
+    cohort_labels, cohort_status = resolve_participant_cohorts(
+        user_data_path, user_data_history, campaign)
+    cohorts = cohort_comparison(review, cohort_labels, live=live)
+    evaluation = ({"status": NOT_AVAILABLE_LIVE,
+                   "reason": "Warning quality can only be measured once the campaign has "
+                             "closed and its outcomes exist."}
+                  if live else evaluate_warnings(review, events))
 
     scored_n = int(events["scored"].sum())
     band_mix = (events.loc[events["scored"], "risk_band"].value_counts(normalize=True)
@@ -542,12 +635,20 @@ def score_campaign(trades_path, market_path, user_data_path=None, as_of=None,
         "identity_review_flags": int(len(identity)),
         "accounts_reaching_red_or_critical": int(
             review["first_high_risk_time"].notna().sum()),
-        "accounts_hitting_breach_proxy": int(review["breach_proxy_hit"].sum()),
-        "flagged_before_breach_proxy": int(review["flagged_before_proxy"].sum()),
+        # Outcome-dependent. In live mode these are NOT computed -- not zeroed, not assumed.
+        "accounts_hitting_breach_proxy": (
+            NOT_AVAILABLE_LIVE if live else int(review["breach_proxy_hit"].sum())),
+        "flagged_before_breach_proxy": (
+            NOT_AVAILABLE_LIVE if live else int(review["flagged_before_proxy"].sum())),
         "median_trades_of_warning": (
-            float(review.loc[review["flagged_before_proxy"], "trades_of_warning"].median())
-            if review["flagged_before_proxy"].any() else None),
-        "mode": ("live shadow (campaign in progress)" if as_of is not None
+            NOT_AVAILABLE_LIVE if live else
+            (float(review.loc[review["flagged_before_proxy"], "trades_of_warning"].median())
+             if review["flagged_before_proxy"].any() else None)),
+        "outcome_availability": (
+            NOT_AVAILABLE_LIVE if live else "resolved from closed trades"),
+        "trades_still_open_at_as_of": (masked_rows if live else None),
+        "cohort_identity_status": cohort_status,
+        "mode": ("live shadow (campaign in progress)" if live
                  else "post-campaign evaluation (full file)"),
     }
     audit = {
@@ -557,9 +658,14 @@ def score_campaign(trades_path, market_path, user_data_path=None, as_of=None,
         "trades_file_sha256": sha_file(Path(trades_path)),
         "market_file": str(Path(market_path).name),
         "user_data_file": (str(Path(user_data_path).name) if user_data_path else None),
+        "user_data_history_campaigns": cohort_status.get("history_campaigns"),
         "as_of": str(as_of) if as_of is not None else None,
+        "outcome_availability": (
+            NOT_AVAILABLE_LIVE if live else "resolved from closed trades"),
+        "future_outcome_rows_masked": (masked_rows if live else 0),
         "model_version": health["model_version"],
         "product_version": health["product_version"],
+        "product_release": PRODUCT_RELEASE,
         "model_sha256": health["model_sha256"],
         "artifact_sha256": health["artifact_sha256"],
         "scorer_file_sha256": health["scorer_file_sha256"],
@@ -591,34 +697,228 @@ def score_campaign(trades_path, market_path, user_data_path=None, as_of=None,
                           cohorts=cohorts, evaluation=evaluation)
 
 
-def cohort_comparison(review: pd.DataFrame, user_data_path, campaign: int) -> pd.DataFrame:
-    """Returning vs first-appearance participants, and the predeclared band cohorts.
+def cohort_comparison(review: pd.DataFrame, cohort_labels=None,
+                      live: bool = False) -> pd.DataFrame:
+    """Predeclared cohorts only: peak band, coverage, and returning vs first appearance.
 
-    The returning/first-appearance split is the one the frozen model was validated on
-    (returning PR-AUC 0.6170, first appearance 0.5628) and is the only identity-derived
-    cohort here. It requires User Data; without it the band cohorts are still reported.
-    No new cohort is invented from the data in front of us.
+    The returning / first-appearance split is the one the frozen model was validated on
+    (returning PR-AUC 0.6170, first appearance 0.5628). It appears here only when
+    `cohort_labels` was established from historical User Data -- see
+    `resolve_participant_cohorts`. No cohort is invented from the data in front of us, which
+    is how a subgroup search starts.
+
+    Outcome columns (`breach_proxy_rate`, `median_trades_of_warning`) are NaN in live mode
+    with `outcome_basis` saying why. Account counts and median peak score are knowable at any
+    moment and are reported in both modes.
     """
+    basis_outcome = NOT_AVAILABLE_LIVE if live else "realised-equity proxy, closed campaign"
+
+    def _rate(sub, col):
+        if live or sub.empty:
+            return np.nan
+        v = sub[col]
+        v = v[v.notna()]
+        return float(v.astype(bool).mean()) if len(v) else np.nan
+
+    def _warn(sub):
+        if live or sub.empty:
+            return np.nan
+        f = sub["flagged_before_proxy"]
+        m = f.notna() & f.astype("boolean").fillna(False)
+        return float(sub.loc[m, "trades_of_warning"].median()) if m.any() else np.nan
+
+    def _row(name, sub, basis):
+        return {"cohort": name, "accounts": int(len(sub)),
+                "breach_proxy_rate": _rate(sub, "breach_proxy_hit"),
+                "median_peak_score": (float(sub["peak_score"].median())
+                                      if sub["peak_score"].notna().any() else np.nan),
+                "median_trades_of_warning": _warn(sub),
+                "basis": basis, "outcome_basis": basis_outcome}
+
     rows = []
     for b in BANDS:
         sub = review[review["peak_band"] == b]
         if len(sub):
-            rows.append({
-                "cohort": f"peak band {b}", "accounts": int(len(sub)),
-                "breach_proxy_rate": float(sub["breach_proxy_hit"].mean()),
-                "median_peak_score": float(sub["peak_score"].median()),
-                "median_trades_of_warning": float(
-                    sub.loc[sub["flagged_before_proxy"], "trades_of_warning"].median())
-                if sub["flagged_before_proxy"].any() else np.nan,
-                "basis": "predeclared band cohort",
-            })
+            rows.append(_row(f"peak band {b}", sub, "predeclared band cohort"))
     ab = review[review["peak_band"] == "ABSTAIN"]
     if len(ab):
-        rows.append({"cohort": "never scored (ABSTAIN)", "accounts": int(len(ab)),
-                     "breach_proxy_rate": float(ab["breach_proxy_hit"].mean()),
-                     "median_peak_score": np.nan, "median_trades_of_warning": np.nan,
-                     "basis": "coverage cohort -- unknown, not safe"})
+        r = _row("never scored (ABSTAIN)", ab, "coverage cohort -- unknown, not safe")
+        r["median_peak_score"] = np.nan
+        rows.append(r)
+
+    if cohort_labels:
+        lab = review["accountId"].astype(str).map(cohort_labels)
+        for name in (COHORT_RETURNING, COHORT_FIRST):
+            sub = review[lab == name]
+            if len(sub):
+                rows.append(_row(name, sub,
+                                 "validated cohort -- linked across campaigns by "
+                                 "normalised email"))
+        unknown = int(lab.isna().sum())
+        if unknown:
+            rows.append({"cohort": "cohort not established", "accounts": unknown,
+                         "breach_proxy_rate": np.nan, "median_peak_score": np.nan,
+                         "median_trades_of_warning": np.nan,
+                         "basis": "account absent from the current campaign's User Data",
+                         "outcome_basis": basis_outcome})
     return pd.DataFrame(rows)
+
+
+# ---------------------------------------------------------------------------
+# returning vs first appearance: the one identity-derived cohort, done properly
+# ---------------------------------------------------------------------------
+# C22 confirmed two facts that decide this design:
+#   * `account_id` is simply the renamed `account` -- one field, two spellings;
+#   * account IDs are RANDOMLY REASSIGNED each campaign.
+# The second is the important one. An account ID cannot carry identity across campaigns, so
+# the only honest cross-campaign link is the normalised email address. And one current-campaign
+# User Data file cannot establish that anybody appeared before -- it has no earlier campaign in
+# it. Without historical files the answer is "unavailable", never a guess.
+#
+# Emails are read locally, normalised, and used only to compute a set membership. They are
+# never returned, displayed or persisted, and the per-run salt below is random, so no hash
+# leaving this function can be matched against any other run.
+
+COHORT_RETURNING = "returning participant"
+COHORT_FIRST = "first appearance"
+COHORT_UNAVAILABLE = ("cohort unavailable -- no historical User Data supplied, and one "
+                      "current-campaign file cannot establish a prior appearance")
+_USER_DATA_SUFFIXES = (".xlsx", ".xls", ".csv")
+
+
+def user_data_campaign(path: Path) -> int:
+    """The campaign a User Data file belongs to, inferred from its name and then validated.
+
+    Refusing to guess is the whole point: attributing a file to the wrong campaign would
+    silently move a participant between the returning and first-appearance cohorts.
+    """
+    m = re.search(r"Campaign\s+(\d+)", Path(path).name)
+    if not m:
+        raise SentinelProductError(
+            f"USER DATA CAMPAIGN UNKNOWN: cannot tell which campaign {Path(path).name!r} "
+            f"belongs to. Put the campaign number in the filename "
+            f"(\"Campaign 71 Data ... Traders only ...\"). Refusing to guess.")
+    return int(m.group(1))
+
+
+def resolve_history_files(user_data_history, campaign: int) -> list:
+    """Normalise the historical input into [(campaign, path), ...], strictly earlier only.
+
+    Accepts a directory or an explicit list of files. Rejects, with the reason named:
+    a file whose campaign cannot be inferred; the same campaign supplied twice; and any file
+    from the current campaign or a later one -- which would be the future leaking into an
+    identity that is supposed to describe the past.
+    """
+    if user_data_history is None:
+        return []
+    if isinstance(user_data_history, (str, Path)):
+        root = Path(user_data_history)
+        if root.is_dir():
+            paths = sorted(q for q in root.iterdir()
+                           if q.is_file() and q.suffix.lower() in _USER_DATA_SUFFIXES
+                           and not q.name.startswith("~$"))
+        elif root.is_file():
+            paths = [root]
+        else:
+            raise SentinelProductError(
+                f"USER DATA HISTORY MISSING: no file or directory at {root}")
+    else:
+        paths = [Path(q) for q in user_data_history]
+        missing = [str(q) for q in paths if not q.is_file()]
+        if missing:
+            raise SentinelProductError(
+                f"USER DATA HISTORY MISSING: no file at {missing}")
+    if not paths:
+        raise SentinelProductError(
+            f"USER DATA HISTORY EMPTY: no User Data file found in {user_data_history}. "
+            f"Supply earlier campaigns' files, or omit the argument and accept that the "
+            f"returning / first-appearance cohort is unavailable.")
+
+    resolved, seen = [], {}
+    for q in paths:
+        c = user_data_campaign(q)
+        if c >= campaign:
+            raise SentinelProductError(
+                f"HISTORICAL IDENTITY REFUSED: {q.name} is campaign {c}, and this run scores "
+                f"campaign {campaign}. Historical identity may use STRICTLY EARLIER "
+                f"campaigns only -- a current or future file would let a later appearance "
+                f"decide whether a participant is 'returning'.")
+        if c in seen:
+            raise SentinelProductError(
+                f"DUPLICATE HISTORICAL CAMPAIGN: campaign {c} supplied twice "
+                f"({seen[c]} and {q.name}). Refusing to double-count a campaign.")
+        seen[c] = q.name
+        resolved.append((c, q))
+    return sorted(resolved)
+
+
+def _account_email_frame(path: Path):
+    """The account + email columns only, via the audited innovation reader."""
+    try:
+        sys.path.insert(0, str(REPO / "stage4" / "innovation"))
+        import identity as I
+        return I._read_account_email(Path(path)), I
+    except SentinelProductError:
+        raise
+    except Exception as e:                                       # noqa: BLE001
+        raise SentinelProductError(
+            f"USER DATA UNREADABLE: {Path(path).name}: {e}") from e
+
+
+def resolve_participant_cohorts(user_data_path, user_data_history, campaign: int):
+    """Label each CURRENT account as returning or first appearance. Returns (labels, status).
+
+    `labels` maps the current campaign's account id -> cohort label, or None when the cohort
+    cannot be established. `status` is a small dict the summary carries, so a reader can see
+    exactly what the label rests on.
+
+    The link is the normalised email and nothing else. Account IDs are reassigned between
+    campaigns, so treating one as a person would merge strangers and split individuals.
+    Nothing that identifies a person leaves this function: the returned labels are keyed by
+    the current campaign's own account ids, and the interim hashes use a salt generated
+    fresh for this call, so they cannot be matched against any other run's.
+    """
+    history = resolve_history_files(user_data_history, campaign)
+    if not user_data_path:
+        return None, {"status": COHORT_UNAVAILABLE,
+                      "reason": "no current-campaign User Data supplied",
+                      "history_campaigns": [c for c, _ in history] or None}
+    if not history:
+        return None, {"status": COHORT_UNAVAILABLE,
+                      "reason": "no historical User Data supplied",
+                      "history_campaigns": None}
+
+    cur_campaign = user_data_campaign(Path(user_data_path))
+    if cur_campaign != campaign:
+        raise SentinelProductError(
+            f"USER DATA CAMPAIGN MISMATCH: {Path(user_data_path).name} is campaign "
+            f"{cur_campaign}, but the trades file is campaign {campaign}. Refusing to label "
+            f"one campaign's accounts with another campaign's identities.")
+
+    salt = secrets.token_bytes(32)          # per-run: no reusable cross-campaign hash
+
+    def _keys(path):
+        d, I = _account_email_frame(path)
+        norm = d["email"].map(I.normalize_email)
+        ok = norm.notna()
+        return (d.loc[ok, "account"].astype(str).to_numpy(),
+                [hashlib.sha256(salt + e.encode()).hexdigest() for e in norm[ok]])
+
+    seen_before = set()
+    for _, q in history:
+        _, keys = _keys(q)
+        seen_before.update(keys)
+
+    accounts, keys = _keys(Path(user_data_path))
+    labels = {a: (COHORT_RETURNING if k in seen_before else COHORT_FIRST)
+              for a, k in zip(accounts, keys)}
+    del seen_before, keys, salt
+    return labels, {
+        "status": "established from historical User Data",
+        "history_campaigns": [c for c, _ in history],
+        "linked_on": "normalised email only (account IDs are reassigned each campaign)",
+        "accounts_labelled": len(labels),
+    }
 
 
 def review_identity(user_data_path, panel: pd.DataFrame, campaign: int) -> pd.DataFrame:
@@ -641,10 +941,20 @@ def review_identity(user_data_path, panel: pd.DataFrame, campaign: int) -> pd.Da
     p = Path(user_data_path)
     if not p.is_file():
         raise SentinelProductError(f"IDENTITY REVIEW: no User Data file at {p}")
+    # The User Data file must be THIS campaign's. Account IDs are reassigned every campaign,
+    # so another campaign's file would link this campaign's accounts to strangers.
+    ud_campaign = user_data_campaign(p)
+    if ud_campaign != campaign:
+        raise SentinelProductError(
+            f"USER DATA CAMPAIGN MISMATCH: {p.name} is campaign {ud_campaign}, but the "
+            f"trades file is campaign {campaign}. C22 reassigns account IDs each campaign, "
+            f"so pairing them across campaigns would link unrelated participants. Refusing.")
     try:
         sys.path.insert(0, str(REPO / "stage4" / "innovation"))
         import identity as I
         d = I._read_account_email(p)                  # account + email VALUES only
+    except SentinelProductError:
+        raise
     except Exception as e:                                       # noqa: BLE001
         raise SentinelProductError(
             f"IDENTITY REVIEW REFUSED for {p.name}: {e}") from e
@@ -755,30 +1065,60 @@ def realised_equity_proxy_outcome(panel: pd.DataFrame) -> pd.DataFrame:
     BREACH_EQUITY = 4_800.0
     rows = []
     for (acct, camp), g in panel.groupby(["accountId", "campaign"], sort=False):
-        g = g.sort_values("closeDateTime", kind="mergesort")
-        equity = START_BALANCE + g["netProfit"].astype(float).cumsum()
+        # ONLY RESOLVED TRADES. A trade with no close time or no realised profit has not
+        # happened yet as far as realised equity is concerned. Letting pandas skip the NaNs
+        # in a cumulative sum would quietly treat an open trade as a closed one worth zero,
+        # which is the same mistake as imputing a future outcome.
+        resolved = g[g["closeDateTime"].notna() & g["netProfit"].notna()]
+        unresolved = int(len(g) - len(resolved))
+        if resolved.empty:
+            rows.append({
+                "accountId": acct, "campaign": camp,
+                "breach_proxy_hit": False, "breach_proxy_time": pd.NaT,
+                "final_realised_equity": float(START_BALANCE),
+                "lowest_realised_equity": float(START_BALANCE),
+                "resolved_trades": 0, "unresolved_trades": unresolved,
+            })
+            continue
+        resolved = resolved.sort_values("closeDateTime", kind="mergesort")
+        equity = START_BALANCE + resolved["netProfit"].astype(float).cumsum()
         hit = equity < BREACH_EQUITY
         rows.append({
             "accountId": acct, "campaign": camp,
             "breach_proxy_hit": bool(hit.any()),
-            "breach_proxy_time": (g.loc[hit, "closeDateTime"].iloc[0] if hit.any()
+            "breach_proxy_time": (resolved.loc[hit, "closeDateTime"].iloc[0] if hit.any()
                                   else pd.NaT),
-            "final_realised_equity": float(equity.iloc[-1]) if len(equity) else np.nan,
-            "lowest_realised_equity": float(equity.min()) if len(equity) else np.nan,
+            "final_realised_equity": float(equity.iloc[-1]),
+            "lowest_realised_equity": float(equity.min()),
+            "resolved_trades": int(len(resolved)), "unresolved_trades": unresolved,
         })
     return pd.DataFrame(rows)
 
 
-def build_account_review(events: pd.DataFrame, panel: pd.DataFrame) -> pd.DataFrame:
+def build_account_review(events: pd.DataFrame, panel: pd.DataFrame,
+                         live: bool = False) -> pd.DataFrame:
     """ONE ROW PER ACCOUNT: peak band, final band, when risk first turned, and what happened.
 
-    This is the post-campaign review table. It answers the question C22 actually asks after a
-    campaign closes -- *how and when did this participant become high risk, and was it
-    visible in advance?* -- rather than the live-queue question the product no longer poses.
+    Post-campaign this answers the question C22 actually asks once a campaign closes -- *how
+    and when did this participant become high risk, and was it visible in advance?*
+
+    In LIVE mode the first half of that question is answerable and the second half is not.
+    The score-only columns -- peak and final band, peak score, when risk first turned, how
+    many trades have passed since, principal drivers, context flags, drawdown used, coverage
+    -- are all built from information available at the cutoff and are reported normally.
+    Every outcome column is left explicitly unknown: `breach_proxy_hit` is `pd.NA`, not
+    False; `breach_proxy_time` and `lowest_realised_equity` are null; `flagged_before_proxy`
+    is `pd.NA`, not False; and `trades_of_warning` -- a lead time that is only meaningful
+    against an outcome -- is NaN. `outcome_status` says so in words on every row.
+
+    "Not yet known" is never rendered as "did not happen".
     """
     ev = events.sort_values(["campaign", "accountId", "openDateTime", "trade_seq"],
                             kind="mergesort")
-    out = realised_equity_proxy_outcome(panel).set_index(["accountId", "campaign"])
+    out = (pd.DataFrame(columns=["accountId", "campaign"]).set_index(["accountId",
+                                                                     "campaign"])
+           if live else
+           realised_equity_proxy_outcome(panel).set_index(["accountId", "campaign"]))
     rows = []
     for (camp, acct), g in ev.groupby(["campaign", "accountId"], sort=False):
         scored = g[g["scored"]]
@@ -788,10 +1128,16 @@ def build_account_review(events: pd.DataFrame, panel: pd.DataFrame) -> pd.DataFr
         first_crit = g.loc[g["risk_band"] == "Critical", "openDateTime"]
         o = out.loc[(acct, camp)] if (acct, camp) in out.index else None
         bt = o["breach_proxy_time"] if o is not None else pd.NaT
-        warn_red = int((g["openDateTime"] >= first_red.min()).sum() if len(first_red) else 0)
-        if pd.notna(bt) and len(first_red):
-            warn_red = int(((g["openDateTime"] >= first_red.min())
-                            & (g["openDateTime"] <= bt)).sum())
+        # trades since the first high-risk alert -- knowable at any moment, outcome-free
+        since_alert = int((g["openDateTime"] >= first_red.min()).sum()) if len(first_red) \
+            else 0
+        if live:
+            warn_red = np.nan          # a lead time needs an outcome to lead to
+        else:
+            warn_red = since_alert
+            if pd.notna(bt) and len(first_red):
+                warn_red = int(((g["openDateTime"] >= first_red.min())
+                                & (g["openDateTime"] <= bt)).sum())
         drivers = (scored["model_drivers_up"].iloc[-1] if len(scored) else "")
         rows.append({
             "campaign": camp, "accountId": acct,
@@ -803,17 +1149,24 @@ def build_account_review(events: pd.DataFrame, panel: pd.DataFrame) -> pd.DataFr
             "first_high_risk_time": (first_red.min() if len(first_red) else pd.NaT),
             "first_critical_time": (first_crit.min() if len(first_crit) else pd.NaT),
             "trades_of_warning": warn_red,
+            "trades_since_first_high_risk": since_alert,
             "principal_drivers": drivers,
             "context_flags": (scored["context_flags"].iloc[-1] if len(scored) else ""),
             "max_drawdown_used_frac": float(g["drawdown_used_frac"].max()),
             "scored_trades": int(g["scored"].sum()),
             "abstained_trades": int((~g["scored"]).sum()),
-            "breach_proxy_hit": (bool(o["breach_proxy_hit"]) if o is not None else False),
+            "breach_proxy_hit": (
+                pd.NA if live else (bool(o["breach_proxy_hit"]) if o is not None else False)),
             "breach_proxy_time": bt,
-            "flagged_before_proxy": bool(
-                len(first_red) and pd.notna(bt) and first_red.min() < bt),
-            "lowest_realised_equity": (float(o["lowest_realised_equity"])
-                                       if o is not None else np.nan),
+            "flagged_before_proxy": (
+                pd.NA if live else bool(
+                    len(first_red) and pd.notna(bt) and first_red.min() < bt)),
+            "lowest_realised_equity": (
+                np.nan if live else
+                (float(o["lowest_realised_equity"]) if o is not None else np.nan)),
+            "unresolved_trades": (
+                np.nan if live else (int(o["unresolved_trades"]) if o is not None else 0)),
+            "outcome_status": (NOT_AVAILABLE_LIVE if live else "resolved from closed trades"),
         })
     r = pd.DataFrame(rows)
     r["peak_rank"] = r["peak_band"].map(BAND_RANK)
@@ -831,17 +1184,21 @@ FAILURE_PATHWAY_RULES = {
 
 
 def failure_pathways(events: pd.DataFrame, frame: pd.DataFrame,
-                     review: pd.DataFrame) -> pd.DataFrame:
+                     review: pd.DataFrame, live: bool = False) -> pd.DataFrame:
     """Which behavioural combinations co-occur at the moment risk first turns.
 
     Descriptive, not causal, and not a model: these are the declared context conditions
     evaluated at each account's FIRST high-risk trade. They describe what the population did,
     which is what campaign and rule design needs.
+
+    The conditions themselves are knowable the moment risk turns, so the pathway names,
+    account counts and shares are reported in BOTH modes. `breach_proxy_rate` is not: it is
+    an outcome, and in live mode it is NaN with the reason stated in the row, never 0.0.
     """
     firsts = review.dropna(subset=["first_high_risk_time"])
     if firsts.empty:
         return pd.DataFrame(columns=["pathway", "accounts", "share_of_high_risk",
-                                     "breach_proxy_rate"])
+                                     "breach_proxy_rate", "outcome_basis"])
     idx = []
     for _, r in firsts.iterrows():
         m = ((events["accountId"] == r["accountId"])
@@ -851,9 +1208,11 @@ def failure_pathways(events: pd.DataFrame, frame: pd.DataFrame,
             idx.append(events.index[m][0])
     if not idx:
         return pd.DataFrame(columns=["pathway", "accounts", "share_of_high_risk",
-                                     "breach_proxy_rate"])
+                                     "breach_proxy_rate", "outcome_basis"])
     f = frame.reindex(events.loc[idx].index)
-    hit = firsts["breach_proxy_hit"].to_numpy()[:len(idx)]
+    hit = (np.zeros(0, dtype=bool) if live
+           else firsts["breach_proxy_hit"].astype(bool).to_numpy()[:len(idx)])
+    basis = (NOT_AVAILABLE_LIVE if live else "realised-equity proxy, closed campaign")
     rows = []
     for name, rule in FAILURE_PATHWAY_RULES.items():
         try:
@@ -864,7 +1223,8 @@ def failure_pathways(events: pd.DataFrame, frame: pd.DataFrame,
         rows.append({"pathway": name, "accounts": n,
                      "share_of_high_risk": float(n / len(f)) if len(f) else 0.0,
                      "breach_proxy_rate": (float(hit[mask].mean())
-                                           if n and len(hit) == len(mask) else np.nan)})
+                                           if n and len(hit) == len(mask) else np.nan),
+                     "outcome_basis": basis})
     # the most common PAIRS, which is where design insight usually sits
     names = list(FAILURE_PATHWAY_RULES)
     for i in range(len(names)):
@@ -880,7 +1240,8 @@ def failure_pathways(events: pd.DataFrame, frame: pd.DataFrame,
                 rows.append({"pathway": f"{names[i]} + {names[j]}", "accounts": n,
                              "share_of_high_risk": float(n / len(f)),
                              "breach_proxy_rate": (float(hit[m].mean())
-                                                   if len(hit) == len(m) else np.nan)})
+                                                   if len(hit) == len(m) else np.nan),
+                             "outcome_basis": basis})
     return (pd.DataFrame(rows).sort_values("accounts", ascending=False)
             .reset_index(drop=True))
 

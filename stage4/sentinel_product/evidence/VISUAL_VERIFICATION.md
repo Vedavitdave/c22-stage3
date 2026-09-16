@@ -1,6 +1,6 @@
 # Visual verification — all seven tabs, both modes
 
-Generated 2026-09-16 02:51:29 UTC by `evidence/make_visual_verification.py`, on the synthetic demonstration campaign only. No real campaign data was used.
+Generated 2026-09-16 03:44:20 UTC by `evidence/make_visual_verification.py`, on the synthetic demonstration campaign only. No real campaign data was used.
 
 Pixel screenshots were not possible in this build environment (the browser download is blocked). Streamlit's own `AppTest` harness is used instead: it executes the real `dashboard.py` against the real engine output and records what each tab produced. A tab that failed to render would appear here as an empty inventory; an exception would abort this script.
 
@@ -13,20 +13,20 @@ Pixel screenshots were not possible in this build environment (the browser downl
 * exception raised: **none**
 * tabs rendered: **7** — `Live Shadow Queue`, `Account Risk Journey`, `Campaign Evaluation`, `Failure Pathways`, `Cohort Comparison`, `Model Health & Evidence`, `Pilot & Intervention Framework`
 * plotly charts: **7**
-* dataframes: **8** — shapes (2, 11), (36, 9), (7, 13), (6, 13), (6, 4), (4, 6), (18, 2), (1, 6)
+* dataframes: **8** — shapes (2, 11), (36, 9), (7, 13), (6, 13), (6, 5), (6, 7), (18, 2), (1, 6)
 * download buttons: **2**
-* multiselect / selectbox / checkbox / text filters: **1 / 2 / 1 / 5**
+* multiselect / selectbox / checkbox / text filters: **1 / 2 / 1 / 6**
 * markdown + caption blocks: **83**
 
 ### Live shadow mode
 
 * exception raised: **none**
 * tabs rendered: **7** — `Live Shadow Queue`, `Account Risk Journey`, `Campaign Evaluation`, `Failure Pathways`, `Cohort Comparison`, `Model Health & Evidence`, `Pilot & Intervention Framework`
-* plotly charts: **7**
-* dataframes: **8** — shapes (1, 11), (25, 9), (8, 13), (4, 13), (5, 4), (4, 6), (18, 2), (1, 6)
+* plotly charts: **6**
+* dataframes: **8** — shapes (1, 11), (25, 9), (8, 13), (4, 12), (5, 4), (6, 5), (18, 2), (1, 6)
 * download buttons: **2**
-* multiselect / selectbox / checkbox / text filters: **1 / 2 / 1 / 5**
-* markdown + caption blocks: **83**
+* multiselect / selectbox / checkbox / text filters: **1 / 2 / 1 / 6**
+* markdown + caption blocks: **79**
 
 ---
 
@@ -55,6 +55,10 @@ Pixel screenshots were not possible in this build environment (the browser downl
 * interventions are unproven pilot options — **present**
 * no financial ROI is claimed — **present**
 * identity review is pending policy — **present**
+* live outcomes are withheld, not zero — **present**
+* live evaluation is unavailable — **present**
+* live outcomes are not estimated — **present**
+* cohorts are linked by email, not account id — **present**
 * enforcement remains the source of truth — **present**
 * local processing, no network calls — **present**
 
@@ -69,6 +73,17 @@ Pixel screenshots were not possible in this build environment (the browser downl
 * "compliance breach" — **absent**
 * "held accounts at once" — **absent**
 * "simultaneous" — **absent**
+
+---
+
+## Live mode withholds outcomes
+
+Setting a cutoff blanks every outcome field on trades that had not closed by it, so nothing on screen can have been computed from something that had not happened yet.
+
+* live review table rendered without outcome columns — **yes**
+* every live review row marked `NOT AVAILABLE UNTIL CAMPAIGN CLOSE` — **yes**
+* no evaluation metric card rendered live — **yes**
+* post-campaign mode still shows them — **yes**
 
 ---
 

@@ -46,6 +46,33 @@ Refusing to score a file whose schema is not understood.
 Every one of these produces **no partial scores**. The dashboard shows the refusal text
 verbatim.
 
+### Open trades: the columns are required, the values are not
+
+The column names above are the contract and must be **present**. Their values may be **null**
+on a trade that has not closed yet, which is the normal state of a live campaign:
+
+`closeDateTime` · `netProfit` · `profit` · `reverseProfit` · `closePrice` · `durationSec` ·
+`commission` · `swap`
+
+A null in any of these means **not yet known**. Sentinel never turns one into a zero and never
+treats an unclosed trade as a closed one:
+
+* an open trade is still **scored** — its features come from prior *resolved* trades and from
+  completed market bars, both of which exist;
+* it contributes **no history** to any later trade, because history requires a strict prior
+  close;
+* it contributes **nothing to realised equity** — the breach proxy is built from resolved
+  trades only, and the account's row reports `unresolved_trades` so the gap is visible rather
+  than silently absorbed;
+* if an account has *no* resolved trade yet, every row ABSTAINs — unknown, not safe.
+
+A null `openDateTime` is a different matter and remains fatal. A trade whose entry time is
+unknown cannot be placed in the replay at all, so the file is refused.
+
+Removing one of these columns entirely is also refused — a missing column is a schema you do
+not understand, and guessing that "absent" means "zero" is exactly the failure this contract
+exists to prevent.
+
 ### The current trade's outcome is never read
 
 `netProfit`, `closeDateTime`, `durationSec`, `slPrice` and `tpPrice` of the **trade being
@@ -69,7 +96,7 @@ Health tab.
 
 ---
 
-## 3. User Data (OPTIONAL — identity review only)
+## 3. User Data — current campaign (OPTIONAL — identity review and cohort labelling)
 
 `.xlsx`, e.g. `Campaign 74 Data 30 Mar 2026 Traders only (1D).xlsx`.
 
@@ -81,8 +108,41 @@ Health tab.
 * The account column is resolved by an explicit alias table (`account`, `account_id`). If both
   are present, or neither, Sentinel refuses rather than guessing.
 * Emails are never written anywhere. A salted person ID is used instead.
-* Supplying it enables: the returning-vs-first-appearance cohort split, and the identity
-  review flag.
+* It must belong to the **same campaign as the trades file**. Sentinel infers the campaign
+  from the filename and refuses a mismatch — C22 reassigns account IDs every campaign, so
+  pairing one campaign's accounts with another's identities would link unrelated people.
+* Supplying it enables the identity review flag, and — together with the historical input
+  below — the returning-vs-first-appearance cohort split.
+
+---
+
+## 4. Historical User Data (OPTIONAL — cohort labelling only)
+
+A directory, or a list of User Data files, from campaigns **strictly earlier** than the one
+being scored. Passed as `user_data_history` in the API, `--user-data-history` on the CLI, or
+the *Historical User Data* box in the dashboard sidebar.
+
+**Why it is needed at all.** C22 confirmed that account IDs are randomly reassigned each
+campaign. Identity therefore cannot travel on an account ID; the only honest cross-campaign
+link is the normalised email address. And one current-campaign file cannot establish that a
+participant appeared before — it contains no earlier campaign for them to have appeared in.
+
+| condition | behaviour |
+|---|---|
+| campaign cannot be inferred from the filename | **refused** — `USER DATA CAMPAIGN UNKNOWN` |
+| a file from the current campaign, or a later one | **refused** — history is strictly earlier |
+| the same campaign supplied twice | **refused** — `DUPLICATE HISTORICAL CAMPAIGN` |
+| a listed file does not exist | **refused** — `USER DATA HISTORY MISSING` |
+| a directory containing no User Data file | **refused** — `USER DATA HISTORY EMPTY` |
+| not supplied at all | cohort reported **unavailable**, never guessed |
+
+Both the `account` and `account_id` spellings are accepted — C22 confirmed the latter is a
+rename of the former, and a file carrying both is refused rather than guessed at.
+
+Emails are normalised and hashed with a salt generated fresh for each call, used only for a
+set-membership test, and never returned, displayed or persisted. The only thing that leaves
+the cohort layer is `{account_id: "returning participant" | "first appearance"}`, keyed by the
+current campaign's own account ids.
 
 ---
 

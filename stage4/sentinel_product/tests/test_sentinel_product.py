@@ -5,6 +5,7 @@ campaign 67-82 file is opened, read, hashed or counted.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import shutil
@@ -544,3 +545,75 @@ def test_the_intervention_options_are_labelled_as_unproven_pilot_options():
     assert "pilot options only" in src
     assert "None of these is proven effective" in src
     assert len(E.INTERVENTION_OPTIONS) == 6
+
+
+# =============================================================================
+# Wording: the frozen Platt mapping belongs to the hand-score baseline, not Sentinel.
+# =============================================================================
+
+def test_no_product_text_attributes_platt_calibration_to_sentinel():
+    """Sentinel is an uncalibrated logistic model used directly.
+
+    The frozen Platt mapping in the Stage 4 evidence scales the CORRECTED HAND SCORE so it
+    can be compared with Sentinel on a probability and Brier footing. Product text that
+    attributes it to Sentinel describes a model that does not exist -- and would imply the
+    score is calibrated, which is the single most consequential thing to get wrong about it.
+    """
+    targets = list((PRODUCT / "docs").glob("*.md")) + [PRODUCT / "README.md"] + \
+        list((PRODUCT / "sentinel_desk").glob("*.py")) + \
+        [PRODUCT / "dashboard.py", PRODUCT / "score_campaign.py",
+         REPO / "stage4/report/C22_Stage4_Report_Section_Sentinel_Product.md"]
+    # checked per PARAGRAPH, because prose wraps and the attribution often sits on the
+    # sentence after the word itself
+    ok_tokens = ("hand score", "hand-score", "baseline", "belongs to", "misattribut",
+                 "no platt", "not calibrated", "uncalibrated", "no calibration")
+    for f in targets:
+        if not f.is_file():
+            continue
+        for para in f.read_text(errors="replace").split("\n\n"):
+            low = para.lower()
+            if "platt" not in low:
+                continue
+            assert any(tok in low for tok in ok_tokens), (
+                f"{f.name} mentions Platt without attributing it to the hand-score "
+                f"baseline:\n{para.strip()[:400]}")
+        # and it must never be described as part of the Sentinel scoring path
+        text = " ".join(f.read_text(errors="replace").lower().split())
+        assert "frozen platt calibration applied" not in text, (
+            f"{f.name} still describes Sentinel as applying a Platt calibration")
+
+
+def test_the_artefact_itself_confirms_sentinel_has_no_calibration_layer():
+    art = json.loads(E.ARTEFACT_PATH.read_text())
+    assert "platt" not in json.dumps(art.get("model", {})).lower(), (
+        "the frozen Sentinel model block carries a calibration mapping after all")
+
+
+# =============================================================================
+# The scores themselves must not move. Pinned, so any future change is loud.
+# =============================================================================
+
+SCORE_DIGEST = "52a8ca28e10173b224abed35a60c7184a1671fa49067e1cbd2080c2b300a1708"
+
+
+def _score_digest(r) -> str:
+    cols = ["accountId", "trade_seq", "risk_score", "risk_band", "scored", "coverage_flag",
+            "model_drivers_up", "model_drivers_down", "context_flags",
+            "new_alert_transition", "risk_change_since_previous_trade"]
+    blob = r.events.sort_values(["accountId", "trade_seq"])[cols].to_csv(index=False)
+    return hashlib.sha256(blob.encode()).hexdigest()
+
+
+def test_the_frozen_model_output_digest_is_unchanged(result):
+    """Every score, band, driver, context flag and transition on the synthetic campaign.
+
+    This digest was recorded at commit 9cb18ec, BEFORE the release-1.1.1 correctness pass
+    (the live-mode outcome firewall, the cohort identity layer, the Platt wording fix and the
+    open-trade handling). It must survive all of them: none of those changes was allowed to
+    touch a model number, and this is the assertion that says so rather than the claim.
+
+    If this test fails, something changed the model's output. Find out what before changing
+    the constant.
+    """
+    assert _score_digest(result) == SCORE_DIGEST, (
+        "the frozen model's output on the synthetic campaign has changed")

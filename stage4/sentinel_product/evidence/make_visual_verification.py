@@ -27,6 +27,9 @@ DATA = PRODUCT / "demo" / "synthetic_campaign"
 TRADES = DATA / "Campaign 99 Data 06 Apr 2026 XAUUSD only (1D).csv"
 MARKET = DATA / "M1_XAUUSD_synthetic.csv"
 UDATA = DATA / "Campaign 99 Data 06 Apr 2026 Traders only (1D).csv"
+UHIST = DATA / "history"
+
+NOT_AVAILABLE = "NOT AVAILABLE UNTIL CAMPAIGN CLOSE"
 
 TABS = ["Live Shadow Queue", "Account Risk Journey", "Campaign Evaluation",
         "Failure Pathways", "Cohort Comparison", "Model Health & Evidence",
@@ -44,6 +47,10 @@ CAVEATS = {
     "interventions are unproven pilot options": "None of these is proven effective",
     "no financial ROI is claimed": "No financial ROI is claimed",
     "identity review is pending policy": "pending c22 policy interpretation",
+    "live outcomes are withheld, not zero": "withheld, not zero",
+    "live evaluation is unavailable": "NOT AVAILABLE UNTIL CAMPAIGN CLOSE",  # noqa
+    "live outcomes are not estimated": "not estimated from the trades that happen to have",
+    "cohorts are linked by email, not account id": "account IDs are reassigned each campaign",
     "enforcement remains the source of truth": "remains the official source of truth",
     "local processing, no network calls": "makes no network "
                                           "calls and no campaign data leaves this machine",
@@ -60,14 +67,15 @@ def run(live: bool, with_user_data: bool = True) -> AppTest:
     at = AppTest.from_file(str(PRODUCT / "dashboard.py"), default_timeout=300)
     at.run()
     if live:
-        at.radio[0].set_value("Live shadow (campaign in progress)")
-    at.text_input[0].set_value(str(TRADES))
-    at.text_input[1].set_value(str(MARKET))
+        at.radio("mode").set_value("Live shadow (campaign in progress)")
+    at.text_input("trades").set_value(str(TRADES))
+    at.text_input("market").set_value(str(MARKET))
     if with_user_data:
-        at.text_input[2].set_value(str(UDATA))
+        at.text_input("udata").set_value(str(UDATA))
+    at.text_input("uhist").set_value(str(UHIST))
     if live:
-        at.text_input[3].set_value(LIVE_CUTOFF)
-    at.button[0].click().run()
+        at.text_input("as_of").set_value(LIVE_CUTOFF)
+    at.button("run").click().run()
     return at
 
 
@@ -137,10 +145,6 @@ def main() -> int:
                                         "simultaneous"):
         out.append(f"* \"{claim}\" — **{'PRESENT — FAIL' if claim in low else 'absent'}**")
 
-    out += ["", "---", "",
-            "## Mode equivalence", "",
-            "The mode selector changes what is visible and how it is presented. It must "
-            "never change a model number.", ""]
     import numpy as np
     a, c = post.dataframe[1].value, live.dataframe[1].value      # trade-level event history
     key = ["accountId", "openDateTime", "trade_seq"]
@@ -149,6 +153,25 @@ def main() -> int:
                     and bool(np.allclose(m["risk_score_l"], m["risk_score_f"],
                                          rtol=0, atol=1e-12, equal_nan=True))
                     and bool((m["risk_band_l"] == m["risk_band_f"]).all()))
+    out += ["", "---", "", "## Live mode withholds outcomes", "",
+            "Setting a cutoff blanks every outcome field on trades that had not closed by "
+            "it, so nothing on screen can have been computed from something that had not "
+            "happened yet.", ""]
+    lrv = [d.value for d in live.dataframe if "outcome" in d.value.columns]
+    out.append(f"* live review table rendered without outcome columns — "
+               f"**{'yes' if lrv and 'proxy hit' not in lrv[0].columns else 'NO — FAIL'}**")
+    marked = bool(lrv) and bool((lrv[0]["outcome"] == NOT_AVAILABLE).all())
+    out.append(f"* every live review row marked `{NOT_AVAILABLE}` — "
+               f"**{'yes' if marked else 'NO — FAIL'}**")
+    live_heroes = [f">{m}</div>" in blob(live) for m in
+                   ("Warning coverage", "Late alerts", "Warned first", "Median warning")]
+    out.append(f"* no evaluation metric card rendered live — "
+               f"**{'yes' if not any(live_heroes) else 'NO — FAIL'}**")
+    out.append(f"* post-campaign mode still shows them — "
+               f"**{'yes' if '>Warning coverage</div>' in blob(post) else 'NO — FAIL'}**")
+    out += ["", "---", "", "## Mode equivalence", "",
+            "The mode selector changes what is visible and how it is presented. It must "
+            "never change a model number.", ""]
     out.append(f"* live shadow cutoff applied: `{LIVE_CUTOFF}`")
     out.append(f"* trades visible: full replay **{len(a)}**, live shadow **{len(c)}** "
                f"(the cutoff hid {len(a) - len(c)})")

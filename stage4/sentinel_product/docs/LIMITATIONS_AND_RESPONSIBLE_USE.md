@@ -109,6 +109,30 @@ outreach for that reason.
 
 ---
 
+## Live mode tells you less, on purpose
+
+A running campaign has no outcomes yet, so Sentinel withholds every outcome-dependent result
+in live mode rather than estimating one from the trades that happen to have closed so far. If
+you need warning coverage, lead times, late-alert rates or cohort outcome rates, the campaign
+has to be closed and the run has to be a post-campaign one.
+
+The failure this prevents is subtle and would have been easy to miss: before release 1.1.1,
+setting `as_of` dropped trades opened after the cutoff but left the eventual profits of
+already-open trades on the table, so a "live" review could report a breach that had not
+happened yet. Treating a live blank as "no breach" reintroduces exactly that error by hand.
+
+## The returning cohort is unavailable more often than you would like
+
+C22 reassigns account IDs every campaign, so recognising a returning participant requires
+earlier campaigns' User Data and an email match. When that history is not supplied, the split
+is reported as unavailable. That is the honest answer: a single campaign's file contains no
+evidence about prior appearances, and inferring one from account IDs would silently merge and
+split people's histories.
+
+It matters because the validated performance differs by cohort — 0.6170 PR-AUC for returning
+participants against 0.5628 for first appearances. An unavailable cohort label means you
+cannot tell which of those regimes a given account sits in.
+
 ## Drift is a finding, not a dial
 
 The Model Health tab compares the observed band mix with the frozen development design. If it

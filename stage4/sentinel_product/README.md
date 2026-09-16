@@ -19,9 +19,16 @@ routing, and never decides whether a breach occurred.
 | **Live shadow** | campaign in progress, with an `as_of` cutoff | *Which accounts are at risk right now, and why?* |
 | **Post-campaign evaluation** | campaign closed, full file | *Did the warnings actually warn?* |
 
-The mode changes only how much of the file is visible and how the result is presented. It
-never changes a model number — a test asserts that the same trade scores identically in both
-modes.
+The mode never changes a model number — a test asserts that the same trade scores identically
+in both modes.
+
+**Live mode is a contract, not a filter.** Setting `as_of` drops trades opened after the
+cutoff *and* blanks every outcome field — profit, close price, close time, duration,
+commission, swap — on any trade that had not closed by it. Nothing downstream can read a
+future outcome, because the value is no longer there. Everything outcome-dependent then
+reports **NOT AVAILABLE UNTIL CAMPAIGN CLOSE**: the breach proxy, realised equity, lead times,
+breach rates and the whole evaluation scorecard. Withheld, never zeroed — "not yet known" is
+not "did not happen".
 
 ---
 
@@ -41,6 +48,8 @@ python demo/run_demo.py
 python score_campaign.py \
     --trades "/path/to/Campaign NN Data ... XAUUSD only (1D).csv" \
     --market "/path/to/M1 XAUUSD.csv" \
+    --user-data "/path/to/Campaign NN ... Traders only (1D).xlsx" \
+    --user-data-history "/path/to/earlier_campaigns_user_data" \
     --as-of  "2026-09-16 14:00:00" \
     --output-dir "$HOME/sentinel_out"     # OUTSIDE this repository
 ```
@@ -48,9 +57,10 @@ python score_campaign.py \
 ```python
 # 4. Or from Python
 from sentinel_desk import score_campaign
-r = score_campaign(trades_path=..., market_path=..., as_of="2026-09-16 14:00:00")
+r = score_campaign(trades_path=..., market_path=..., as_of="2026-09-16 14:00:00",
+                   user_data_history="/path/to/earlier_campaigns_user_data")
 r.queue      # one current row per account, Critical first
-r.evaluation # mode-2 warning statistics (empty when there is nothing to review)
+r.evaluation # mode-2 warning statistics; in live mode, a status and no metrics
 ```
 
 **Write real outputs outside this repository.** Account-keyed results are never committed;
@@ -69,8 +79,11 @@ everything committed here uses synthetic identifiers.
   median lead time, all counted in **accounts**.
 * **Failure pathways** — the declared behavioural conditions present at each account's first
   high-risk trade. Descriptive, not causal.
-* **Cohort comparison** — predeclared cohorts only (returning vs first appearance, band,
-  coverage). No cohort is invented from the data in front of us.
+* **Cohort comparison** — predeclared cohorts only (band, coverage, and returning vs first
+  appearance). The returning split needs **earlier campaigns' User Data**: C22 reassigns
+  account IDs every campaign, so participants are linked across campaigns by normalised email
+  and nothing else. Without that history the split is reported unavailable rather than
+  guessed. No cohort is invented from the data in front of us.
 * **Model health & evidence** — hash verification, guard outcomes, band-mix drift, and the
   fixed Campaigns 67–82 validation numbers.
 * **Pilot & intervention framework** — the shadow-first rollout and the intervention options
@@ -85,7 +98,7 @@ everything committed here uses synthetic identifiers.
 2. **The target is a realised-equity PROXY** — account-campaign realised equity falling below
    $4,800 after a trade opens — **not** C22's official platform breach event.
 3. **ABSTAIN means unknown, not safe.** An account with no resolved history in the campaign
-   is the one you know least about.
+   is the one you know least about — and so is a blank outcome in live mode.
 
 Approximately 30–38% of Red/Critical alerts in validation arrived too late to act on, and the
 median Critical warning was about 6 minutes. `docs/LIMITATIONS_AND_RESPONSIBLE_USE.md` is not
@@ -120,5 +133,6 @@ review is separate from the model, cannot change any score, band or validation m
 ## Tests
 
 ```bash
-python -m pytest tests -q          # 87 tests: engine, safeguards, and every dashboard tab
+python -m pytest tests -q   # 134 tests: engine, live-mode contract, cohorts, safeguards,
+                            # and every dashboard tab in both modes
 ```

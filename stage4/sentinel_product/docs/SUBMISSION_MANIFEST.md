@@ -1,8 +1,9 @@
 # Submission manifest — C22 Sentinel
 
-Generated 2026-09-16 02:54:01 UTC by `evidence/make_manifest.py`. Every shipped file with its SHA-256. This manifest necessarily excludes itself.
+Generated 2026-09-16 03:51:00 UTC by `evidence/make_manifest.py`. Every shipped file with its SHA-256. This manifest necessarily excludes itself.
 
-* product version — `sentinel-risk-product-1.1.0`
+* product release — `1.1.1`
+* product version (field inside the frozen artefact) — `sentinel-risk-product-1.1.0`
 * model version — `sentinel-risk-model-1.0.0`
 
 ---
@@ -38,60 +39,65 @@ The Campaigns 67–82 one-look evaluation was run once, under a spent seal. This
 
 | file | bytes | sha256 |
 |---|---|---|
-| `sentinel_desk/__init__.py` | 439 | `b1c128d2264c4bc68c7c6569c703c66d41e499548b006e156a51cb547ff0dcb3` |
-| `sentinel_desk/engine.py` | 48,684 | `06b74a6e26391222f14e4fbd32757442ebff862e5ce5796f99d18511b44d4b82` |
+| `sentinel_desk/__init__.py` | 532 | `f700b4e118559c46efa3abfeac8fdf55b73edbc4922236c27e22824bf0db6975` |
+| `sentinel_desk/engine.py` | 67,155 | `12dfd08b8cc229e2da713dff766546ca3bfadb3fc891665255a94bbebc964d6d` |
 
 ## Interfaces
 
 | file | bytes | sha256 |
 |---|---|---|
-| `dashboard.py` | 32,410 | `0cd9d4ed9442fc4255e84f461f4d424a83c94815784c6e28d7a68e74d763cd92` |
-| `score_campaign.py` | 3,483 | `3ca9ee7e0b0ce38ed021be0670a854bb35e9764b951ddf3f4ac80e8b6667816c` |
+| `dashboard.py` | 38,629 | `8e42e84f375ad52d3140c1ebe44deac930f6ebf4310a53a0ee9e996c2f6a4a77` |
+| `score_campaign.py` | 4,856 | `bc863f81ecf23e21b557d07c2866ed477f27758b90b47e916a4486a66f00486b` |
 | `run_dashboard.sh` | 326 | `4ec6863faa0a67ebf89e01a1b4ace27ad4be0b98d764b339c814cc892504195f` |
 | `requirements.txt` | 208 | `7346e61bcebc3be65407c6c9f12b799b5b425a1dbd8d6c1b899292b5efa8d3c2` |
-| `README.md` | 5,179 | `e40e2d6594e3dcd45addcc9d070867a16442b18e0ac7ef24962cf00e64f5f25b` |
+| `README.md` | 6,255 | `d44e8fb7b125fabef8de32c571daa6d6012154c9dd65b7d3b1c1c260eaf59e91` |
 
 ## Documentation
 
 | file | bytes | sha256 |
 |---|---|---|
-| `docs/ARCHITECTURE.md` | 5,597 | `b5052a2492cbd42a5fc7f9bb27f9219ed14984dcbac4d52093da2c464545705a` |
-| `docs/BUSINESS_USER_GUIDE.md` | 6,407 | `e7372c830375a142ad65ef9f68ad2a7146f289062485e4e7f780a46f6963034a` |
-| `docs/C22_Sentinel_Shadow_Pilot.md` | 7,267 | `eb86ee498efad896290cbdf29039bf47d2fbf3e62248c30a189b0b9b43f1aa83` |
-| `docs/CHANGELOG.md` | 3,721 | `42a6cb64b599dacbdf1f87419fa881a764fd8e8432c8d59ec381a0a45af16049` |
-| `docs/INPUT_DATA_CONTRACT.md` | 4,126 | `9871697603b6807d5881e6824a543488e3062cbd10db5f4839156dcd8c5da68d` |
-| `docs/LIMITATIONS_AND_RESPONSIBLE_USE.md` | 6,019 | `be8b3c4a23ce0b858d5384f684911967eed9871df992feed5a3ae7dd900aa098` |
-| `docs/MODEL_CARD.md` | 7,579 | `a71294bba68cdd67e5d4135af26b7b688220e936607372985e87131695bf1689` |
-| `docs/OUTPUT_DATA_DICTIONARY.md` | 8,160 | `4e998289a6b0562e9d7a01aaa82b8dedf924b081898100ebf64d1b36d07f4399` |
-| `docs/TECHNICAL_INTEGRATION_GUIDE.md` | 6,503 | `6c8ffe3b1a6480db6c0912de1fb9d8ba2d9984d9c1103fb4651aa5c461518350` |
+| `docs/ARCHITECTURE.md` | 9,292 | `08cace09f1417d1860126931c8146dd5f214492ea8abea0b425f0a6693006ead` |
+| `docs/BUSINESS_USER_GUIDE.md` | 8,625 | `61999942bacf85ac5103fe862716a70e32ddd124a920efd191a570f31bd13eb1` |
+| `docs/C22_Sentinel_Shadow_Pilot.md` | 7,976 | `c7d2bf84779bc74c1c8b72d30130126777900b5bd6d461f17f634cd36480215c` |
+| `docs/CHANGELOG.md` | 8,718 | `4b982b510cac2f587e6e4492221caf2066c75a710b8209d23b3c4008ae0e115a` |
+| `docs/INPUT_DATA_CONTRACT.md` | 7,631 | `3ab55558a90c6351b139638d7af6e17336ad2d8b10e45790977fab86c3b17ea3` |
+| `docs/LIMITATIONS_AND_RESPONSIBLE_USE.md` | 7,476 | `508e6a73704838cba2089ba420b4e91b8b3d0fcbe45e3dbc3cd1fea4bb926fe2` |
+| `docs/MODEL_CARD.md` | 8,671 | `c57e846d5df4e0f9d4065488be9de391d5baaa52b07699afa0f9ea6c39be453f` |
+| `docs/OUTPUT_DATA_DICTIONARY.md` | 11,421 | `9a7aec354fca16f239233bbf937156bf539b94a914c1458c05751140e5868358` |
+| `docs/TECHNICAL_INTEGRATION_GUIDE.md` | 8,475 | `85938fa8809957ac14855645103c09aa8b515c080c24982652fb0f589566763f` |
 
 ## Tests
 
 | file | bytes | sha256 |
 |---|---|---|
-| `tests/test_dashboard_tabs.py` | 12,892 | `a31ec2fe824ca78d018689fc3726e6c9dc13494bc64b52a4f0baa4237b0a7f03` |
-| `tests/test_sentinel_product.py` | 24,990 | `6bdb56c35873109ae6d08e680d1bf6a4eed85b3ce7a6cdbd5192b3afafcbb91d` |
+| `tests/conftest_synth.py` | 5,089 | `d7583d431c1b705db41b9bd00cabf1eeb9cfe2fe93e87b79d441ebbdd422160d` |
+| `tests/test_cohort_identity.py` | 12,608 | `dd57bf5ea355680053b367186b672af25409e5aaf6626bed91c57134d6ce7673` |
+| `tests/test_dashboard_tabs.py` | 15,945 | `cf9fde3e36b747c6ae6995ca0f01c8ab7a2a37340e575a31bb4c2ab5b0e6ad4c` |
+| `tests/test_live_mode_contract.py` | 15,458 | `f901f25eadfca0852899ecfd487522ae8327839c219b157d6cae5c5020694ddc` |
+| `tests/test_sentinel_product.py` | 28,827 | `be082d005d3f6af50c3de3d42b2594adee19be498d45f57ed7c098fb48a829aa` |
 
 ## Synthetic demonstration
 
 | file | bytes | sha256 |
 |---|---|---|
-| `demo/make_synthetic.py` | 5,498 | `1b952dea207d7c1fd7e0ebbd0357ac14e5c7266a884bf16988055886e1fb20a1` |
-| `demo/run_demo.py` | 7,254 | `54bd72c5ec1c42dead53088d0882e78a1f61c40bcb9d3c87f06b322a5ce33ece` |
+| `demo/make_synthetic.py` | 6,563 | `99a0cfb00c1cc1b820b45b296b1062e5751f575340cd0aedf5fe685bbb3bfaf7` |
+| `demo/run_demo.py` | 10,059 | `6c4cc3a488b37a707558093dabb3eec2874fae7b59b6a86efe2ebea73cfe3640` |
 | `demo/synthetic_campaign/BROKEN_missing_column_Campaign 99 Data 06 Apr 2026 XAUUSD only (1D).csv` | 6,656 | `ffc744d1526a88275483180eb309ad2e0f14d5ee2f63d84e004be9bb437a0d05` |
 | `demo/synthetic_campaign/Campaign 99 Data 06 Apr 2026 Traders only (1D).csv` | 301 | `0db68e9b99cc15c58fe396bd70732649886fd900da3b9af8bc6b766d1e31df72` |
 | `demo/synthetic_campaign/Campaign 99 Data 06 Apr 2026 XAUUSD only (1D).csv` | 6,820 | `e1480ef06fac99ee3152bad907e9480c98c292c95d262eb6eee3f31c80a5bcce` |
 | `demo/synthetic_campaign/M1_XAUUSD_synthetic.csv` | 90,039 | `e79dce3101e5585b80356db61e0b8325c285a7f3b8fbd6606f84d9a3a82a87ff` |
+| `demo/synthetic_campaign/history/Campaign 97 Data 23 Mar 2026 Traders only (1D).csv` | 82 | `bad4b4bc9839e8b8f2d7f3b48d2ceb67e5bce8960115355ca832ec928f174988` |
+| `demo/synthetic_campaign/history/Campaign 98 Data 30 Mar 2026 Traders only (1D).csv` | 89 | `7247fe6e8148c507666a4849c897e390c165d45693f96e883e45d4ba0a276523` |
 
 ## Evidence
 
 | file | bytes | sha256 |
 |---|---|---|
-| `evidence/DEMO_TRANSCRIPT.txt` | 5,855 | `f0b025ce1aff9ac29b295efcdad41058224dae858360ea5b463a01a86c9f60e1` |
-| `evidence/TEST_RESULTS.md` | 4,480 | `26a5d3960820a2b11aa98f61575867c29265cac9d659d1c09b12eee5b94d4dc3` |
-| `evidence/VISUAL_VERIFICATION.md` | 3,355 | `1f46ee21d3773582c5632a38242da92efc57ff702a24784a4d0b94aaf412baa1` |
-| `evidence/make_manifest.py` | 5,529 | `a5dddb3280feb5b1fd0de82e0b21b5e9332c14eba43f22069e949262b21feb45` |
-| `evidence/make_visual_verification.py` | 7,722 | `aff7b8627513806acc0d4f6fac2b17802f6d6631bfab70e748650a52599ef583` |
+| `evidence/DEMO_TRANSCRIPT.txt` | 7,586 | `bf97a882cf743d54612a48fd4c9cf33a37ff56c79ee23eac6d9cedb979ba0924` |
+| `evidence/TEST_RESULTS.md` | 6,276 | `616b76a9489584cc1cf67a8d4682c31e40e408869d16bd6e456caa6fbe22a1a5` |
+| `evidence/VISUAL_VERIFICATION.md` | 4,027 | `caac7a0e52913a2f5424ec85f917688df4f2d9ea24a2a4ad9bad09f546afe51c` |
+| `evidence/make_manifest.py` | 5,620 | `b5d8553724e660a33339ebcf91b94ec4254dac9eac280949737ec5fe0f8ce3aa` |
+| `evidence/make_visual_verification.py` | 9,386 | `57544ce2a6775eb564fa68f06474b8e671da3f92e15cb44417d5a1256a603b45` |
 
 ---
 
@@ -103,4 +109,4 @@ python evidence/make_manifest.py     # regenerates; the diff should be empty
 sha256sum sentinel_desk/engine.py    # spot-check any row
 ```
 
-29 files listed, excluding `__pycache__` and this manifest.
+34 files listed, excluding `__pycache__` and this manifest.

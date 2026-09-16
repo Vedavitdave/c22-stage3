@@ -27,9 +27,12 @@ In the sidebar:
    has closed.
 2. **User Trades file** — the campaign's trade file.
 3. **M1 XAUUSD market file** — the minute bars.
-4. **User Data file** — optional, identity review only. Scoring never needs it.
-5. **as_of cutoff** — required for live shadow; it is "the time it is now" for the replay.
-6. Press **Shadow-score** (live) or **Replay** (post-campaign).
+4. **User Data file** — optional, identity review and cohort labelling. Scoring never needs
+   it. It must be the same campaign as the trade file.
+5. **Historical User Data** — optional; a folder, or one file per **earlier** campaign. This
+   is what makes the returning-vs-first-appearance split possible.
+6. **as_of cutoff** — required for live shadow; it is "the time it is now" for the replay.
+7. Press **Shadow-score** (live) or **Replay** (post-campaign).
 
 Everything runs on your machine. No campaign data leaves it.
 
@@ -87,6 +90,41 @@ average" can be true while contributing very little to *this row's* score. Senti
 apart deliberately, so a desk never defends a number with a reason that did not produce it.
 
 ---
+
+## In live shadow mode, outcomes are withheld — not zero
+
+A campaign that is still running has not produced its outcomes yet, so Sentinel does not show
+them. **Campaign Evaluation is blank in live mode**, and so are breach-proxy results, realised
+equity, warning lead times, breach rates per pathway, and cohort outcome rates.
+
+This is deliberate, and it is stronger than hiding a column. When you set an `as_of` cutoff,
+Sentinel blanks the profit, close price, close time and duration of every trade that had not
+closed by that moment, so nothing on screen — or in any export — can have been computed from
+something that had not happened yet. A blank here means **not yet known**. It never means
+"no breach".
+
+What you still get, because all of it is knowable at the cutoff: the queue, every score and
+band, the drivers and context flags, alert transitions, the account journey, peak band, when
+risk first turned, how many trades have passed since that alert, failure-pathway counts, and
+cohort labels and counts.
+
+To see whether the warnings actually warned, re-run the same campaign in **post-campaign
+evaluation** mode, with no cutoff, once it has closed.
+
+## Returning vs first appearance needs earlier campaigns
+
+C22 reassigns account IDs every campaign, so an account ID tells you nothing about whether the
+person behind it has been here before. The only reliable link is the participant's email
+address, and that means Sentinel has to see **earlier campaigns' User Data** to recognise
+anyone.
+
+Point the *Historical User Data* box at a folder of earlier campaigns' files and the split
+appears. Leave it empty and the tab says the cohort is unavailable — which is the honest
+answer, not a limitation to work around. Sentinel will not guess it from the current file,
+because the current file cannot contain the answer.
+
+Email addresses are read on your machine, normalised, and used only to check membership.
+Nothing that identifies a person appears in any table or export.
 
 ## Four things that will otherwise catch you out
 

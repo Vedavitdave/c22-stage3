@@ -4,9 +4,38 @@
 DataFrame; `summary`, `audit`, `health` and `evaluation` are dicts.
 
 ```python
-r = score_campaign(trades_path=..., market_path=..., as_of=None, user_data_path=None)
+r = score_campaign(trades_path=..., market_path=..., as_of=None,
+                   user_data_path=None, user_data_history=None)
 r.events r.queue r.summary r.audit r.health r.identity_review r.review r.pathways r.cohorts r.evaluation
 ```
+
+---
+
+## What live mode withholds
+
+`as_of=None` is post-campaign evaluation and everything below is populated. `as_of=<time>` is
+live shadow, and **every outcome-dependent value is withheld** — not zeroed, not estimated
+from the trades that happen to have closed so far. Outcome fields are nulled on the panel
+before these tables are built, so the suppression is structural.
+
+| value | live mode |
+|---|---|
+| `review.breach_proxy_hit` | `pd.NA` — **never `False`** |
+| `review.flagged_before_proxy` | `pd.NA` — **never `False`** |
+| `review.breach_proxy_time` | `NaT` |
+| `review.lowest_realised_equity` | `NaN` |
+| `review.trades_of_warning` | `NaN` (a lead time needs an outcome to lead to) |
+| `review.outcome_status` | `"NOT AVAILABLE UNTIL CAMPAIGN CLOSE"` |
+| `pathways.breach_proxy_rate` | `NaN`, with `outcome_basis` saying why |
+| `cohorts.breach_proxy_rate`, `cohorts.median_trades_of_warning` | `NaN` |
+| `evaluation` | `{"status": "NOT AVAILABLE UNTIL CAMPAIGN CLOSE", "reason": …}` — no metrics |
+| `summary.accounts_hitting_breach_proxy` | the status string |
+| `summary.flagged_before_breach_proxy` | the status string |
+| `summary.median_trades_of_warning` | the status string |
+
+Everything else — scores, bands, drivers, context flags, transitions, the queue, coverage,
+peak and final band, when risk first turned, `trades_since_first_high_risk`, cohort **labels
+and counts** — is knowable at the cutoff and is reported normally.
 
 ---
 
@@ -69,7 +98,8 @@ history is kept separately so a long run in Critical does not flood the queue.
 | `peak_score`, `final_score` | the corresponding ranking scores |
 | `first_high_risk_time` | first entry into Red or Critical. `NaT` = never alerted |
 | `first_critical_time` | first entry into Critical |
-| `trades_of_warning` | trades between the first high-risk alert and the proxy event |
+| `trades_of_warning` | trades between the first high-risk alert and the proxy event. **NaN in live mode** |
+| `trades_since_first_high_risk` | trades since the first alert — outcome-free, reported in both modes |
 | `principal_drivers` | the account's dominant model drivers |
 | `context_flags` | behavioural conditions at the high-risk moment |
 | `max_drawdown_used_frac` | peak share of the allowance consumed |
@@ -78,6 +108,8 @@ history is kept separately so a long run in Critical does not flood the queue.
 | `breach_proxy_time` | when |
 | `flagged_before_proxy` | `True` only when the alert came **strictly before** the proxy |
 | `lowest_realised_equity` | the trough |
+| `unresolved_trades` | trades with no close time or no realised profit, excluded from the equity path |
+| `outcome_status` | `"resolved from closed trades"`, or `"NOT AVAILABLE UNTIL CAMPAIGN CLOSE"` |
 
 **`breach_proxy_hit` is a proxy, not C22's official breach event.** It is an outcome and never
 a model input.
@@ -117,7 +149,8 @@ singly and in pairs.
 | `pathway` | e.g. `sizing escalation (>1.3x) + weak stop-loss habit` |
 | `accounts` | how many high-risk accounts matched |
 | `share_of_high_risk` | share of high-risk accounts |
-| `breach_proxy_rate` | proxy rate within that group |
+| `breach_proxy_rate` | proxy rate within that group. **NaN in live mode** |
+| `outcome_basis` | what the rate rests on, or why it is unavailable |
 
 The five declared conditions: `drawdown consumed` (>50% of allowance), `loss streak (3+)`,
 `sizing escalation (>1.3x)`, `weak stop-loss habit` (`p_sl` < 0.25), `already in drawdown`.
@@ -135,9 +168,19 @@ These are fixed in code, not discovered from the campaign in front of you.
 | `median_peak_score` | median peak ranking score |
 | `median_trades_of_warning` | median lead time |
 | `basis` | what the cohort was defined from |
+| `outcome_basis` | what the rates rest on, or why they are unavailable |
 
-The returning-vs-first-appearance split needs User Data. No cohort is invented from the data
-in front of us — that is how a subgroup search starts.
+Rows always present: one per observed peak band, plus a coverage cohort for accounts that
+never scored.
+
+Rows present only when `user_data_history` was supplied: **`returning participant`** and
+**`first appearance`**, plus `cohort not established` for any reviewed account absent from the
+current campaign's User Data. The split is decided by **normalised email only** — C22
+reassigns account IDs every campaign, so an ID cannot carry identity across one. Without
+historical files the split is reported as unavailable in
+`summary["cohort_identity_status"]` and no returning/first-appearance row appears at all.
+
+No cohort is invented from the data in front of us — that is how a subgroup search starts.
 
 ---
 
@@ -148,6 +191,9 @@ in front of us — that is how a subgroup search starts.
   transitions, unique alerted accounts, the observed band mix against the development
   reference, identity review flag count, and `mode`
   (`"live shadow (campaign in progress)"` or `"post-campaign evaluation (full file)"`).
+  Also `outcome_availability`, `trades_still_open_at_as_of` (live only), and
+  `cohort_identity_status` — a dict carrying the status, the historical campaigns used, what
+  the link was made on, and how many accounts were labelled.
 * **`health`** — `ok`, `mismatches`, the four hashes, `model_version`, `product_version`,
   `n_features` (18), `band_thresholds`, `abstention_rule`, `guards`
   (`model_integrity`, `feature_order`, `banned_fields_at_boundary`,
@@ -156,7 +202,8 @@ in front of us — that is how a subgroup search starts.
 * **`audit`** — run start/finish UTC, input file paths and the trades file SHA-256, `as_of`,
   all model and scorer hashes, the explanation reconciliation max error, the feature order,
   the band thresholds, the abstention rule, the target definition, the score meaning, and
-  `local_processing` / `network_calls` declarations.
+  `local_processing` / `network_calls` declarations, plus `product_release`,
+  `outcome_availability`, `future_outcome_rows_masked` and `user_data_history_campaigns`.
 
 ---
 
@@ -176,3 +223,10 @@ renames visible on screen (e.g. `risk_score` → `ranking score (not a probabili
 asserts the exported CSV reconciles with the in-memory table to 1e-12.
 
 **Write real exports outside the repository.** Account-keyed outputs are never committed.
+
+## What never appears in any output
+
+No raw email address, no email local-part, and no cross-run person hash. Cohort labels are
+keyed by the current campaign's own account ids; the identity review carries an opaque
+`REVIEW-nnnn` reference and nothing else. A test greps every returned frame, the summary, the
+audit and the health record for all three.

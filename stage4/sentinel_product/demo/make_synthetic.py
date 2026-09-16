@@ -115,6 +115,24 @@ def main() -> int:
     })
     ud.to_csv(OUT / "Campaign 99 Data 06 Apr 2026 Traders only (1D).csv", index=False)
 
+    # Historical User Data for the returning / first-appearance cohort. Two EARLIER
+    # campaigns, and the point of the fixture is in the account ids: `alpha@` traded in
+    # campaign 97 under a completely different id, because C22 reassigns account ids every
+    # campaign. Campaign 98 reuses the literal id SYNTH-CRIT-01 for a DIFFERENT person,
+    # which must not make our SYNTH-CRIT-01 returning. Identity travels by email or not at
+    # all.
+    hist = OUT / "history"
+    hist.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame({
+        "account": ["SYNTH-OLD-9701", "SYNTH-OLD-9702"],
+        "email": ["alpha@example.com", "charlie@example.com"],
+    }).to_csv(hist / "Campaign 97 Data 23 Mar 2026 Traders only (1D).csv", index=False)
+    pd.DataFrame({
+        # the `account_id` spelling: C22 confirmed it is a rename of `account`
+        "account_id": ["SYNTH-CRIT-01", "SYNTH-OLD-9802"],
+        "email": ["someone.else@example.org", "bravo@example.com"],
+    }).to_csv(hist / "Campaign 98 Data 30 Mar 2026 Traders only (1D).csv", index=False)
+
     print(f"synthetic campaign written to {OUT}")
     print(f"  {len(df)} trades across {df.accountId.nunique()} accounts")
     print(f"  accounts: {sorted(df.accountId.unique())}")

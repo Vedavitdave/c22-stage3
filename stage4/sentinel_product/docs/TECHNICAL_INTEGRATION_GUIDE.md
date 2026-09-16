@@ -28,7 +28,8 @@ try:
     r = score_campaign(
         trades_path="…/Campaign 74 Data 30 Mar 2026 XAUUSD only (1D).csv",
         market_path="…/M1 XAUUSD.csv",
-        user_data_path=None,             # optional, identity review only
+        user_data_path=None,             # optional; must be the SAME campaign as the trades
+        user_data_history=None,          # optional; a folder or list of EARLIER campaigns
         as_of="2026-09-16 14:00:00",     # None = post-campaign evaluation over the full file
     )
 except SentinelProductError as e:
@@ -50,8 +51,35 @@ r.events r.queue r.summary r.audit r.health r.identity_review r.review r.pathway
 | a timestamp | live shadow | `"live shadow (campaign in progress)"` |
 | `None` | post-campaign evaluation | `"post-campaign evaluation (full file)"` |
 
-The mode changes visibility and presentation only. A test asserts that a trade present in both
-views scores identically to 1e-12 and lands in the same band.
+The mode changes visibility and presentation only — it never changes a model number. A test
+asserts that a trade present in both views scores identically to 1e-12 and lands in the same
+band.
+
+### Live mode is a contract, not a filter
+
+Setting `as_of` does two things. Trades opened after the cutoff are dropped, **and** every
+outcome field is nulled on any trade that had not closed by it: `closeDateTime`, `netProfit`,
+`profit`, `reverseProfit`, `closePrice`, `durationSec`, `commission`, `swap`. Nothing
+downstream can read a future outcome because the value is no longer on the panel.
+
+Everything outcome-dependent then reports `NOT AVAILABLE UNTIL CAMPAIGN CLOSE` rather than a
+zero: see the table in `OUTPUT_DATA_DICTIONARY.md`. Code that consumes `review` must therefore
+treat `breach_proxy_hit` as **nullable** — `pd.NA`, not `False` — and check
+`summary["outcome_availability"]` before computing anything from it.
+
+```python
+if r.summary["outcome_availability"] == "resolved from closed trades":
+    hit_rate = r.review["breach_proxy_hit"].astype(bool).mean()
+else:
+    hit_rate = None          # the campaign has not closed; there is nothing to average
+```
+
+### Cohorts need history
+
+`user_data_history` accepts a directory or a list of User Data files from campaigns strictly
+earlier than the one being scored. Without it the returning / first-appearance split is
+reported unavailable in `summary["cohort_identity_status"]`, because C22 reassigns account IDs
+every campaign and a single current-campaign file cannot establish a prior appearance.
 
 ---
 
@@ -61,9 +89,10 @@ views scores identically to 1e-12 and lands in the same band.
 python score_campaign.py \
     --trades  "…/Campaign 74 … XAUUSD only (1D).csv" \
     --market  "…/M1 XAUUSD.csv" \
-    --user-data "…/Campaign 74 … Traders only (1D).xlsx" \   # optional
-    --as-of   "2026-09-16 14:00:00" \                        # optional
-    --output-dir "$HOME/sentinel_out"                        # OUTSIDE the repository
+    --user-data "…/Campaign 74 … Traders only (1D).xlsx" \
+    --user-data-history "…/user_data_archive" \
+    --as-of   "2026-09-16 14:00:00" \
+    --output-dir "$HOME/sentinel_out"
 ```
 
 Writes:
@@ -72,6 +101,7 @@ Writes:
 |---|---|
 | `sentinel_event_scores.csv` | `events` — one row per trade |
 | `sentinel_account_queue.csv` | `queue` — one current row per account |
+| `sentinel_account_review.csv` | `review` — one row per account |
 | `sentinel_campaign_summary.json` | `summary` |
 | `sentinel_audit_record.json` | `audit` |
 | `sentinel_identity_review.csv` | only when flags exist |
@@ -125,6 +155,10 @@ dashboard and is deliberately not persisted anywhere.
 | `BANNED FIELD AT THE FEATURE BOUNDARY: [...]` | an outcome, identity or compliance column reached the feature frame | this is a leakage guard. **Do not suppress it** |
 | model hash mismatch | the artefact or scorer changed | stop. The validated model is not what is on disk |
 | `IdentityError: … are BOTH present` | `account` and `account_id` both in User Data | resolve upstream; Sentinel will not guess |
+| `USER DATA CAMPAIGN MISMATCH` | the User Data file is a different campaign from the trades | supply that campaign's own file |
+| `USER DATA CAMPAIGN UNKNOWN` | the campaign is not in the filename | rename, or supply the right file |
+| `HISTORICAL IDENTITY REFUSED: … STRICTLY EARLIER` | a current or future campaign was passed as history | remove it |
+| `DUPLICATE HISTORICAL CAMPAIGN` | the same campaign twice | de-duplicate |
 
 Every one of these raises **before** any score exists. There is no partial-result path, and
 the dashboard surfaces the text verbatim.

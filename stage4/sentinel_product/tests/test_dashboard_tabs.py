@@ -43,14 +43,14 @@ def _app(with_user_data: bool = False, live: bool = False, as_of: str | None = N
     at = AppTest.from_file(str(PRODUCT / "dashboard.py"), default_timeout=180)
     at.run()
     if live:
-        at.radio[0].set_value("Live shadow (campaign in progress)")
-    at.text_input[0].set_value(str(TRADES))
-    at.text_input[1].set_value(str(MARKET))
+        at.radio("mode").set_value("Live shadow (campaign in progress)")
+    at.text_input("trades").set_value(str(TRADES))
+    at.text_input("market").set_value(str(MARKET))
     if with_user_data:
-        at.text_input[2].set_value(str(UDATA))
+        at.text_input("udata").set_value(str(UDATA))
     if as_of:
-        at.text_input[3].set_value(as_of)
-    at.button[0].click().run()
+        at.text_input("as_of").set_value(as_of)
+    at.button("run").click().run()
     return at
 
 
@@ -291,9 +291,9 @@ def test_the_dashboard_never_calls_it_a_compliance_breach():
 def test_a_bad_input_surfaces_a_refusal_and_no_partial_scores():
     at = AppTest.from_file(str(PRODUCT / "dashboard.py"), default_timeout=180)
     at.run()
-    at.text_input[0].set_value(str(DATA / "DOES_NOT_EXIST.csv"))
-    at.text_input[1].set_value(str(MARKET))
-    at.button[0].click().run()
+    at.text_input("trades").set_value(str(DATA / "DOES_NOT_EXIST.csv"))
+    at.text_input("market").set_value(str(MARKET))
+    at.button("run").click().run()
     assert at.error, "a bad input did not surface an error"
     assert "refused" in " ".join(str(e.value) for e in at.error).lower()
     assert not at.dataframe, "a refusal still rendered a table"
@@ -303,9 +303,75 @@ def test_a_broken_schema_refuses_in_live_shadow_mode_too():
     broken = DATA / "BROKEN_missing_column_Campaign 99 Data 06 Apr 2026 XAUUSD only (1D).csv"
     at = AppTest.from_file(str(PRODUCT / "dashboard.py"), default_timeout=180)
     at.run()
-    at.radio[0].set_value("Live shadow (campaign in progress)")
-    at.text_input[0].set_value(str(broken))
-    at.text_input[1].set_value(str(MARKET))
-    at.button[0].click().run()
+    at.radio("mode").set_value("Live shadow (campaign in progress)")
+    at.text_input("trades").set_value(str(broken))
+    at.text_input("market").set_value(str(MARKET))
+    at.button("run").click().run()
     assert at.error, "a broken schema did not surface an error in live shadow mode"
     assert not at.dataframe, "a refusal still rendered a table"
+
+
+# ------------------------------------------------------------------ live-mode contract
+def test_the_live_header_states_the_outcome_contract(live_app):
+    b = _blob(live_app)
+    assert "NOT AVAILABLE UNTIL CAMPAIGN CLOSE" in b
+    assert "withheld, not zero" in b
+    assert "blanked on the" in b, "the dashboard does not say outcome fields were blanked"
+
+
+def test_tab3_evaluation_is_withheld_in_live_mode(live_app):
+    b = _blob(live_app)
+    assert "not shown as zero" in b
+    assert "Re-run this campaign in post-campaign evaluation mode" in b
+    # the metrics may be NAMED in the explanation of why they are withheld; what must not
+    # appear is a rendered hero card or table row carrying a value for one
+    for metric in ("Warning coverage", "Late alerts", "Warned first", "Hit proxy",
+                   "Median warning"):
+        assert f">{metric}</div>" not in b, f"live mode still displays a {metric!r} value"
+    assert "| warning coverage |" not in b.lower(), "the evaluation table rendered live"
+
+
+def test_the_live_review_table_omits_outcome_columns(live_app):
+    b = _blob(live_app)
+    assert "Account review — score-only columns" in b
+    assert "The outcome columns are omitted rather than filled in." in b.replace("\n", " ")
+    tables = [d.value for d in live_app.dataframe]
+    review = [t for t in tables if "outcome" in t.columns]
+    assert review, "the live review table did not render"
+    assert "proxy hit" not in review[0].columns
+    assert "warned first" not in review[0].columns
+    assert (review[0]["outcome"] == "NOT AVAILABLE UNTIL CAMPAIGN CLOSE").all()
+
+
+def test_live_pathways_and_cohorts_withhold_their_outcome_rates(live_app):
+    b = _blob(live_app)
+    assert "proxy rate per pathway is NOT AVAILABLE UNTIL CAMPAIGN CLOSE" in b
+    assert "outcome rates and lead times are NOT AVAILABLE UNTIL CAMPAIGN CLOSE" in b
+
+
+def test_post_campaign_mode_still_shows_the_evaluation(app):
+    b = _blob(app)
+    assert "did the warnings actually warn?" in b
+    assert "NOT AVAILABLE UNTIL CAMPAIGN CLOSE" not in b, (
+        "post-campaign mode must not withhold anything")
+
+
+def test_tab2_swaps_lead_time_for_a_knowable_count_in_live_mode(app, live_app):
+    assert "Trades of warning" in _blob(app)
+    assert "Trades since alert" in _blob(live_app)
+    assert "Trades of warning" not in _blob(live_app), (
+        "a lead time was shown before there was anything to lead to")
+
+
+# ------------------------------------------------------------------ cohorts
+def test_the_cohort_split_is_declared_unavailable_without_history(app):
+    b = _blob(app)
+    assert "Returning / first appearance is unavailable" in b
+    assert "reassigns account IDs every campaign" in b
+    assert "not** guessed" in b or "not guessed" in b
+
+
+def test_the_sidebar_offers_the_historical_user_data_input(app):
+    labels = " ".join(str(t.label) for t in app.text_input)
+    assert "Historical User Data" in labels
+    assert "EARLIER campaign" in labels
