@@ -14,9 +14,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import shutil
+import stat
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 PRODUCT = Path(__file__).resolve().parents[1]
@@ -238,6 +242,97 @@ def main() -> int:
                         break
         assert not bad, bad[:5]
         return "every account id is SYNTH-, every email is a documentation domain"
+
+    @check("the documented quick-start launcher is executable on a clean extraction")
+    def _():
+        """`./run_dashboard.sh` is a documented command, so the archive must ship it +x.
+
+        An earlier builder wrote every ZIP entry 0644, which made this exact command fail
+        with "permission denied" on a freshly unzipped copy while every other check passed.
+        This is asked of the file as it sits in THIS extracted tree, which is what a reviewer
+        actually has in their hands.
+        """
+        sh = PRODUCT / "run_dashboard.sh"
+        assert sh.is_file(), "run_dashboard.sh is missing from the archive"
+        mode = sh.stat().st_mode
+        assert mode & stat.S_IXUSR, (
+            f"run_dashboard.sh is not executable (mode {stat.filemode(mode)}); "
+            f"`./run_dashboard.sh` would fail with permission denied")
+        assert os.access(sh, os.X_OK), "run_dashboard.sh fails os.access(X_OK)"
+        first = sh.read_text().splitlines()[0]
+        assert first.startswith("#!"), f"no shebang: {first!r}"
+        r = subprocess.run(["bash", "-n", str(sh)], capture_output=True, text=True)
+        assert r.returncode == 0, f"bash -n rejected the launcher: {r.stderr[-400:]}"
+        return f"mode {stat.filemode(mode)}, shebang {first[2:]}, bash -n clean"
+
+    @check("the launcher actually starts the dashboard, then stops cleanly")
+    def _():
+        """Runs `./run_dashboard.sh` as a reviewer would, waits for Streamlit to bind, and
+        terminates it. Skipped only when streamlit is not installed (requirements-dev-only
+        environments), never when it is present but fails."""
+        try:
+            import streamlit                              # noqa: F401
+        except ImportError:
+            return "skipped: streamlit not installed in this environment"
+        import socket as _s
+        with _s.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            port = probe.getsockname()[1]
+        # The launcher calls `python3 -m streamlit`, which is correct for the documented
+        # quick-start (create the venv, ACTIVATE it, then `./run_dashboard.sh`). This check is
+        # run by the venv's interpreter directly, so activation is reproduced by putting that
+        # interpreter's bin directory first on PATH -- otherwise the launcher would find the
+        # system python3 and fail for a reason that has nothing to do with the archive.
+        bindir = str(Path(sys.executable).parent)
+        # The launcher passes `--server.headless false`, which on a machine that has never run
+        # Streamlit triggers its interactive "welcome, enter your email" prompt and blocks. A
+        # reviewer answers it once; an unattended check cannot, so it runs under a throwaway
+        # HOME carrying an empty credentials file. That is a property of Streamlit's first run,
+        # not of this archive, and the launcher is left exactly as documented.
+        home = tempfile.mkdtemp(prefix="sentinel_launch_home_")
+        cfg = Path(home) / ".streamlit"
+        cfg.mkdir(parents=True, exist_ok=True)
+        (cfg / "credentials.toml").write_text('[general]\nemail = ""\n')
+        env = dict(os.environ,
+                   HOME=home,
+                   PATH=bindir + os.pathsep + os.environ.get("PATH", ""),
+                   VIRTUAL_ENV=str(Path(sys.executable).parent.parent),
+                   STREAMLIT_SERVER_PORT=str(port),
+                   STREAMLIT_BROWSER_GATHER_USAGE_STATS="false")
+        proc = subprocess.Popen(["./run_dashboard.sh"], cwd=str(PRODUCT), env=env,
+                                stdin=subprocess.DEVNULL,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                text=True, start_new_session=True)
+        try:
+            up = False
+            for _ in range(120):                          # up to 60s
+                if proc.poll() is not None:
+                    break
+                with _s.socket() as c:
+                    c.settimeout(0.4)
+                    if c.connect_ex(("127.0.0.1", port)) == 0:
+                        up = True
+                        break
+                time.sleep(0.5)
+            if not up and proc.poll() is not None:
+                out = proc.stdout.read()[-800:] if proc.stdout else ""
+                raise AssertionError(f"launcher exited {proc.returncode}: {out}")
+            assert up, f"dashboard did not accept a connection on port {port} within 60s"
+        finally:
+            import signal
+            try:
+                os.killpg(os.getpgid(proc.pid), signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+            try:
+                proc.wait(timeout=20)
+            except subprocess.TimeoutExpired:
+                os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+                proc.wait(timeout=10)
+            if proc.stdout:
+                proc.stdout.close()
+            shutil.rmtree(home, ignore_errors=True)
+        return f"served on 127.0.0.1:{port}, terminated cleanly"
 
     @check("the package manifest matches the files on disk")
     def _():

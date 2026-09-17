@@ -58,7 +58,7 @@ A null in any of these means **not yet known**. Sentinel never turns one into a 
 treats an unclosed trade as a closed one:
 
 * an open trade is still **scored** — its features come from prior *resolved* trades and from
-  completed market bars, both of which exist;
+  the market bar history, both of which exist (see the bar-anchoring limitation in §2);
 * it contributes **no history** to any later trade, because history requires a strict prior
   close;
 * it contributes **nothing to realised equity** — the breach proxy is built from resolved
@@ -86,9 +86,21 @@ outcome layer. The feature boundary refuses on their presence.
 One-minute bars covering the campaign's window. Columns: a timestamp, `open`, `high`, `low`,
 `close` (volume ignored if present).
 
-**Completed bars only.** A bar is visible to a trade at time `t` when `t_bar + 1min <= t`. The
-in-progress minute is never used. This matters more than it sounds: admitting the in-progress
-bar is minor for a breach-risk ranking and fatal for anything directional.
+**Bar anchoring — a known live-time timing limitation.** The frozen `market.attach` joins the
+newest bar whose timestamp is **strictly earlier** than the trade (`t_bar < t`). It does **not**
+enforce `t_bar + 1min <= t`. A bar stamped 10:31 covers 10:31:00–10:31:59, so a trade opening at
+10:31:20 is joined to the 10:31 bar — the candle containing it. The frozen evaluation and this
+product may therefore attach the **final OHLC values of the candle containing the trade** when
+the trade occurs after that candle's timestamp but before the minute closes. The affected frozen
+features are `mkt_vol_30m` and `mkt_bar_age_min`; their frozen coefficients are small, but the
+effect on the validated PR-AUC **has not been quantified** — no sensitivity analysis exists, and
+none can be produced without reopening the spent holdout.
+
+**What C22 should supply.** Before operational shadow use, either provide only **fully closed**
+candles at each scoring instant — i.e. at scoring time `T`, no bar with `t_bar + 1min > T` — or
+enforce a completed-candle cutoff in the integration, followed by appropriate revalidation. If
+the file is supplied as a completed-bar history after the fact, this limitation does not arise
+for that run.
 
 If the market file does not cover a trade's window, the market features are imputed with the
 **frozen development medians** — never refitted — and the missingness is reported in the Model

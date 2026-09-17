@@ -1,0 +1,31 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<title>C22 Sentinel — Stage 4 Final Report</title>
+<link rel="stylesheet" href="style.css"></head><body>
+<div class="title-block">
+  <div class="t">C22 Sentinel</div>
+  <div class="s">Behavioural Risk Early Warning and Campaign Intelligence</div>
+  <div class="a">Vedavit Amit Dave &middot; Solo entry 7 &middot; NTU veNTUre 2026<br>
+  C22 Pte Ltd &middot; Stage 4 final submission &middot; 17 September 2026</div>
+</div>
+<div class="cover-card">
+  <p><strong>What this is.</strong> A behavioural risk early-warning layer that ranks C22
+  accounts by breach risk <em>during</em> a campaign, explains every score, and afterwards
+  reports honestly whether its warnings actually warned. It runs alongside C22's automatic
+  max-drawdown enforcement and changes nothing about any account.</p>
+  <p><strong>What validated.</strong> One authorised evaluation on the sealed campaigns
+  67&ndash;82: PR-AUC <strong>0.6039</strong> against a corrected hand-built baseline of
+  0.5250 &mdash; a difference of +0.0790 with a person-clustered 95% CI of [+0.0591, +0.0984]
+  that excludes zero. Breach-proxy rates rise monotonically from 26.5% in Green to 69.3% in
+  Critical.</p>
+  <p><strong>What failed.</strong> The locked fade gate failed its confirmatory test
+  (&minus;$5.84/lot, CI spanning zero); a follow-up sprint rejected two further candidates;
+  personalisation was rejected in all four configurations. <strong>No fade strategy is
+  proposed for use.</strong></p>
+  <p><strong>The honest limit.</strong> Roughly 30&ndash;38% of Red/Critical alerts arrived too
+  late to act on, and the median Critical warning was about six minutes.</p>
+  <p><strong>The ask.</strong> A two-week shadow pilot, comparing Sentinel's warnings against
+  C22's official breach record &mdash; the one input this research has never had.</p>
+  <p class="status"><strong>Status: validated prototype ready for C22 shadow-mode
+  evaluation.</strong> Not production, not deployed.</p>
+</div>
+<div class="pagebreak"></div>

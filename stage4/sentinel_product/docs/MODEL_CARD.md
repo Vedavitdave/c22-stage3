@@ -104,9 +104,31 @@ behaving with it*.
 
 Trades with equal timestamps are excluded from each other's history rather than included.
 
-### Market features use completed bars only
+### Market features — a known live-time timing limitation
 
-`t_bar + 1min <= t_trade`. The in-progress minute is never visible.
+The frozen `market.attach` joins the **newest bar whose timestamp is strictly earlier than the
+trade's opening time**. It does **not** enforce `t_bar + 1min <= t_trade`. A bar stamped 10:31
+covers 10:31:00–10:31:59 and only closes at 10:32:00, so a trade opening at 10:31:20 is joined
+to the 10:31 bar — the candle that contains it.
+
+Consequently the frozen evaluation and this product **may attach the final OHLC values of the
+candle containing the trade**, whenever the trade occurs after that candle's timestamp but
+before the minute closes. The affected frozen features are **`mkt_vol_30m`** and
+**`mkt_bar_age_min`**.
+
+Their frozen coefficients are small (+0.0034 and −0.0026 against a dominant +0.5030 for
+`drawdown_used_frac`), but **the effect on the validated PR-AUC has not been quantified**. No
+sensitivity analysis was run, and none may be run without reopening the spent holdout.
+
+**Before operational shadow use**, C22 should either supply only fully closed candles at each
+scoring instant, or the integration should enforce a completed-candle cutoff — followed by
+appropriate revalidation.
+
+This is recorded as a **known live-time timing limitation**. It is not a claim that the saved
+one-look result is invalid, and it is not a claim that the effect is immaterial. The frozen
+module docstring in `stage4/code/market.py` describes the stricter rule and is inaccurate about
+the code's actual behaviour; it is left unmodified because the module is frozen, and this
+section is the authoritative description.
 
 ---
 

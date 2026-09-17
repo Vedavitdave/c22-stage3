@@ -87,7 +87,7 @@ MODEL_VERSION = "sentinel-risk-model-1.0.0"
 PRODUCT_VERSION = "sentinel-risk-product-1.1.0"
 # The product's own release, which does move. It is reported, never verified against the
 # artefact, and it never touches a score.
-PRODUCT_RELEASE = "1.1.2"
+PRODUCT_RELEASE = "1.1.3"
 
 BANDS = ["Green", "Amber", "Red", "Critical"]
 ALERT_BANDS = {"Red", "Critical"}
@@ -1203,6 +1203,16 @@ ONE_LOOK_EVIDENCE = {
         "on.",
         "Critical warning time was short -- a median of about 6 minutes.",
         "Decision support, not automatic enforcement.",
+        "KNOWN LIVE-TIME TIMING LIMITATION: the frozen market join takes the newest bar "
+        "stamped STRICTLY EARLIER than the trade; it does not enforce t_bar + 1min <= "
+        "t_trade. The frozen evaluation and this product may therefore attach the final "
+        "OHLC values of the candle CONTAINING the trade when the trade occurs after that "
+        "candle's timestamp but before the minute closes. Affected frozen features: "
+        "mkt_vol_30m and mkt_bar_age_min. Their frozen coefficients are small, but the "
+        "effect on the validated PR-AUC has NOT been quantified. Before operational shadow "
+        "use, C22 should either provide only fully closed candles at each scoring instant "
+        "or the integration should enforce a completed-candle cutoff, followed by "
+        "appropriate revalidation.",
     ],
     "fade_research": {
         "locked_p4_gate": "FAILED its confirmatory one-look test: -5.84/lot, 95% CI "

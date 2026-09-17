@@ -68,7 +68,7 @@ Stay on tab 1, widen the **top model drivers** and **context flags** columns.
 **Tab 2, Account Risk Journey.** Pick `SYNTH-CRIT-01`.
 
 > "One account, every trade, scored as it would have been scored at the moment that trade
-> opened — prior closed trades and completed market bars only.
+> opened — prior closed trades only, plus the market bar history.
 >
 > The dotted lines are the frozen band thresholds. The open circles are alerts: the upward
 > crossings. The dashed red line is the breach proxy.

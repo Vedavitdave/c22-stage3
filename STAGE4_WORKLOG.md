@@ -510,6 +510,9 @@ Closed two ways: `onelook_run/` is now clear (the byte-identical copy with its r
 | `C22_Stage4_Final_Report_Vedavit_Dave.pdf` | 2,043,047 | see `qa/VERIFICATION_RECORD.md` |
 | `C22_Sentinel_Prototype_Vedavit_Dave.zip` | 256,574 | `cb9a84f74cba08042194a7ecfcac4465ed2b007cde7f11c07ed57dde5a2739a0` |
 
+> **Superseded by the 17 September corrective pass below.** Both files were rebuilt; the
+> current sizes and hashes are in that entry and in `qa/VERIFICATION_RECORD.md`.
+
 **SUBMISSION TITLE.** *C22 Sentinel — Behavioural Risk Early Warning and Campaign
 Intelligence.*
 
@@ -575,3 +578,92 @@ The submission email exists as a draft with no recipient address.
 **FOR VEDAVIT.** The two files are in `stage4/submission_final/`. The one-page cheat sheet and
 the 3–5 minute demo script are in `submission_final/qa/` and inside the package under
 `stage4/sentinel_product/presentation/`.
+
+---
+
+## 17 September 2026 — final corrective pass (product release 1.1.3)
+
+Four corrections were required against commit `e7f8459`, and three more defects turned up while
+making them. Nothing in this pass retrained, recalibrated, re-banded or retuned anything; no
+one-look evaluation was rerun; no Campaigns 67–82 file was opened, read, hashed or counted.
+
+**1 — The market-bar timing claim was false, and is now disclosed.** The documentation said
+Sentinel used completed market bars only, with a bar visible to a trade at time *t* only when
+`t_bar + 1min <= t`. The frozen `market.attach` does not do that: it calls
+`merge_asof(direction="backward", allow_exact_matches=False)` and returns the newest bar
+stamped **strictly earlier** than the trade. A bar stamped 10:31 covers 10:31:00–10:31:59 and
+closes at 10:32:00, so a trade opening at 10:31:20 is joined to the 10:31 bar — the candle
+containing it, carrying that candle's final OHLC. The module's own docstring states the
+stricter rule and its worked example contradicts its own code.
+
+The claim is removed from the report, model card, architecture, input contract, integration
+guide, pilot plan, dashboard copy, evidence caveats, demo script and `START_HERE.md`, and
+replaced with the disclosure: affected frozen features `mkt_vol_30m` and `mkt_bar_age_min`;
+their frozen coefficients are small but **the effect on the validated PR-AUC has not been
+quantified**; before operational shadow use C22 should either supply only fully closed candles
+at each scoring instant or the integration should enforce a completed-candle cutoff, followed
+by appropriate revalidation. This is recorded as a known live-time timing limitation — not as
+grounds to doubt the saved one-look result, and not as an immaterial detail. The frozen feature
+construction was not altered and `stage4/code/market.py` was not edited.
+`tests/test_market_bar_timing.py` (14 tests) demonstrates the real behaviour, pins the frozen
+file's SHA-256, and fails if any reviewer-facing document drifts back to the old claim.
+
+The irony is on record: the directional fade sprint noticed this in August and built its own
+stricter anchor for exactly this reason (worklog entry above, "the audited `market.attach`
+admits the in-progress minute containing the trade"). That stricter rule was never back-ported
+into the Sentinel feature path, and I wrote the completed-bar claim into the product docs
+anyway.
+
+**2 — Trade-row counts were reported as desk workload.** `band_table["Critical"]["alerts"] =
+4,457` counts Critical **trade rows**; 4,457 / 16 = 278.6 Critical trade-row assignments per
+campaign. It was reported as "278 Critical alerts per campaign" of review workload, which it is
+not. That claim and every judgement about whether the volume is manageable are withdrawn.
+"Critical 0.44, Red 0.87 false alerts per breach caught" is `(1 − rate) / rate` over trade
+rows; it is out of the executive and business argument and survives only in the evidence
+ledger, relabelled as the descriptive band ratio it is. **The actual unique transition-alert
+volume per campaign was not preserved as a locked aggregate metric and must be measured during
+the shadow pilot.** The queue's deduplication to one current row per account stays as a tested
+software feature, not a historical number.
+
+**3 — A normalised PR-AUC fraction was stated as an absolute one.** 0.6039 − 0.4308 = 0.173
+absolute; the normalised fraction is 0.304. The report now states only the absolute form, and
+the normalised fraction is not promoted to a headline anywhere.
+
+**4 — The packaged launcher had no execute bit.** `build_package.py` wrote every ZIP entry
+`0644`, so `./run_dashboard.sh` — the documented quick-start command — failed with "permission
+denied" on a clean extraction while every other check passed. Shell launchers now ship `0755`
+by path, everything else `0644`, so the archive stays byte-reproducible. Two new smoke-test
+checks: the launcher is executable as `unzip` leaves it, and it actually starts the dashboard,
+serves a TCP connection and is terminated cleanly.
+
+**THREE MORE DEFECTS, FOUND WHILE FIXING THOSE.**
+
+5. **The archive was not byte-reproducible after all.** `PACKAGE_MANIFEST.md` carried a
+   wall-clock generation timestamp and ships *inside* the archive, so two builds seconds apart
+   produced two different archives while the builder advertised the opposite. The previous
+   record's claim that two consecutive builds matched is withdrawn. Fixed with a fixed release
+   date; re-verified, two builds two seconds apart both produced `58aae774…`.
+6. **The previous page breakdown was arithmetically impossible.** "21 pages: cover, 18 main, 3
+   appendix" is 22. Replaced with the breakdown read off the rendered file.
+7. **The report build command lived only in shell history.** `report_source/build_report.py`
+   and `report_source/make_crops.py` now hold it — pandoc 3.1.3 and WeasyPrint 70.0, and the
+   eight dashboard crop boxes — verified to reproduce the previous `report.html` exactly.
+
+**RE-VERIFIED END TO END.** 17 of 17 package smoke checks and 182 release tests from a clean
+extraction outside the repository in a fresh Python 3.10.12 environment; 452 passed / 27
+skipped / 0 failed across the repository's four suites; 12 of 12 fresh-environment checks; all
+seven dashboard tabs re-screenshotted in both modes in a real browser from the rebuilt archive,
+and the report's eight dashboard figures re-cut from those; all 23 PDF pages rasterised and
+inspected; automated scans confirming the withdrawn claims are gone and the required
+disclosures are present; and a scan of the extracted archive finding no real identifier, email,
+credential or machine-specific path.
+
+**DELIVERABLES.** Report `4e41e51e…` (23 pages, 2,062,278 bytes); archive `58aae774…`
+(268,584 bytes).
+
+**FROZEN EVIDENCE UNCHANGED.** artefact `1766285b…`, scorer `3696b1c2…`, `ONELOOK_RESULT.json`
+`55d67573…`, `ONELOOK_LOG.txt` `e9196f2b…`, `RESULT_MANIFEST.md` `6f637635…`,
+`stage4/code/market.py` `b992d82a…` — all identical before and after.
+
+**NOT DONE, DELIBERATELY.** Not merged into `main`. Not emailed, not submitted, not published.
+The submission email remains a draft with no recipient address.

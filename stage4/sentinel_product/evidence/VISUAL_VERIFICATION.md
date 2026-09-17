@@ -1,6 +1,6 @@
 # Visual verification — all seven tabs, both modes
 
-Generated 2026-09-16 05:15:14 UTC by `evidence/make_visual_verification.py`, on the synthetic demonstration campaign only. No real campaign data was used.
+Generated 2026-09-17 19:04:15 UTC by `evidence/make_visual_verification.py`, on the synthetic demonstration campaign only. No real campaign data was used.
 
 Pixel screenshots were not possible in this build environment (the browser download is blocked). Streamlit's own `AppTest` harness is used instead: it executes the real `dashboard.py` against the real engine output and records what each tab produced. A tab that failed to render would appear here as an empty inventory; an exception would abort this script.
 
@@ -16,7 +16,7 @@ Pixel screenshots were not possible in this build environment (the browser downl
 * dataframes: **8** — shapes (2, 11), (36, 9), (7, 13), (6, 13), (6, 5), (6, 7), (18, 2), (1, 6)
 * download buttons: **2**
 * multiselect / selectbox / checkbox / text filters: **1 / 2 / 1 / 6**
-* markdown + caption blocks: **83**
+* markdown + caption blocks: **85**
 
 ### Live shadow mode
 
@@ -26,7 +26,7 @@ Pixel screenshots were not possible in this build environment (the browser downl
 * dataframes: **8** — shapes (1, 11), (25, 9), (8, 13), (4, 12), (5, 4), (6, 5), (18, 2), (1, 6)
 * download buttons: **2**
 * multiselect / selectbox / checkbox / text filters: **1 / 2 / 1 / 6**
-* markdown + caption blocks: **79**
+* markdown + caption blocks: **81**
 
 ---
 

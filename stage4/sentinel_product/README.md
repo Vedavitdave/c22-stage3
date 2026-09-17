@@ -143,7 +143,7 @@ review is separate from the model, cannot change any score, band or validation m
 ## Tests
 
 ```bash
-python -m pytest tests -q   # 168 tests: engine, live-mode contract, cohort completeness,
+python -m pytest tests -q   # 182 tests: engine, live-mode contract, cohort completeness,
                             # chart compatibility, safeguards, and every dashboard tab in
                             # both modes
 ```

@@ -33,6 +33,12 @@ STAGE = Path(tempfile.gettempdir()) / "c22_sentinel_package_staging"
 PKG_NAME = "C22_Sentinel_Prototype_Vedavit_Dave"
 ZIP_PATH = OUT_DIR / f"{PKG_NAME}.zip"
 
+# The release date, used for BOTH the ZIP entry timestamps and the manifest's own header.
+# A wall-clock timestamp in the manifest silently defeated byte-reproducibility: the manifest
+# ships inside the archive, so two builds a second apart produced two different archives while
+# the builder advertised the opposite. Pinning it here makes the claim true.
+RELEASE_DATE = (2026, 9, 17, 0, 0, 0)
+
 # --------------------------------------------------------------------------- the closure
 # Traced by importing the product and scoring the synthetic campaign, then listing every
 # repository module left in sys.modules. Layout is preserved exactly: the product's
@@ -121,6 +127,18 @@ def sha(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
+# Paths that a reviewer is documented to invoke directly and that therefore need an execute
+# bit inside the archive. Kept as an explicit set rather than a suffix rule so that adding a
+# launcher is a deliberate act and EXECUTABLE_ENTRIES can be asserted against by the smoke
+# test.
+EXECUTABLE_ENTRIES = {"stage4/sentinel_product/run_dashboard.sh"}
+
+
+def zip_mode(rel: Path) -> int:
+    """0755 for documented shell launchers, 0644 for everything else."""
+    return 0o755 if rel.as_posix() in EXECUTABLE_ENTRIES else 0o644
+
+
 def main() -> int:
     if STAGE.exists():
         shutil.rmtree(STAGE, ignore_errors=True)
@@ -187,13 +205,19 @@ def main() -> int:
     # Deterministic: fixed entry timestamps and permissions, sorted order. Two builds of
     # the same content produce the same bytes, so the archive's SHA-256 is a real identity
     # rather than a record of when it was zipped.
+    #
+    # Permissions are fixed but NOT uniform. An earlier build wrote every entry 0644, which
+    # made the documented quick-start command `./run_dashboard.sh` fail on a clean extraction
+    # with "permission denied" -- the launcher shipped without its execute bit. Shell
+    # launchers therefore ship 0755 and everything else 0644. The choice is still a constant
+    # of the path, so the archive stays byte-reproducible.
     with zipfile.ZipFile(tmp_zip, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for p in sorted(root.rglob("*")):
             if not p.is_file():
                 continue
-            info = zipfile.ZipInfo(str(p.relative_to(STAGE)), date_time=(2026, 9, 17, 0, 0, 0))
+            info = zipfile.ZipInfo(str(p.relative_to(STAGE)), date_time=RELEASE_DATE)
             info.compress_type = zipfile.ZIP_DEFLATED
-            info.external_attr = 0o644 << 16
+            info.external_attr = (zip_mode(p.relative_to(root)) << 16) | 0o100000
             z.writestr(info, p.read_bytes())
     ZIP_PATH.write_bytes(tmp_zip.read_bytes())
     tmp_zip.unlink()
@@ -295,7 +319,7 @@ def build_evidence_extract(ev: Path) -> None:
 
 
 def build_manifest(root: Path, files: list[Path]) -> str:
-    ts = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    ts = datetime(*RELEASE_DATE, tzinfo=timezone.utc).strftime("%Y-%m-%d UTC")
     groups: dict[str, list[Path]] = {}
     for p in files:
         rel = p.relative_to(root)
@@ -304,7 +328,11 @@ def build_manifest(root: Path, files: list[Path]) -> str:
     total = sum(p.stat().st_size for p in files)
     lines = [
         f"# Package manifest — {PKG_NAME}", "",
-        f"Generated {ts}. Every file in this archive with its SHA-256.", "",
+        f"Release {ts}. Every file in this archive with its SHA-256.", "",
+        "This header carries the fixed **release** date, not the moment the archive was "
+        "zipped. A wall-clock timestamp here would ship inside the archive and make two "
+        "builds of identical content differ, which is exactly what the deterministic "
+        "builder exists to prevent.", "",
         f"**{len(files) + 1} files, {total:,} bytes uncompressed** "
         "(this manifest is added after the count and excludes itself).", "",
         "The archive is the complete runtime closure: the product plus the nine repository "
@@ -337,7 +365,7 @@ def start_here() -> str:
     return """# START HERE — C22 Sentinel
 
 **Behavioural Risk Early Warning and Campaign Intelligence.**
-Validated prototype, for shadow evaluation. Product release 1.1.2.
+Validated prototype, for shadow evaluation. Product release 1.1.3.
 
 ---
 
@@ -410,6 +438,16 @@ Seven tabs, two modes, one frozen model.
    trade opens — **not** C22's official platform breach event.
 3. **ABSTAIN means unknown, not safe.** In validation, abstained rows hit the proxy at 42.2%
    against a 43.1% base rate. An abstention is missing information, never a clean record.
+4. **A known live-time market-bar timing limitation.** The frozen market join takes the newest
+   bar stamped **strictly earlier** than the trade; it does not enforce
+   `t_bar + 1min <= t_trade`. The frozen evaluation and this product may therefore attach the
+   final OHLC values of the candle *containing* the trade when the trade occurs after that
+   candle's timestamp but before the minute closes. Affected frozen features: `mkt_vol_30m`
+   and `mkt_bar_age_min`. Their frozen coefficients are small, but **the effect on the
+   validated PR-AUC has not been quantified**. Before operational shadow use, C22 should
+   either provide only fully closed candles at each scoring instant, or the integration should
+   enforce a completed-candle cutoff — followed by appropriate revalidation. See
+   `docs/LIMITATIONS_AND_RESPONSIBLE_USE.md`.
 
 And the honest limit: roughly **30–38% of Red/Critical alerts arrived too late to act on**,
 and the median Critical warning was about **six minutes**.
@@ -421,7 +459,7 @@ and the median Critical warning was about **six minutes**.
 ```bash
 cd stage4/sentinel_product
 pip install -r requirements-dev.txt
-python -m pytest tests -q                       # 168 tests
+python -m pytest tests -q                       # 182 tests
 python packaging/package_smoke_test.py          # this archive, end to end
 ```
 

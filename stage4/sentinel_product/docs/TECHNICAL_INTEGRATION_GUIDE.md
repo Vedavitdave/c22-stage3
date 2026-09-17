@@ -174,6 +174,35 @@ campaign, is the whole integration:
 Runs are independent and stateless. Alert acknowledgement is per-session state in the
 dashboard and is deliberately not persisted anywhere.
 
+### Market bars in a live schedule — a known timing limitation you must close
+
+The frozen `market.attach` joins the newest bar whose timestamp is **strictly earlier** than
+the trade (`t_bar < t_trade`); it does **not** enforce `t_bar + 1min <= t_trade`. A bar stamped
+10:31 covers 10:31:00–10:31:59, so a trade opening at 10:31:20 is joined to the 10:31 bar — the
+candle that contains it. If `$M1` is written with a partially-formed current minute, or is
+rewritten in place as the minute completes, the frozen evaluation and this product **may attach
+the final OHLC values of the candle containing the trade**. The affected frozen features are
+`mkt_vol_30m` and `mkt_bar_age_min`; their frozen coefficients are small, but **the effect on
+the validated PR-AUC has not been quantified**.
+
+Two acceptable ways to close it before operational shadow use, either of which needs
+appropriate revalidation afterwards:
+
+* **Supply only fully closed candles.** At scoring instant `T`, `$M1` contains no bar with
+  `t_bar + 1min > T`. This is the simpler option and is what the pilot should ask C22 for.
+* **Enforce a completed-candle cutoff in the integration.** Truncate `$M1` to
+  `t_bar <= T - 1min` before the call, e.g.
+
+  ```bash
+  CUTOFF=$(date -u -d '1 minute ago' '+%Y-%m-%d %H:%M:00' 2>/dev/null \
+           || date -u -v-1M '+%Y-%m-%d %H:%M:00')
+  awk -F, -v c="$CUTOFF" 'NR==1 || $1 <= c' "$M1" > "$M1_CUT"
+  ```
+
+Neither change is applied to the frozen feature construction here, and neither has been
+revalidated. Until one is in place, treat every market-derived field in a live run as carrying
+this limitation.
+
 ---
 
 ## Failure modes, and what they mean

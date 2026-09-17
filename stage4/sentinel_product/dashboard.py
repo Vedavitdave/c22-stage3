@@ -314,9 +314,11 @@ with tabs[1]:
                       plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)")
     st.plotly_chart(fig, use_container_width=True)
     st.caption("Each point is the score that WOULD HAVE BEEN AVAILABLE at that trade's "
-               "opening time — prior closed trades and completed market bars only. Where a "
-               "dashed line appears, the gap between the first open circle and that line is "
-               "the warning time this product exists to create.")
+               "opening time — prior closed trades only. Market bars are anchored to the "
+               "newest bar stamped strictly before the trade, which can be the candle "
+               "containing it; see the known live-time timing limitation in the Model Health "
+               "tab. Where a dashed line appears, the gap between the first open circle and "
+               "that line is the warning time this product exists to create.")
 
     g = st.columns(2)
     f2 = px.line(a, x="openDateTime", y="drawdown_used_frac", markers=True)
@@ -606,6 +608,19 @@ with tabs[5]:
     c[1].caption("A drifted mix is a finding about the population, **not** a reason to move "
                  "a threshold. The bands are frozen.")
 
+    st.markdown(
+        "<div class='caveat'><b>Known live-time timing limitation.</b> The frozen market join "
+        "takes the newest bar stamped <i>strictly earlier</i> than the trade; it does not "
+        "enforce <i>t_bar + 1min &le; t_trade</i>. The frozen evaluation and this product may "
+        "therefore attach the final OHLC values of the candle <i>containing</i> the trade when "
+        "the trade occurs after that candle's timestamp but before the minute closes. Affected "
+        "frozen features: <b>mkt_vol_30m</b> and <b>mkt_bar_age_min</b>. Both carry small "
+        "frozen weights, but <b>the effect on the validated PR-AUC has not been "
+        "quantified</b>. Before operational shadow use, C22 should either provide only fully "
+        "closed candles at each scoring instant, or the integration should enforce a "
+        "completed-candle cutoff — followed by appropriate revalidation.</div>",
+        unsafe_allow_html=True)
+
     with st.expander("Feature missingness (imputed with the frozen medians — never refitted)"):
         miss = pd.DataFrame({"feature": list(h["feature_missingness"]),
                              "missing share": list(h["feature_missingness"].values())})
@@ -710,7 +725,8 @@ real label rather than the realised-equity proxy it was validated against.
 |---|---|
 | official breach recall before the event | does the warning arrive at all? |
 | unique Red/Critical accounts per campaign | is the volume workable, measured in accounts? |
-| false alerts per breach caught | what does a warning cost? |
+| unique transition alerts per campaign | how much work the queue creates — **never measured**; the band counts in the validation evidence are trade rows, not alerts |
+| false alerts per breach caught | what does a warning cost, counted on deduplicated alerts? |
 | median lead time | is there time to do anything? |
 | late-alert rate | validation showed ~30–38% arriving too late |
 | scoring coverage and abstention rate | how much of the book can be ranked at all? |

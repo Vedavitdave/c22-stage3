@@ -213,8 +213,19 @@
 <ol type="1">
 <li><strong>Historical outcomes only when the historical trade closed strictly before the current trade opened.</strong> Equal timestamps are not earlier and are excluded; trade IDs are never a tie-break.</li>
 <li><strong>Two deliberately different clocks.</strong> Prior lot mean runs on the <em>open</em> clock — what was visible when the trade opened. Prior-loss state and the stop counters run on the <em>close</em> clock — only resolved history.</li>
-<li><strong>Completed market bars only.</strong> A bar is visible to a trade at time <em>t</em> only when <code>t_bar + 1 min ≤ t</code>. The in-progress minute is never used.</li>
+<li><strong>Market bars are anchored to the newest strictly-earlier bar</strong> — <code>t_bar &lt; t</code> — which is <em>not</em> the same as a completed-candle rule. This is disclosed as a known live-time timing limitation below.</li>
 </ol>
+<h3 id="a-known-live-time-market-bar-timing-limitation">A known live-time market-bar timing limitation</h3>
+<p>The third rule above is weaker than I originally described it, and the report now says so plainly. The frozen <code>market.attach</code> joins the newest bar whose timestamp is <strong>strictly earlier</strong> than the trade. It does <strong>not</strong> enforce <code>t_bar + 1 min ≤ t_trade</code>. A bar stamped 10:31 covers 10:31:00–10:31:59 and only closes at 10:32:00, so a trade opening at 10:31:20 is joined to the 10:31 bar — the candle that contains it.</p>
+<ul>
+<li><strong>What this means.</strong> The frozen evaluation and the product may attach the <strong>final OHLC values of the candle containing the trade</strong>, whenever the trade occurs after that candle’s timestamp but before the minute closes.</li>
+<li><strong>What it affects.</strong> Two of the eighteen frozen features: <strong><code>mkt_vol_30m</code></strong> and <strong><code>mkt_bar_age_min</code></strong>.</li>
+<li><strong>How large it is.</strong> Unknown. Their frozen coefficients are small — +0.0034 and −0.0026, against +0.5030 for the dominant <code>drawdown_used_frac</code> — but <strong>the effect on the validated PR-AUC has not been quantified</strong>. Quantifying it would require rescoring the holdout, and the seal is spent. I am not going to claim it is immaterial on the strength of two small coefficients.</li>
+<li><strong>What it does not mean.</strong> It does not invalidate the saved one-look result. That result was produced under the pre-registered protocol with this feature construction, and it stands as recorded.</li>
+<li><strong>What has to happen first.</strong> Before operational shadow use, C22 should either provide only <strong>fully closed candles</strong> at each scoring instant, or the integration should enforce a <strong>completed-candle cutoff</strong> — followed by appropriate revalidation.</li>
+</ul>
+<p>The frozen feature construction has not been altered and the one-look result has not been recomputed. The frozen module docstring in <code>stage4/code/market.py</code> describes the stricter rule and is inaccurate about the code’s actual behaviour; it is left unmodified because the module is frozen, and a regression test now pins the real behaviour so the two can never drift apart silently again.</p>
+<p>The directional-fade sprint, by contrast, deliberately built its <em>own</em> stricter anchor (<code>t_bar + 1 min ≤ t_trade</code>, observed median anchor age 1.46 min) rather than reuse <code>market.attach</code>, precisely because admitting the containing candle is fatal for a directional model. That stricter rule was never back-ported into the Sentinel feature path, and I did not notice the inconsistency until this final review.</p>
 <h2 id="the-scoring-boundary-guard-executed-rather-than-declared">The scoring-boundary guard, executed rather than declared</h2>
 <p>C22’s Stage 3 feedback noted that the frozen confirmatory notebook <em>declared</em> a current-field allow-list assertion without running it. In this product the guard <strong>executes on every scoring run</strong> and fails closed on the <strong>presence</strong> of a banned column, not its use:</p>
 <blockquote>
@@ -235,14 +246,14 @@
 <figcaption aria-hidden="true">Sentinel against the corrected hand-built baseline. PR-AUC is a ranking measure: an uninformative ranking scores at the base rate (0.431), a perfect one scores 1.0.</figcaption>
 </figure>
 <p>Sentinel <strong>0.6039</strong> against the corrected hand score <strong>0.5250</strong>, a difference of <strong>+0.0790</strong> with a person-clustered 95% CI of <strong>[+0.0591, +0.0984]</strong> over 1,776 person clusters. An account-clustered sensitivity check over 3,967 clusters gives [+0.0581, +0.0980]. Both exclude zero. The pre-registered criterion — PR-AUC ≥ 0.55 <strong>and</strong> strictly above the corrected hand score — was met on both limbs.</p>
-<p><strong>Read this as a moderate, real improvement in ranking quality</strong>, not as a large one. It is 0.17 of the distance from an uninformative ranking to a perfect one. The comparator is not a straw man: the corrected hand score is the Stage 3 habit reconstruction rebuilt without the leakage, i.e. the best thing available before Sentinel existed.</p>
+<p><strong>Read this as a moderate, real improvement in ranking quality</strong>, not as a large one. Against the uninformative benchmark it is an <strong>absolute PR-AUC improvement of 0.173 above the 0.431 base rate</strong>. The comparator is not a straw man: the corrected hand score is the Stage 3 habit reconstruction rebuilt without the leakage, i.e. the best thing available before Sentinel existed.</p>
 <p>Development PR-AUC was 0.5890; the holdout came out slightly <strong>above</strong> development, at 0.6039. That is reported as it happened rather than smoothed over.</p>
 <h2 id="band-separation">Band separation</h2>
 <figure>
 <img src="assets/fig1_bands.png" alt="Observed breach-proxy rate by frozen band." />
 <figcaption aria-hidden="true">Observed breach-proxy rate by frozen band.</figcaption>
 </figure>
-<p>Monotone across all four bands, with the Green and Critical intervals well separated. Critical carries 16.7% of scored trades at a 69.3% proxy rate and <strong>0.44 false alerts per breach caught</strong>; Green carries 37.8% at 26.5%.</p>
+<p>Monotone across all four bands, with the Green and Critical intervals well separated. Critical carries 16.7% of scored trades at a 69.3% proxy rate; Green carries 37.8% at 26.5%.</p>
 <p><strong>This is trade-level discrimination.</strong> It says the ranking sorts trades by eventual outcome. It does not, by itself, say anything about whether a <em>desk</em> gets a useful warning — that is the next question, with a different denominator.</p>
 <h2 id="warning-usefulness-a-different-population-and-the-real-limit">Warning usefulness — a different population, and the real limit</h2>
 <figure>
@@ -386,6 +397,14 @@
 <td>Target is the realised-equity proxy</td>
 <td><strong>not</strong> C22’s official breach event; closing that gap is the pilot’s main job</td>
 </tr>
+<tr class="odd">
+<td>Market features are causal in intent</td>
+<td>the frozen join takes the newest <em>strictly earlier</em> bar, so it can attach the candle containing the trade; unquantified, and to be closed before shadow use</td>
+</tr>
+<tr class="even">
+<td>Alert volume</td>
+<td>no validated desk workload exists; the saved band counts are trade rows, and unique alert volume must be measured in the pilot</td>
+</tr>
 </tbody>
 </table>
 <h1 id="f.-the-runnable-product">F. The runnable product</h1>
@@ -478,7 +497,7 @@
 <tbody>
 <tr class="odd">
 <td>product test suite</td>
-<td><strong>168 passed, 0 failed</strong></td>
+<td><strong>182 passed, 0 failed</strong></td>
 </tr>
 <tr class="even">
 <td>fresh-environment proof (API, CLI, demo, dashboard, all seven tabs both modes, breach-proxy marker, fail-closed refusal, undeclared-import scan, score digest)</td>
@@ -486,7 +505,15 @@
 </tr>
 <tr class="odd">
 <td>shipped-package smoke test, from a clean extraction outside the repository</td>
-<td><strong>15 of 15 passed</strong></td>
+<td><strong>17 of 17 passed</strong></td>
+</tr>
+<tr class="even">
+<td>the documented <code>./run_dashboard.sh</code>, launched from that clean extraction</td>
+<td>started, served, terminated cleanly</td>
+</tr>
+<tr class="odd">
+<td>archive byte-reproducibility — two consecutive builds</td>
+<td>identical SHA-256</td>
 </tr>
 <tr class="even">
 <td>canonical synthetic score digest, unchanged since the pre-correction commit</td>
@@ -528,7 +555,7 @@
 </tr>
 <tr class="even">
 <td>review workload</td>
-<td><strong>278 Critical alerts per campaign</strong> at validation volumes, before any triage; the queue is deduplicated to one row per account</td>
+<td><strong>not established.</strong> The queue deduplicates to one current row per account, which is a property of the software; the unique alert volume a desk would actually work was not preserved as a locked aggregate metric and has to be measured in the shadow pilot</td>
 </tr>
 <tr class="odd">
 <td>data leaving C22</td>
@@ -536,7 +563,7 @@
 </tr>
 </tbody>
 </table>
-<p>The alert-volume figure deserves emphasis because it is the most likely practical obstacle: Critical alone averaged 278.6 alerts per campaign across the sixteen. Whether that is workable, and at what triage threshold, is exactly what a shadow pilot measures.</p>
+<p>Alert volume is the most likely practical obstacle, and I cannot size it from what was saved. The one-look run preserved <code>band_table["Critical"]["alerts"] = 4,457</code>, which is a count of <strong>Critical trade rows</strong>, not of deduplicated alert transitions, unique Critical accounts or review cases. Dividing it by sixteen gives 278.6 Critical trade-row assignments per campaign — a descriptive band ratio, and not a desk workload. The queue’s deduplication to one current row per account is real and is tested, but no locked aggregate metric records how many <em>unique</em> transition alerts a campaign produced, so that number is not available at any confidence and the one-look seal is spent. <strong>The actual unique transition-alert volume per campaign was not preserved as a locked aggregate metric and must be measured during the shadow pilot</strong> — it is not something this report can answer.</p>
 <h2 id="pilot-measures">Pilot measures</h2>
 <table>
 <colgroup>
@@ -570,29 +597,34 @@
 <tr class="even">
 <td>false alerts per breach caught</td>
 <td>what a warning costs</td>
-<td>Critical 0.44, Red 0.87</td>
+<td><strong>not established</strong> — to be measured on unique alerts against C22’s official label</td>
 </tr>
 <tr class="odd">
-<td>unique Red/Critical accounts per campaign</td>
-<td>is the volume workable?</td>
-<td>counted in accounts</td>
+<td>unique transition alerts per campaign</td>
+<td>how much work the queue actually creates</td>
+<td><strong>not preserved as a locked metric</strong> — the pilot’s first measurement</td>
 </tr>
 <tr class="even">
+<td>unique Red/Critical accounts per campaign</td>
+<td>is the volume workable?</td>
+<td>counted in accounts; no validation figure was preserved</td>
+</tr>
+<tr class="odd">
 <td>scoring coverage and abstention</td>
 <td>how much of the book can be ranked?</td>
 <td>15.07% abstained</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>band separation on the official label</td>
 <td>does the ordering hold?</td>
 <td>2.6× Critical vs Green</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>returning vs first-appearance</td>
 <td>does the cohort ordering hold?</td>
 <td>0.6170 vs 0.5628</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>schema and processing failure rate</td>
 <td>is the pipeline stable?</td>
 <td>a mid-programme column rename already caused one refusal</td>
@@ -626,9 +658,6 @@
 </ol>
 <p>Both are answerable — the first by two weeks of shadow scoring plus C22’s own breach record, the second by a controlled test that should only follow if the first succeeds.</p>
 <p>What I would say to a desk on Monday morning: <em>this ranks your accounts better than anything you have now, it tells you why, it will sometimes tell you too late, and it has never been allowed to touch anything. Run it in shadow for two weeks and find out whether the warnings are worth having.</em></p>
-<div class="pagebreak">
-
-</div>
 <h1 id="appendix-evidence-provenance-and-reproduction">Appendix — evidence, provenance and reproduction</h1>
 <h2 id="source-of-every-headline-number">Source of every headline number</h2>
 <table>

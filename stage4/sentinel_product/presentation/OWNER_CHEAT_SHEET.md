@@ -73,7 +73,7 @@ earlier Red band instead.
 intervened on. That needs a controlled test, which is step four of the proposed rollout.
 
 **"Is it production ready?"** No. It is a validated prototype for shadow evaluation. It runs
-end to end, has 168 passing tests and a fresh-environment proof, but it has never scored a
+end to end, has 182 passing tests and a fresh-environment proof, but it has never scored a
 live campaign.
 
 **"Why is the score not a probability?"** The model uses balanced class weights, which inflate

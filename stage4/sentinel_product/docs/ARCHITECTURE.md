@@ -75,8 +75,16 @@ partial-result path.
    * `prior_lot_mean` runs on the **open** clock (what you could see when the trade opened);
    * `prior_loss` and the stop counters run on the **close** clock (only *resolved* history).
    Trades with equal timestamps are excluded from each other's history, not included.
-4. **Market anchoring** — completed bars only: a bar qualifies when `t_bar + 1min <= t_trade`.
-   The in-progress minute is never visible.
+4. **Market anchoring** — the frozen `market.attach` joins the newest bar with
+   `t_bar < t_trade` (strictly earlier), **not** `t_bar + 1min <= t_trade`. It can therefore
+   attach the final OHLC values of the candle *containing* the trade when the trade opens after
+   that candle's timestamp but before the minute closes. The affected frozen features are
+   `mkt_vol_30m` and `mkt_bar_age_min`; their frozen coefficients are small, but **the effect
+   on the validated PR-AUC has not been quantified**. Before operational shadow use, C22
+   should either provide only **fully closed candles** at each scoring instant, or the
+   integration should enforce a **completed-candle cutoff**, followed by appropriate
+   revalidation. This is a known live-time timing limitation, recorded in full in
+   `docs/MODEL_CARD.md` and `docs/LIMITATIONS_AND_RESPONSIBLE_USE.md`.
 5. **Boundary guard** — `assert_no_banned_at_boundary` refuses on the **presence** of any
    banned column in the feature frame, not on its use. Outcome fields (`profit`, `netProfit`,
    `reverseProfit`, `closePrice`, `closeDateTime`, `durationSec`, `slPrice`, `tpPrice`,

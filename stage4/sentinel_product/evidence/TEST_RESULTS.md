@@ -1,6 +1,8 @@
 # Test results
 
-Product release **1.1.2**, branch `stage4-sentinel-product`, recorded 16 September 2026.
+Product release **1.1.3**, branch `stage4-sentinel-product`, recorded 17 September 2026 after
+the final corrective pass (market-bar timing disclosure, alert-workload withdrawal, PR-AUC
+wording, packaged launcher permissions).
 
 ## The environment everything below ran in
 
@@ -42,17 +44,22 @@ deviation from the instruction to use 3.11.15, recorded rather than left silent.
 
 | suite | command | collected | passed | skipped | failed |
 |---|---|---|---|---|---|
-| Sentinel product (all) | `pytest stage4/sentinel_product/tests` | 168 | **168** | 0 | 0 |
+| Sentinel product (all) | `pytest stage4/sentinel_product/tests` | 182 | **182** | 0 | 0 |
 | — engine, safeguards, digest | `pytest tests/test_sentinel_product.py` | 67 | **67** | 0 | 0 |
 | — dashboard, both modes | `pytest tests/test_dashboard_tabs.py` | 38 | **38** | 0 | 0 |
 | — live-outcome firewall | `pytest tests/test_live_mode_contract.py` | 26 | **26** | 0 | 0 |
 | — identity cohorts | `pytest tests/test_cohort_identity.py` | 29 | **29** | 0 | 0 |
 | — chart / Plotly compatibility | `pytest tests/test_charts_compat.py` | 8 | **8** | 0 | 0 |
+| — **frozen market-bar timing** | `pytest tests/test_market_bar_timing.py` | 14 | **14** | 0 | 0 |
 | Stage 3 locked | `pytest code/tests` | 45 | **29** | 16 | 0 |
 | Stage 4 locked | `pytest stage4/code/tests` | 217 | **206** | 11 | 0 |
 | Directional fade sprint | `pytest stage4/directional_fade_sprint/tests` | 35 | **35** | 0 | 0 |
 
-The five product sub-suites are the 168 broken out, not additional tests.
+The six product sub-suites are the 182 broken out, not additional tests. The count rose from
+168 to 182 in the final corrective pass: `tests/test_market_bar_timing.py` demonstrates what
+the frozen `market.attach` actually does with a trade that opens mid-candle, and asserts that
+every reviewer-facing document describes that behaviour accurately rather than claiming the
+stricter completed-bar rule the code does not implement.
 
 ### Not on this branch — Stage 4 innovation
 
@@ -79,7 +86,7 @@ per-call time limit): 194 non-runner tests, 70 runner tests, then the nineteen r
 fault-injection tests in four groups. Nothing in this pass changed any file that suite covers.
 
 **Totals are deliberately not combined into one number across branches.** On
-`stage4-sentinel-product`: **438 passed, 27 skipped, 0 failed** out of 465 collected. On
+`stage4-sentinel-product`: **452 passed, 27 skipped, 0 failed** out of 479 collected. On
 `stage4-innovation-sprint`: **284 passed, 5 skipped, 0 failed** out of 289 collected.
 
 ---

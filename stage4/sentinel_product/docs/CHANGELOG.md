@@ -5,6 +5,72 @@ frozen and is pinned by four SHA-256 hashes.
 
 ---
 
+## 1.1.3 — 17 September 2026 — final corrective pass
+
+No code path that produces a score changed. The frozen artefact, scorer, coefficients,
+features, bands, thresholds and abstention rule are untouched; the Campaigns 67–82 one-look
+result was not recomputed; the canonical score digest is still `a8a2741a…`.
+
+### Disclosed — a known live-time market-bar timing limitation
+
+The docs claimed Sentinel used completed market bars only, with a bar visible to a trade at
+time *t* only when `t_bar + 1min <= t`. **That is not what the frozen code does.**
+`market.attach` uses `merge_asof(direction="backward", allow_exact_matches=False)`, which
+returns the newest bar stamped **strictly earlier** than the trade. A bar stamped 10:31 covers
+10:31:00–10:31:59 and closes at 10:32:00, so a trade opening at 10:31:20 is joined to the 10:31
+bar — the candle containing it, carrying that candle's final OHLC.
+
+Every statement of the stricter rule has been removed from the report, model card,
+architecture, input contract, integration guide, pilot plan, dashboard, demo script and
+`START_HERE.md`, and replaced with the actual behaviour and its consequences: the affected
+frozen features are `mkt_vol_30m` and `mkt_bar_age_min`; their frozen weights are small but
+**the effect on the validated PR-AUC has not been quantified**; before operational shadow use
+C22 should either supply only fully closed candles at each scoring instant or the integration
+should enforce a completed-candle cutoff, followed by appropriate revalidation. This does not
+invalidate the saved one-look result and is not claimed to be immaterial.
+
+The frozen feature construction was **not** altered and `stage4/code/market.py` was **not**
+edited — its own docstring states the stricter rule and is inaccurate, and it stays that way
+because the module is frozen. `tests/test_market_bar_timing.py` (14 tests) demonstrates the
+real behaviour, pins the frozen file's hash, and fails if any reviewer-facing document drifts
+back to the unsupported claim.
+
+### Withdrawn — the alert-workload numbers
+
+`band_table["Critical"]["alerts"] = 4,457` counts **Critical trade rows**. It was reported as
+"278 Critical alerts per campaign" of review workload, which it is not: it is not deduplicated
+alert transitions, unique Critical accounts or review cases. That claim, and any judgement
+about whether the volume is manageable, are withdrawn. "0.44 / 0.87 false alerts per breach
+caught" is `(1 − rate) / rate` over trade rows — a descriptive band ratio, not an operational
+alert cost — and no longer appears in the executive or business argument. The queue's
+deduplication to one current row per account remains a tested software feature. **The actual
+unique transition-alert volume per campaign was not preserved as a locked aggregate metric and
+must be measured during the shadow pilot.**
+
+### Fixed — the packaged launcher had no execute bit
+
+`build_package.py` wrote every ZIP entry `0644`, so `./run_dashboard.sh` — the documented
+quick-start command — failed with "permission denied" on a clean extraction. Shell launchers
+now ship `0755` and everything else `0644`. The smoke test gained two checks: the launcher is
+executable on a clean extraction, and it actually starts the dashboard and is then terminated
+cleanly.
+
+### Fixed — the archive was not byte-reproducible after all
+
+`PACKAGE_MANIFEST.md` carried a wall-clock generation timestamp and ships **inside** the
+archive, so two builds seconds apart produced two different archives while the builder
+advertised the opposite. The manifest now carries the fixed release date. Two consecutive
+builds verified identical.
+
+### Corrected — a misstated secondary interpretation of PR-AUC
+
+"0.17 of the distance from an uninformative ranking to a perfect one" conflated an absolute
+gap with a normalised one: 0.6039 − 0.4308 = 0.173 absolute, while the normalised fraction is
+0.304. The report now states only the absolute form — an improvement of 0.173 above the 0.431
+base rate — and the normalised fraction is not promoted to a headline.
+
+---
+
 ## 1.1.2 — 16 September 2026 — correctness and reproducibility pass
 
 No retraining, refitting, recalibration or retuning. The frozen artefact, scorer,

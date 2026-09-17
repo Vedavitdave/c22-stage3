@@ -4,7 +4,7 @@ Read this before acting on any score.
 
 ---
 
-## The six limitations that matter most
+## The seven limitations that matter most
 
 1. **The score is a RANKING, not a calibrated probability.** `class_weight=balanced` inflates
    predicted values. A score of 0.71 does not mean a 71% chance of anything; it means this
@@ -26,6 +26,24 @@ Read this before acting on any score.
 
 6. **Decision support, not automatic enforcement.** Sentinel does not determine whether a
    breach occurred and does not replace C22's automatic system.
+
+7. **A known live-time market-bar timing limitation.** The frozen `market.attach` joins the
+   newest bar whose timestamp is **strictly earlier** than the trade (`t_bar < t_trade`). It
+   does **not** enforce `t_bar + 1min <= t_trade`. A bar stamped 10:31 covers
+   10:31:00–10:31:59 and closes at 10:32:00, so a trade opening at 10:31:20 is joined to the
+   10:31 bar — the candle containing it. The frozen evaluation and this product may therefore
+   attach the **final OHLC values of the candle containing the trade** when the trade occurs
+   after that candle's timestamp but before the minute closes. The affected frozen features
+   are **`mkt_vol_30m`** (coefficient +0.0034) and **`mkt_bar_age_min`** (−0.0026). Those
+   coefficients are small next to the dominant +0.5030 on `drawdown_used_frac`, but **the
+   effect on the validated PR-AUC has not been quantified** — no sensitivity analysis exists,
+   and none can be produced without reopening the spent holdout. Before operational shadow
+   use, C22 should either provide only fully closed candles at each scoring instant, or the
+   integration should enforce a completed-candle cutoff, followed by appropriate revalidation.
+   This does **not** mean the saved one-look result is invalid, and it is **not** a claim that
+   the effect is immaterial: it is an unquantified, disclosed timing limitation. The frozen
+   module docstring in `stage4/code/market.py` describes the stricter rule and is inaccurate
+   about the code's behaviour; it is left unmodified because the module is frozen.
 
 ---
 

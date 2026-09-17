@@ -254,8 +254,46 @@ Three timing rules make that admissible:
 2. **Two deliberately different clocks.** Prior lot mean runs on the *open* clock — what was
    visible when the trade opened. Prior-loss state and the stop counters run on the *close*
    clock — only resolved history.
-3. **Completed market bars only.** A bar is visible to a trade at time *t* only when
-   `t_bar + 1 min ≤ t`. The in-progress minute is never used.
+3. **Market bars are anchored to the newest strictly-earlier bar** — `t_bar < t` — which is
+   *not* the same as a completed-candle rule. This is disclosed as a known live-time timing
+   limitation below.
+
+### A known live-time market-bar timing limitation
+
+The third rule above is weaker than I originally described it, and the report now says so
+plainly. The frozen `market.attach` joins the newest bar whose timestamp is **strictly earlier**
+than the trade. It does **not** enforce `t_bar + 1 min ≤ t_trade`. A bar stamped 10:31 covers
+10:31:00–10:31:59 and only closes at 10:32:00, so a trade opening at 10:31:20 is joined to the
+10:31 bar — the candle that contains it.
+
+* **What this means.** The frozen evaluation and the product may attach the **final OHLC values
+  of the candle containing the trade**, whenever the trade occurs after that candle's timestamp
+  but before the minute closes.
+* **What it affects.** Two of the eighteen frozen features: **`mkt_vol_30m`** and
+  **`mkt_bar_age_min`**.
+* **How large it is.** Unknown. Their frozen coefficients are small — +0.0034 and −0.0026,
+  against +0.5030 for the dominant `drawdown_used_frac` — but **the effect on the validated
+  PR-AUC has not been quantified**. Quantifying it would require rescoring the holdout, and the
+  seal is spent. I am not going to claim it is immaterial on the strength of two small
+  coefficients.
+* **What it does not mean.** It does not invalidate the saved one-look result. That result was
+  produced under the pre-registered protocol with this feature construction, and it stands as
+  recorded.
+* **What has to happen first.** Before operational shadow use, C22 should either provide only
+  **fully closed candles** at each scoring instant, or the integration should enforce a
+  **completed-candle cutoff** — followed by appropriate revalidation.
+
+The frozen feature construction has not been altered and the one-look result has not been
+recomputed. The frozen module docstring in `stage4/code/market.py` describes the stricter rule
+and is inaccurate about the code's actual behaviour; it is left unmodified because the module is
+frozen, and a regression test now pins the real behaviour so the two can never drift apart
+silently again.
+
+The directional-fade sprint, by contrast, deliberately built its *own* stricter anchor
+(`t_bar + 1 min ≤ t_trade`, observed median anchor age 1.46 min) rather than reuse
+`market.attach`, precisely because admitting the containing candle is fatal for a directional
+model. That stricter rule was never back-ported into the Sentinel feature path, and I did not
+notice the inconsistency until this final review.
 
 ## The scoring-boundary guard, executed rather than declared
 
@@ -310,10 +348,11 @@ account-clustered sensitivity check over 3,967 clusters gives [+0.0581, +0.0980]
 zero. The pre-registered criterion — PR-AUC ≥ 0.55 **and** strictly above the corrected hand
 score — was met on both limbs.
 
-**Read this as a moderate, real improvement in ranking quality**, not as a large one. It is
-0.17 of the distance from an uninformative ranking to a perfect one. The comparator is not a
-straw man: the corrected hand score is the Stage 3 habit reconstruction rebuilt without the
-leakage, i.e. the best thing available before Sentinel existed.
+**Read this as a moderate, real improvement in ranking quality**, not as a large one. Against
+the uninformative benchmark it is an **absolute PR-AUC improvement of 0.173 above the 0.431
+base rate**. The comparator is not a straw man: the corrected hand score is the Stage 3 habit
+reconstruction rebuilt without the leakage, i.e. the best thing available before Sentinel
+existed.
 
 Development PR-AUC was 0.5890; the holdout came out slightly **above** development, at 0.6039.
 That is reported as it happened rather than smoothed over.
@@ -323,8 +362,7 @@ That is reported as it happened rather than smoothed over.
 ![Observed breach-proxy rate by frozen band.](assets/fig1_bands.png)
 
 Monotone across all four bands, with the Green and Critical intervals well separated. Critical
-carries 16.7% of scored trades at a 69.3% proxy rate and **0.44 false alerts per breach
-caught**; Green carries 37.8% at 26.5%.
+carries 16.7% of scored trades at a 69.3% proxy rate; Green carries 37.8% at 26.5%.
 
 **This is trade-level discrimination.** It says the ranking sorts trades by eventual outcome.
 It does not, by itself, say anything about whether a *desk* gets a useful warning — that is the
@@ -412,6 +450,8 @@ and nothing else.
 | Cohort ordering replicated | supporting evidence only; personalisation was rejected |
 | 15.07% abstention | those rows breach at the base rate — unknown, never safe |
 | Target is the realised-equity proxy | **not** C22's official breach event; closing that gap is the pilot's main job |
+| Market features are causal in intent | the frozen join takes the newest *strictly earlier* bar, so it can attach the candle containing the trade; unquantified, and to be closed before shadow use |
+| Alert volume | no validated desk workload exists; the saved band counts are trade rows, and unique alert volume must be measured in the pilot |
 
 
 
@@ -514,9 +554,11 @@ wrongly.
 
 | check | result |
 |---|---|
-| product test suite | **168 passed, 0 failed** |
+| product test suite | **182 passed, 0 failed** |
 | fresh-environment proof (API, CLI, demo, dashboard, all seven tabs both modes, breach-proxy marker, fail-closed refusal, undeclared-import scan, score digest) | **12 of 12 passed** |
-| shipped-package smoke test, from a clean extraction outside the repository | **15 of 15 passed** |
+| shipped-package smoke test, from a clean extraction outside the repository | **17 of 17 passed** |
+| the documented `./run_dashboard.sh`, launched from that clean extraction | started, served, terminated cleanly |
+| archive byte-reproducibility — two consecutive builds | identical SHA-256 |
 | canonical synthetic score digest, unchanged since the pre-correction commit | `a8a2741a…` |
 
 Runtime pinned to **Python 3.10.12** with exact package versions — the interpreter the frozen
@@ -553,12 +595,19 @@ access. It runs on a single machine with Python 3.10.12 and seven pinned package
 | engineering effort | a scheduled job and a file path; no platform change |
 | who runs it | whoever already reviews campaigns; the dashboard needs no code |
 | who owns the model | frozen and hash-verified — nobody can retune it without the check failing loudly |
-| review workload | **278 Critical alerts per campaign** at validation volumes, before any triage; the queue is deduplicated to one row per account |
+| review workload | **not established.** The queue deduplicates to one current row per account, which is a property of the software; the unique alert volume a desk would actually work was not preserved as a locked aggregate metric and has to be measured in the shadow pilot |
 | data leaving C22 | none — no network call exists in the application, and a test asserts it |
 
-The alert-volume figure deserves emphasis because it is the most likely practical obstacle:
-Critical alone averaged 278.6 alerts per campaign across the sixteen. Whether that is workable,
-and at what triage threshold, is exactly what a shadow pilot measures.
+Alert volume is the most likely practical obstacle, and I cannot size it from what was saved.
+The one-look run preserved `band_table["Critical"]["alerts"] = 4,457`, which is a count of
+**Critical trade rows**, not of deduplicated alert transitions, unique Critical accounts or
+review cases. Dividing it by sixteen gives 278.6 Critical trade-row assignments per campaign —
+a descriptive band ratio, and not a desk workload. The queue's deduplication to one current row
+per account is real and is tested, but no locked aggregate metric records how many *unique*
+transition alerts a campaign produced, so that number is not available at any confidence and
+the one-look seal is spent. **The actual unique transition-alert volume per campaign was not
+preserved as a locked aggregate metric and must be measured during the shadow pilot** — it is
+not something this report can answer.
 
 ## Pilot measures
 
@@ -567,8 +616,9 @@ and at what triage threshold, is exactly what a shadow pilot measures.
 | official breach recall before the event | does the warning arrive at all? | Red 62.4%, Critical 40.4% |
 | median lead time | is there time to act? | Red ≈23 min, Critical ≈6 min |
 | late-alert rate | the honest failure mode | 30.0% / 38.1% |
-| false alerts per breach caught | what a warning costs | Critical 0.44, Red 0.87 |
-| unique Red/Critical accounts per campaign | is the volume workable? | counted in accounts |
+| false alerts per breach caught | what a warning costs | **not established** — to be measured on unique alerts against C22's official label |
+| unique transition alerts per campaign | how much work the queue actually creates | **not preserved as a locked metric** — the pilot's first measurement |
+| unique Red/Critical accounts per campaign | is the volume workable? | counted in accounts; no validation figure was preserved |
 | scoring coverage and abstention | how much of the book can be ranked? | 15.07% abstained |
 | band separation on the official label | does the ordering hold? | 2.6× Critical vs Green |
 | returning vs first-appearance | does the cohort ordering hold? | 0.6170 vs 0.5628 |

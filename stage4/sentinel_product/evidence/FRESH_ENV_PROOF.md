@@ -1,6 +1,6 @@
 # Fresh-environment proof
 
-Generated 2026-09-16 05:24:36 UTC by `evidence/fresh_env_proof.py`, running inside the environment it describes.
+Generated 2026-09-17 19:04:15 UTC by `evidence/fresh_env_proof.py`, running inside the environment it describes.
 
 The environment was built from the committed requirement files and nothing else:
 

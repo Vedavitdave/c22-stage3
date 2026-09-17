@@ -8,7 +8,7 @@ report and one strategy framework or prototype.
 
 | file | what it is |
 |---|---|
-| **`C22_Stage4_Final_Report_Vedavit_Dave.pdf`** | the written report — 21 pages: cover, sections A–H, appendix |
+| **`C22_Stage4_Final_Report_Vedavit_Dave.pdf`** | the written report — 23 pages: cover (1), sections A–H (2–21), appendix (22–23) |
 | **`C22_Sentinel_Prototype_Vedavit_Dave.zip`** | the runnable prototype — complete runtime closure, `START_HERE.md` at the root |
 
 Nothing else in this directory is for submission.
@@ -28,9 +28,17 @@ cd stage4/sentinel_product
 python packaging/build_package.py          # rebuilds the ZIP, byte-identically
 ```
 
-The report renders from `report_source/` with pandoc and WeasyPrint; the figures come from
-`make_figures.py` and `make_workflow_figure.py`, and the dashboard screenshots from
-`capture_screenshots.py` driving a real browser against the shipped package.
+```bash
+cd stage4/submission_final/report_source
+python build_report.py                     # report.html + the PDF, from report.md
+```
+
+`build_report.py` joins `cover.html` (the designed cover page), `report.md` (the single source
+of truth for the text) and `style.css` with pandoc, then renders the PDF with WeasyPrint; it
+prints both tool versions. The figures come from `make_figures.py` and
+`make_workflow_figure.py`; the dashboard screenshots from `capture_screenshots.py`, driving a
+real browser against the extracted package, with `make_crops.py` holding the crop boxes so a
+re-capture cannot silently reframe a figure.
 
 ## What is deliberately not here
 

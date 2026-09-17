@@ -40,6 +40,14 @@ single number for how well a ranking concentrates the eventual breach-proxy case
 top. A ranking that carries no information scores about the base rate — here **0.431**. A
 perfect ranking scores 1.0. **0.6039 is not 60.39% accuracy, and it is not a probability.**
 
+**Against the uninformative benchmark.** 0.6039 − 0.4308 = **an absolute PR-AUC improvement of
+0.173 above the base rate**. That absolute difference is the only form of this comparison the
+report makes. An earlier draft described it as "0.17 of the distance from an uninformative
+ranking to a perfect one", which was wrong: that normalised fraction would be
+0.1731 / (1 − 0.4308) = 0.304, not 0.17. The sentence conflated an absolute gap with a
+normalised one. It has been replaced with the absolute statement, and the normalised fraction
+is deliberately **not** promoted to a headline anywhere.
+
 **Comparator.** The corrected hand score is the Stage 3 SL/TP habit reconstruction, rebuilt
 without the close-time leakage. It is a genuine alternative a desk could have used, not a
 straw man.
@@ -50,7 +58,7 @@ straw man.
 
 Source: `ONELOOK_RESULT.json` → `sentinel.band_table`, CIs in `sentinel.uncertainty.band_rates_person_clustered`
 
-| band | share of scored | observed breach-proxy rate | 95% CI (person-clustered) | lift vs base | false alerts per breach caught |
+| band | share of scored | observed breach-proxy rate | 95% CI (person-clustered) | lift vs base | non-hit : hit trade-row ratio |
 |---|---:|---:|---|---:|---:|
 | Green | 37.8% | **26.4715%** → 26.5% | [23.97%, 29.24%] | 0.614 | 2.778 |
 | Amber | 26.7% | **42.8071%** → 42.8% | [40.04%, 45.77%] | 0.994 | 1.336 |
@@ -61,6 +69,22 @@ Critical-to-Green rate ratio = 0.692618 / 0.264715 = **2.617** → "approximatel
 Monotone across all four bands; the Green and Critical intervals do not overlap.
 
 **Population.** Trade rows, not accounts. This is **discrimination**, not warning usefulness.
+
+**The last column is a descriptive trade-row band ratio, not an operational alert cost.** It is
+`(1 − rate) / rate` within the band, counted over trade rows. It is **not** "false alerts per
+breach caught": a desk does not review one case per trade row, and no deduplicated alert
+population was preserved. It was previously reported under that operational heading in the
+report; that framing has been removed and the column is retained here only as the descriptive
+ratio it is. **It must not be used in an executive or business argument.**
+
+**Alert workload is NOT an established figure.** `band_table["Critical"]["alerts"] = 4,457`
+counts **Critical trade rows**. 4,457 / 16 = 278.6 **Critical trade-row assignments per
+campaign** — not deduplicated alert transitions, not unique Critical accounts, not review
+cases. The earlier report statement of "278 Critical alerts per campaign" as review workload,
+and any claim about whether that volume is manageable, are withdrawn. **The actual unique
+transition-alert volume per campaign was not preserved as a locked aggregate metric and must
+be measured during the shadow pilot.** The queue's deduplication to one current row per account
+remains a tested software feature; it is not a validated historical workload number.
 
 ---
 
@@ -243,9 +267,9 @@ Source: `stage4/sentinel_product/evidence/`
 
 | claim | value | where |
 |---|---|---|
-| product release | 1.1.2 | `engine.PRODUCT_RELEASE` |
+| product release | 1.1.3 | `engine.PRODUCT_RELEASE` |
 | frozen artefact internal product_version | `sentinel-risk-product-1.1.0` — **do not "correct" this** | artefact field, hash-verified |
-| product tests | **168 passed, 0 failed** | run 17 Sep in the fresh environment |
+| product tests | **182 passed, 0 failed** | run 17 Sep in the fresh environment, after the corrective pass |
 | fresh-environment checks | **12 of 12 passed** | `FRESH_ENV_PROOF.md` |
 | canonical synthetic score digest | `a8a2741aad055ef3b0ea3eddd9b37e8cf03a707d5ed9b1f3c65f9933bd849f1b` | `canonical.py`, baseline from commit `9cb18ec` |
 | runtime | Python 3.10.12 + exact pins | `requirements.txt` |
@@ -276,3 +300,38 @@ customers, no prevented breaches are claimed anywhere.
 | "production ready" / "deployed" | it is a prototype for shadow evaluation |
 | "confirmed compliance breach" | identity flags are pending C22 policy interpretation |
 | 17.55% as the holdout abstention rate | that is the development rate; the holdout was 15.07% |
+| "Sentinel uses completed market bars only" / "the in-progress minute is never used" | the frozen join takes the newest **strictly earlier** bar and can attach the candle containing the trade |
+| "278 Critical alerts per campaign" as review workload | 4,457 is a count of Critical **trade rows**; no deduplicated alert population was preserved |
+| "0.44 / 0.87 false alerts per breach caught" as an operational alert cost | it is `(1 − rate) / rate` over trade rows — a descriptive band ratio |
+| "the alert volume is manageable" (or unmanageable) | no validated desk workload figure exists at any confidence |
+| "0.17 of the distance from an uninformative ranking to a perfect one" | conflates an absolute gap (0.173) with a normalised one (0.304) |
+
+---
+
+## 15. The known live-time market-bar timing limitation — DISCLOSED, UNQUANTIFIED
+
+Source: `stage4/code/market.py` (frozen, SHA-256
+`b992d82a2c9926a6b70a99bc72d6e3c4212cce670adad0dc38779cb583c1f089`), read but not modified.
+
+`market.attach` calls `merge_asof(direction="backward", allow_exact_matches=False)`, which
+returns the newest bar whose timestamp is **strictly earlier** than the trade. It does **not**
+enforce `t_bar + 1min <= t_trade`. A bar stamped 10:31 covers 10:31:00–10:31:59 and closes at
+10:32:00, so a trade opening at 10:31:20 is joined to the 10:31 bar — the candle containing it.
+
+| what | status |
+|---|---|
+| the frozen evaluation and product may attach the final OHLC of the candle containing the trade | **confirmed by test** (`tests/test_market_bar_timing.py`) |
+| affected frozen features | `mkt_vol_30m` (coefficient +0.0034), `mkt_bar_age_min` (−0.0026) |
+| effect on the validated PR-AUC | **NOT QUANTIFIED** — no sensitivity analysis exists and none can be produced; the seal is spent |
+| does it invalidate the saved one-look result? | **no** — that result stands as recorded, produced under the pre-registered protocol with this feature construction |
+| is the effect immaterial? | **not claimed** — small coefficients are not evidence of a small effect |
+| what must happen before operational shadow use | C22 provides only fully closed candles at each scoring instant, **or** the integration enforces a completed-candle cutoff — followed by appropriate revalidation |
+
+The frozen module's own docstring describes the stricter rule and is inaccurate. It is left
+unmodified because the module is frozen; the disclosure above and `docs/MODEL_CARD.md` are the
+authoritative description, and a regression test pins the file's hash so the inaccuracy cannot
+be quietly patched out of the record.
+
+The directional-fade sprint built its **own** stricter anchor (`t_bar + 1min <= t_trade`,
+observed median anchor age 1.46 min) rather than reuse `market.attach`. That stricter rule was
+never back-ported into the Sentinel feature path.

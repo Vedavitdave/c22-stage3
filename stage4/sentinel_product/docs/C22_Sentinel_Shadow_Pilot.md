@@ -23,7 +23,13 @@ recompute the same numbers.
 ## What C22 supplies
 
 1. Campaign User Trades files, as already produced.
-2. The M1 XAUUSD market file covering those campaigns.
+2. The M1 XAUUSD market file covering those campaigns — **containing only fully closed
+   candles at each scoring instant**. The frozen bar join takes the newest bar stamped strictly
+   before the trade, which can be the candle containing it, so a file carrying a partially
+   formed current minute would let the final OHLC of that candle reach `mkt_vol_30m` and
+   `mkt_bar_age_min`. See the known live-time timing limitation in
+   `docs/LIMITATIONS_AND_RESPONSIBLE_USE.md`; closing it requires either this input discipline
+   or a completed-candle cutoff in the integration, followed by appropriate revalidation.
 3. **The official automatic breach record and timestamp** per account-campaign. This is the
    one input Sentinel has never had.
 4. Optionally, the current campaign's User Data — and, for the returning-vs-first-appearance
@@ -58,8 +64,9 @@ there is seeing "not yet known", never "no breach".
 | official breach recall before the event | does the warning arrive at all? | proxy: Red 62.4%, Critical 40.4% |
 | median lead time | is there time to do anything? | Red ≈23 min, Critical ≈6 min |
 | late-alert rate | the honest failure mode | ≈30–38% of Red/Critical alerts |
-| false alerts per breach caught | what a warning costs | measured per campaign |
-| unique Red/Critical accounts per campaign | is the volume workable? | counted in **accounts** |
+| false alerts per breach caught | what a warning costs | **no validation figure** — must be measured on deduplicated alerts, not trade rows |
+| unique transition alerts per campaign | how much work the queue actually creates | **not preserved as a locked metric** — the pilot's first measurement |
+| unique Red/Critical accounts per campaign | is the volume workable? | counted in **accounts**; no validation figure was preserved |
 | scoring coverage / abstention rate | how much of the book can be ranked? | dev abstention 17.55% |
 | band separation on the official label | does the ordering hold? | proxy: 2.6× Critical vs Green |
 | returning vs first-appearance performance | does the validated cohort ordering hold? | 0.6170 vs 0.5628 |
@@ -68,6 +75,15 @@ there is seeing "not yet known", never "no breach".
 | distribution drift | has the population moved from the frozen design? | Green 50 / Amber 25 / Red 15 / Critical 10 |
 
 ---
+
+### Why alert volume is a measurement, not a claim
+
+The one-look run preserved `band_table["Critical"]["alerts"] = 4,457`, a count of **Critical
+trade rows**. It is not a count of deduplicated alert transitions, unique Critical accounts or
+review cases, and dividing it by sixteen campaigns does not produce a desk workload. The queue
+deduplicates to one current row per account — that is a tested property of the software — but
+no locked aggregate metric records how many unique transition alerts a campaign produced.
+**The pilot measures it. Nothing before the pilot can.**
 
 ## Success criteria — declared now, before the data
 
