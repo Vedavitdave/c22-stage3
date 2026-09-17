@@ -495,3 +495,83 @@ Closed two ways: `onelook_run/` is now clear (the byte-identical copy with its r
 **Guards: 35/35 passing**, including a truncation test deleting every bar from entry onward, a future-market mutation test, completed-bar-only anchoring, side-sign auditing, identity and compliance columns refused on presence, and a test proving the inner threshold never sees the campaign it will score.
 
 **Not done, deliberately:** no third model, no threshold change, no feature change, no subgroup search, no favourable-tier inspection. Not merged into `main` or `stage4-innovation-sprint`.
+
+### 2026-09-17 — **STAGE 4 FINAL SUBMISSION ASSEMBLED**: report, prototype package, verification
+
+- **Agent:** Claude (Opus 5, Cowork)
+- **Branch:** `stage4-sentinel-product`, starting from `5d78764` (product release 1.1.2).
+- **Outcome in one line:** **The two graded deliverables exist, are verified from a clean
+  extraction outside the repository, and are ready for Vedavit to submit.**
+
+**THE TWO FILES.** In `stage4/submission_final/`:
+
+| file | bytes | sha256 |
+|---|---:|---|
+| `C22_Stage4_Final_Report_Vedavit_Dave.pdf` | 2,043,047 | see `qa/VERIFICATION_RECORD.md` |
+| `C22_Sentinel_Prototype_Vedavit_Dave.zip` | 256,574 | `cb9a84f74cba08042194a7ecfcac4465ed2b007cde7f11c07ed57dde5a2739a0` |
+
+**SUBMISSION TITLE.** *C22 Sentinel — Behavioural Risk Early Warning and Campaign
+Intelligence.*
+
+**EVIDENCE LEDGER FIRST.** Before writing a word of the report, every headline number was
+traced to its saved source and classified (confirmatory / development / descriptive /
+synthetic / proposed) in `submission_final/qa/EVIDENCE_LEDGER.md`. All figures were read from
+`ONELOOK_RESULT.json`, `Stage4_Holdout_Result.json`, `DF_TwoModelComparison.csv`,
+`ModelP_Results.json` and `ModelA_Results.json` — **not copied from earlier report drafts**.
+Two corrections came out of that: the holdout abstention rate is **15.07%** (17.55% is the
+*development* figure, and earlier text had conflated them), and lead-time figures are
+denominated in **account-campaigns (2,005)**, not trades — a distinction the report now makes
+explicitly, because band separation is trade-level discrimination and warning usefulness is
+not the same question.
+
+**REPORT.** 21 pages — cover, sections A–H, appendix. Four figures built from saved aggregate
+evidence only (band separation with person-clustered CIs, the validated comparison against the
+corrected hand score, warning usefulness and its limit, a workflow diagram) and eight **real**
+dashboard screenshots captured from the shipped package running in a clean environment, every
+one on synthetic data and labelled as such. Editable source in `submission_final/report_source/`.
+
+**PROTOTYPE PACKAGE.** Not a zip of `sentinel_product`: the engine imports nine modules and one
+model artefact from elsewhere in the repository, so the runtime closure was traced by importing
+the product and scoring a campaign, then listing every repository module left in `sys.modules`.
+The archive carries `code/config.py`, `code/loader.py`, `stage4/code/{features,market,s4config,
+s4loader,seal}.py`, `stage4/innovation/{identity,sprint_features}.py` and
+`stage4/innovation/sentinel/{sentinel.py, sentinel_model_v1_1.json}` at their original relative
+paths, plus the product, its docs, tests, synthetic demo, presentation materials, a
+privacy-safe aggregate evidence derivative, `START_HERE.md` and a SHA-256 manifest of all 66
+files. The builder **refuses to ship** a real email, a non-synthetic account id, a
+machine-specific path, a credential, `.git`, an environment or a cache — and that refusal is a
+hard failure, not a warning. The archive is byte-reproducible: two consecutive builds produce
+the same SHA-256.
+
+**VERIFIED FROM A CLEAN EXTRACTION**, in `/tmp`, outside the repository, with a fresh venv built
+from the archive's own pins (Python 3.10.12):
+
+- **package smoke test 15/15** — closure complete, no outside imports, no absolute paths, no
+  shipped caches, hashes verify, API/CLI/demo all run, malformed input refuses, live mode
+  exposes no future outcome, incomplete identity history does not borrow the validated cohort
+  labels, identity changes no score, no network call, no real identifier, manifest matches disk;
+- **release suite 168/168** inside the extracted archive;
+- **all seven dashboard tabs rendered in both modes** in a real browser from the shipped
+  package, with the breach-proxy timestamp marker labelled and no exception.
+
+**FIVE DEFECTS FOUND AND FIXED**, all by looking rather than assuming: dashboard caveat bars
+rendered dark-on-dark in a light browser; band-threshold labels were clipped by a 10px right
+margin; one release test could not run inside the package because it read the unshipped raw
+one-look result (rewritten to check the packaged aggregate derivative instead, without
+weakening it); the smoke test's cache check scanned the tree *after* its own imports had
+created caches (rewritten to ask the manifest what shipped); and the archive was not
+byte-reproducible. Details in `submission_final/qa/VERIFICATION_RECORD.md`, which also states
+what this verification does **not** cover.
+
+**FROZEN EVIDENCE UNCHANGED.** Hashes recorded before the first edit and after the last:
+artefact `1766285b…`, scorer `3696b1c2…`, `ONELOOK_RESULT.json` `55d67573…`, `ONELOOK_LOG.txt`
+`e9196f2b…`, `RESULT_MANIFEST.md` `6f637635…` — all identical. **No campaign 67–82 file was
+opened, read, hashed or counted.** No model was retrained, recalibrated, re-banded or retuned;
+no threshold, feature, label or abstention rule changed; no one-look result was recomputed.
+
+**NOT DONE, DELIBERATELY.** Not merged into `main`. Not emailed, not submitted, not published.
+The submission email exists as a draft with no recipient address.
+
+**FOR VEDAVIT.** The two files are in `stage4/submission_final/`. The one-page cheat sheet and
+the 3–5 minute demo script are in `submission_final/qa/` and inside the package under
+`stage4/sentinel_product/presentation/`.

@@ -1,5 +1,17 @@
 # C22 veNTUre Stage 4 — final submission scaffold
 
+> ## ⚠️ SUPERSEDED — historical planning document
+>
+> **The finished report exists.** It is
+> `stage4/submission_final/C22_Stage4_Final_Report_Vedavit_Dave.pdf`, with its editable source
+> in `stage4/submission_final/report_source/`.
+>
+> This scaffold is preserved as the record of how the report was planned before the one-look
+> run. Its `[AFTER RUN]` placeholders were filled from the actual results; its PART 2 describes
+> the earlier "Behavioural Risk and Fade Decision Engine" framing, which the submission
+> replaced with **C22 Sentinel — Behavioural Risk Early Warning and Campaign Intelligence**
+> after the fade gate failed. Do not write from this file.
+
 **Stage 5 has been removed. Stage 4 is the final competition submission, followed directly by
 judging.** There is no later stage in which to integrate anything, so both graded deliverables
 must stand on their own now.

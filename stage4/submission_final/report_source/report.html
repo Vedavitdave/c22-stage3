@@ -1,0 +1,771 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<title>C22 Sentinel — Stage 4 Final Report</title>
+<link rel="stylesheet" href="style.css"></head><body>
+<div class="title-block">
+  <div class="t">C22 Sentinel</div>
+  <div class="s">Behavioural Risk Early Warning and Campaign Intelligence</div>
+  <div class="a">Vedavit Amit Dave &middot; Solo entry 7 &middot; NTU veNTUre 2026<br>
+  C22 Pte Ltd &middot; Stage 4 final submission &middot; 17 September 2026</div>
+</div>
+<div class="cover-card">
+  <p><strong>What this is.</strong> A behavioural risk early-warning layer that ranks C22
+  accounts by breach risk <em>during</em> a campaign, explains every score, and afterwards
+  reports honestly whether its warnings actually warned. It runs alongside C22's automatic
+  max-drawdown enforcement and changes nothing about any account.</p>
+  <p><strong>What validated.</strong> One authorised evaluation on the sealed campaigns
+  67&ndash;82: PR-AUC <strong>0.6039</strong> against a corrected hand-built baseline of
+  0.5250 &mdash; a difference of +0.0790 with a person-clustered 95% CI of [+0.0591, +0.0984]
+  that excludes zero. Breach-proxy rates rise monotonically from 26.5% in Green to 69.3% in
+  Critical.</p>
+  <p><strong>What failed.</strong> The locked fade gate failed its confirmatory test
+  (&minus;$5.84/lot, CI spanning zero); a follow-up sprint rejected two further candidates;
+  personalisation was rejected in all four configurations. <strong>No fade strategy is
+  proposed for use.</strong></p>
+  <p><strong>The honest limit.</strong> Roughly 30&ndash;38% of Red/Critical alerts arrived too
+  late to act on, and the median Critical warning was about six minutes.</p>
+  <p><strong>The ask.</strong> A two-week shadow pilot, comparing Sentinel's warnings against
+  C22's official breach record &mdash; the one input this research has never had.</p>
+  <p class="status"><strong>Status: validated prototype ready for C22 shadow-mode
+  evaluation.</strong> Not production, not deployed.</p>
+</div>
+<div class="pagebreak"></div>
+<h1 id="a.-executive-summary">A. Executive summary</h1>
+<p>C22’s platform already detects a max-drawdown breach <strong>when it happens</strong>, automatically and instantly. What it does not have is a ranked, explained view of <strong>which accounts are heading there while the campaign is still running</strong> — even though the information needed to work that out is already in the trade feed.</p>
+<p><strong>C22 Sentinel</strong> is that layer. It ranks accounts by breach risk during a campaign, shows what is driving each score, and after the campaign closes reports honestly whether those warnings actually warned. It runs on C22’s own machine, changes nothing about any account, and never decides whether a breach occurred.</p>
+<h3 id="what-validated">What validated</h3>
+<p>One authorised evaluation on the sealed campaigns 67–82, under a protocol locked before the data was opened, on 26,751 scored trades from 31,498:</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<tbody>
+<tr class="odd">
+<td>Sentinel PR-AUC</td>
+<td><strong>0.6039</strong></td>
+</tr>
+<tr class="even">
+<td>Corrected hand-built baseline</td>
+<td>0.5250</td>
+</tr>
+<tr class="odd">
+<td>Difference</td>
+<td><strong>+0.0790</strong>, 95% person-clustered CI <strong>[+0.0591, +0.0984]</strong> — excludes zero</td>
+</tr>
+<tr class="even">
+<td>An uninformative ranking would score</td>
+<td>≈0.431, the base rate</td>
+</tr>
+<tr class="odd">
+<td>Breach-proxy rate, Green → Critical</td>
+<td>26.5% → 42.8% → 53.6% → <strong>69.3%</strong> (≈2.6×, monotone)</td>
+</tr>
+<tr class="even">
+<td>Warning before the event, Red-or-above</td>
+<td><strong>62.4%</strong> of breaching accounts, median ≈23 minutes</td>
+</tr>
+<tr class="odd">
+<td>Returning vs first-appearance PR-AUC</td>
+<td>0.6170 vs 0.5628 — the ordering was <strong>predicted before the seal opened</strong></td>
+</tr>
+</tbody>
+</table>
+<h3 id="what-failed-stated-plainly">What failed, stated plainly</h3>
+<ul>
+<li>The <strong>locked fade gate</strong> failed its single confirmatory test: <strong>−$5.84 per lot</strong>, 95% CI [−15.46, +4.30], positive in 6 of 16 campaigns against 11 required. <strong>No fade strategy is proposed for use.</strong></li>
+<li>A follow-up <strong>direction-aware fade sprint</strong> pre-registered two candidates and <strong>rejected both</strong> on development data.</li>
+<li><strong>Personalisation</strong> was tested in four configurations and rejected every time.</li>
+</ul>
+<p>None of these is proof that no behavioural edge exists. Each is a failure to validate at that design’s power, and the report says so wherever the result appears.</p>
+<h3 id="the-honest-limitation">The honest limitation</h3>
+<p>Roughly <strong>30–38% of Red/Critical alerts arrived too late to act on</strong>, and the median Critical warning was about <strong>six minutes</strong>. Any intervention has to fit inside that constraint, or target the earlier Red band instead.</p>
+<h3 id="what-c22-could-use-it-for">What C22 could use it for</h3>
+<p>Review prioritisation, warning timing, and behavioural and campaign intelligence. <strong>No financial saving, retained customer or prevented breach is claimed</strong> — nothing has been intervened on, so no such effect has been measured.</p>
+<h3 id="recommended-next-step">Recommended next step</h3>
+<p>A <strong>two-week shadow pilot</strong>: Sentinel scores live campaigns alongside enforcement and changes nothing. Afterwards, compare its warnings against <strong>C22’s official automatic breach record</strong> — the one input this research has never had, since validation used a realised-equity proxy. Only if that comparison holds should any intervention be discussed, under separate governance.</p>
+<h1 id="b.-the-business-problem">B. The business problem</h1>
+<h2 id="what-c22-has-today">What C22 has today</h2>
+<p>C22 B-books client XAUUSD trades under a $5,000 starting balance with a 4% max-drawdown rule. Enforcement is <strong>automatic</strong>: when an account breaches, the platform acts. After the campaign, the desk can review what happened.</p>
+<p>That system is correct, and Sentinel does not touch it. But it has a structural property worth naming: <strong>it is a detector, not a forecaster.</strong> It tells C22 that an account has breached, at the moment the account breaches. Between a participant’s first oversized revenge trade and the breach itself, the platform is silent, even though every trade in that sequence has already been recorded.</p>
+<h2 id="what-sentinel-adds">What Sentinel adds</h2>
+<p>Two things, and only two.</p>
+<p><strong>A ranked, explained early-warning queue while the campaign runs.</strong> One row per account, Critical first, with the arithmetic that produced each score and a plain-language description of what the trader is doing. Alerts fire on the upward crossing into Red or Critical, so an account sitting in Critical for forty trades produces one alert, not forty.</p>
+<p><strong>Structured post-campaign learning.</strong> Once the campaign closes, the same engine replays it and asks whether the warnings warned — measured in accounts, against the outcome — and describes what the high-risk accounts were doing when their risk turned.</p>
+<figure>
+<img src="assets/fig4_workflow.png" alt="How Sentinel fits alongside C22’s existing enforcement." />
+<figcaption aria-hidden="true">How Sentinel fits alongside C22’s existing enforcement.</figcaption>
+</figure>
+<h2 id="where-the-value-plausibly-is">Where the value plausibly is</h2>
+<p>Three channels, stated as hypotheses the pilot would test, not as measured effects.</p>
+<p><strong>Review prioritisation.</strong> A desk that can only look at a handful of accounts per campaign currently has no principled ordering. Sentinel supplies one whose top band hit the breach proxy at 69.3% against 26.5% in the bottom band — a 2.6× separation on unseen data.</p>
+<p><strong>Warning timing.</strong> For 62.4% of breaching account-campaigns, a Red-or-above warning existed before the proxy event, with a median of about three trades’ notice. Whether three trades is enough time to do anything useful is an operational question C22 is better placed to answer than I am.</p>
+<p><strong>Behavioural and campaign intelligence.</strong> The failure-pathway view describes which behaviour combinations were present when risk turned. That is input to rule design — position-size limits, cooling-off structures, education — which is explicitly part of the challenge brief.</p>
+<h2 id="what-is-deliberately-not-claimed">What is deliberately not claimed</h2>
+<p>No financial saving. No retained customers. No prevented breaches. No causal explanation of why a participant fails. Sentinel has never been allowed to act on anything, so no outcome has been changed and none is claimed. The pilot document supplies a value <em>framework</em> C22 can populate with its own exposure, review-cost and retention figures; the structure is mine, the numbers must be C22’s.</p>
+<h1 id="c.-the-research-journey-and-the-models-explored">C. The research journey, and the models explored</h1>
+<p>The corrections in this project were more valuable than the headline results, so they are reported in order rather than tidied away.</p>
+<h2 id="stage-1-description">Stage 1 — description</h2>
+<p>The client cohort loses money. Roughly <strong>96% of the loss was commission</strong> and roughly <strong>4% was directional</strong>. Descriptive only, and not a predictive claim — but it set the frame: the exploitable quantity, if any, is behavioural rather than a price-direction edge.</p>
+<h2 id="stage-2-nine-signals-and-the-audit-that-removed-eight">Stage 2 — nine signals, and the audit that removed eight</h2>
+<p>Nine candidate fade signals were engineered. A later audit found that <strong>eight of the nine were inflated by close-time leakage</strong>: <code>slPrice</code> and <code>tpPrice</code> had been used as though known at order time, when the supplied fields reflect information available only once the trade closes. <strong>43.5% of stopped trades closed <em>at</em> the stop</strong>, which is what made the leak so productive.</p>
+<p>The headline was withdrawn. One admissible pattern survived — conditional sizing behaviour:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>condition</th>
+<th>effect</th>
+<th>n</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>≥2.5× size escalation after a <strong>loss</strong></td>
+<td>≈ <strong>+$35.83/lot</strong> to the fade side</td>
+<td>1,403</td>
+</tr>
+<tr class="even">
+<td>the same escalation after a <strong>win</strong></td>
+<td>≈ −$52.15/lot</td>
+<td>1,249</td>
+</tr>
+<tr class="odd">
+<td>difference</td>
+<td>≈ $87.98/lot; reversal in 24 of 34 campaigns, sign-test p = 0.024</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>The after-loss cell’s own interval was <strong>[−$4.04, +$73.90]</strong> — so the positive cell was never independently conclusive, and was treated as motivation for a fresh test rather than a result.</p>
+<h2 id="stage-3-pre-registration-and-an-underpowered-failure">Stage 3 — pre-registration, and an underpowered failure</h2>
+<p>Stage 3 rebuilt the SL/TP habits using only trades that had closed strictly before the current trade opened, locked the specification, trained on campaigns 33–52 and opened 53–66 once.</p>
+<p>The primary test <strong>failed</strong>: 488 of 21,355 trades selected (2.29% coverage), <strong>−$3.54/lot</strong>, 95% account-clustered CI [−66.84, +58.20], Holm-adjusted p = 1.0000, positive in 7 of 14 campaigns against 9 required. The shipped Stage 3 policy was <code>NO_ACTION</code> for every trade.</p>
+<p>The reason matters more than the verdict: the primary MDE was <strong>≈$229/lot at 80% power</strong> against an expected effect an order of magnitude smaller. <strong>The design could not have detected the effect it was looking for.</strong> C22’s feedback agreed, and added the suggestion this whole submission grew out of: re-scope to a loss-state size gate at 10–15% coverage, and turn the habit reconstruction into a <strong>risk-desk breach score</strong> rather than forcing it to serve as a binary fade signal.</p>
+<h2 id="stage-4-what-was-built-and-what-was-rejected">Stage 4 — what was built, and what was rejected</h2>
+<p><strong>The loss-state fade gate (P4).</strong> Re-scoped as C22 suggested: <code>prior_loss == 1 AND size_ratio &gt; 1.3</code>, calibrated on 33–66 to ~12.4% coverage, with the MDE computed <strong>before</strong> any outcome was opened. Section E reports its confirmatory result.</p>
+<p><strong>Sentinel.</strong> The habit reconstruction rebuilt as a breach-risk ranking. Four variants were walk-forward evaluated on campaigns 33–66; SPR-A3 was selected on development PR-AUC 0.5890 against a hand-score baseline of 0.5164, with monotone bands in every variant.</p>
+<p><strong>Personalisation — rejected.</strong> Four configurations adding person-level history were tested on development data. ΔPR-AUC came out −0.0092, −0.0096, <strong>+0.0002</strong> and −0.0087; all four failed the pre-registered promotion criteria, and all four got worse after dropping the best three campaigns. The frozen model is therefore <strong>campaign-local</strong>: it needs no person history and has no cold-start penalty beyond abstention.</p>
+<p><strong>The direction-aware fade sprint — both candidates rejected.</strong> After the one-look run, one strictly bounded exploratory sprint tested whether adding market-direction features could rescue a fade rule, on development campaigns 33–66 only:</p>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 10%" />
+<col style="width: 13%" />
+<col style="width: 13%" />
+<col style="width: 13%" />
+<col style="width: 10%" />
+<col style="width: 13%" />
+<col style="width: 13%" />
+<col style="width: 13%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>candidate</th>
+<th style="text-align: right;">n</th>
+<th style="text-align: right;">coverage</th>
+<th style="text-align: right;">$/lot</th>
+<th>95% CI</th>
+<th style="text-align: right;">Holm p</th>
+<th style="text-align: right;">MDE(80%)</th>
+<th style="text-align: right;">criteria failed</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>F1 directional linear</td>
+<td style="text-align: right;">4,476</td>
+<td style="text-align: right;">13.1%</td>
+<td style="text-align: right;"><strong>+0.13</strong></td>
+<td>[−16.55, +16.94]</td>
+<td style="text-align: right;">0.9860</td>
+<td style="text-align: right;">24.02</td>
+<td style="text-align: right;">5 of 11</td>
+</tr>
+<tr class="even">
+<td>F2 nonlinear + Sentinel</td>
+<td style="text-align: right;">2,671</td>
+<td style="text-align: right;">7.8%</td>
+<td style="text-align: right;"><strong>−12.91</strong></td>
+<td>[−41.59, +14.23]</td>
+<td style="text-align: right;">0.7170</td>
+<td style="text-align: right;">39.92</td>
+<td style="text-align: right;">6 of 11</td>
+</tr>
+</tbody>
+</table>
+<p>Neither beat the already-failed P4 gate on a paired comparison. One detail is worth keeping: F1’s largest standardised coefficient was on the side-aligned 15-minute return — the model did find the quantity the sprint was built to test most informative, and it still produced no economic edge.</p>
+<h2 id="why-these-were-stopped-and-what-that-does-not-mean">Why these were stopped, and what that does not mean</h2>
+<p>Each rejected line was stopped because it <strong>failed a test declared in advance</strong>, not because it looked unpromising. That is the point of pre-registration: the rule for stopping was fixed before the answer was known.</p>
+<p>What none of it establishes is that no exploitable behavioural edge exists in this cohort. The fade MDEs were <strong>$18–$40 per lot</strong> depending on the design; a real $5/lot edge would have been invisible to every one of them. The honest summary is: <em>these specific rules, at these coverages, at these powers, did not validate.</em></p>
+<h1 id="d.-the-model-and-how-it-was-validated">D. The model, and how it was validated</h1>
+<h2 id="what-the-frozen-model-is">What the frozen model is</h2>
+<p>A <strong>regularised logistic regression with balanced class weights</strong>, 18 features, trained on development campaigns 33–66 and evaluated <strong>once</strong> on campaigns 67–82 under the locked protocol.</p>
+<p>It is used <strong>directly, with no calibration layer</strong>. That is deliberate: balanced class weights inflate the predicted values, so rather than dress them up as probabilities, the output is treated as a <strong>ranking</strong> and the bands are defined by development quantiles. (The frozen Platt mapping that appears in the Stage 4 evidence belongs to the <strong>corrected hand-score baseline</strong> — it was scaled on training campaigns only so the hand score, which emits points rather than probabilities, could be compared with Sentinel on a like-for-like probability and Brier footing. It is not part of Sentinel.)</p>
+<h2 id="what-it-predicts-and-what-it-does-not">What it predicts, and what it does not</h2>
+<p>The target is a <strong>realised-equity breach proxy</strong>: account-campaign realised equity falling below $4,800 at some point <strong>after</strong> the trade opens. That is what can be reconstructed from trade data.</p>
+<p><strong>It is not C22’s official platform breach event.</strong> Only realised close-to-close P&amp;L is observable, so a float-through-and-recover is invisible to it, and breached accounts stop trading, which truncates the panel precisely at the moment of interest. Replacing the proxy with C22’s official record is the single most valuable thing the pilot would do.</p>
+<h2 id="the-features-and-the-timing-rules-that-keep-them-admissible">The features, and the timing rules that keep them admissible</h2>
+<p>The 18 features cover position sizing relative to the account’s own history, prior-loss state and streaks, equity and drawdown consumed, the trader’s stop-loss and take-profit geometry reconstructed from resolved trades, and market volatility. The dominant driver is <strong>drawdown consumed</strong>, followed by equity at open and the trader’s stop-loss habits — the model is largely reading <em>how much room is left, and how the account is behaving with it</em>.</p>
+<p>Three timing rules make that admissible:</p>
+<ol type="1">
+<li><strong>Historical outcomes only when the historical trade closed strictly before the current trade opened.</strong> Equal timestamps are not earlier and are excluded; trade IDs are never a tie-break.</li>
+<li><strong>Two deliberately different clocks.</strong> Prior lot mean runs on the <em>open</em> clock — what was visible when the trade opened. Prior-loss state and the stop counters run on the <em>close</em> clock — only resolved history.</li>
+<li><strong>Completed market bars only.</strong> A bar is visible to a trade at time <em>t</em> only when <code>t_bar + 1 min ≤ t</code>. The in-progress minute is never used.</li>
+</ol>
+<h2 id="the-scoring-boundary-guard-executed-rather-than-declared">The scoring-boundary guard, executed rather than declared</h2>
+<p>C22’s Stage 3 feedback noted that the frozen confirmatory notebook <em>declared</em> a current-field allow-list assertion without running it. In this product the guard <strong>executes on every scoring run</strong> and fails closed on the <strong>presence</strong> of a banned column, not its use:</p>
+<blockquote>
+<p>every current-trade outcome field (<code>profit</code>, <code>netProfit</code>, <code>reverseProfit</code>, <code>closePrice</code>, <code>closeDateTime</code>, <code>durationSec</code>, <code>slPrice</code>, <code>tpPrice</code>, <code>commission</code>, <code>swap</code>), every identity field, and every compliance field.</p>
+</blockquote>
+<p>A frame carrying any of them raises before the scorer sees it. Four SHA-256 hashes — the model block, the artefact’s self-hash, the artefact file and the scorer source — are verified before every run; a mismatch raises before a single score exists.</p>
+<h2 id="identity-used-for-clustering-never-as-a-predictor">Identity: used for clustering, never as a predictor</h2>
+<p>C22 confirmed that <strong>account IDs are randomly reassigned each campaign</strong>, so an account ID cannot carry identity across one. Email links individuals; 31,483 of 31,498 trade rows (99.95%) were matched to a person, across 2,041 distinct persons and 4,746 campaign-accounts. That matching was computed <strong>before any outcome column was opened</strong>.</p>
+<p>Identity is used for exactly two things: <strong>person-clustered confidence intervals</strong>, and the returning-versus-first-appearance cohort split. It is <strong>never a model input</strong>, and a test asserts that scores, bands, drivers and transitions are bit-identical with and without every identity file.</p>
+<h2 id="abstention">Abstention</h2>
+<p><code>n_prior_closed_campaign == 0</code> produces <strong>ABSTAIN</strong> — the account has no resolved history yet, so the model declines to rank it. On the holdout this was <strong>15.07%</strong> of rows (development: 17.55%).</p>
+<p><strong>ABSTAIN is not Green.</strong> Abstained rows hit the breach proxy at <strong>42.24%</strong> against a 43.08% base rate — statistically indistinguishable from the population. An abstention is an absence of information, never a clean record.</p>
+<h1 id="e.-results-and-the-limits-that-qualify-them">E. Results, and the limits that qualify them</h1>
+<p>Every figure in this section comes from the single authorised evaluation of campaigns 67–82. The seal is spent; these numbers are fixed and are not recomputed by the product.</p>
+<h2 id="the-primary-comparison">The primary comparison</h2>
+<figure>
+<img src="assets/fig2_comparison.png" alt="Sentinel against the corrected hand-built baseline. PR-AUC is a ranking measure: an uninformative ranking scores at the base rate (0.431), a perfect one scores 1.0." />
+<figcaption aria-hidden="true">Sentinel against the corrected hand-built baseline. PR-AUC is a ranking measure: an uninformative ranking scores at the base rate (0.431), a perfect one scores 1.0.</figcaption>
+</figure>
+<p>Sentinel <strong>0.6039</strong> against the corrected hand score <strong>0.5250</strong>, a difference of <strong>+0.0790</strong> with a person-clustered 95% CI of <strong>[+0.0591, +0.0984]</strong> over 1,776 person clusters. An account-clustered sensitivity check over 3,967 clusters gives [+0.0581, +0.0980]. Both exclude zero. The pre-registered criterion — PR-AUC ≥ 0.55 <strong>and</strong> strictly above the corrected hand score — was met on both limbs.</p>
+<p><strong>Read this as a moderate, real improvement in ranking quality</strong>, not as a large one. It is 0.17 of the distance from an uninformative ranking to a perfect one. The comparator is not a straw man: the corrected hand score is the Stage 3 habit reconstruction rebuilt without the leakage, i.e. the best thing available before Sentinel existed.</p>
+<p>Development PR-AUC was 0.5890; the holdout came out slightly <strong>above</strong> development, at 0.6039. That is reported as it happened rather than smoothed over.</p>
+<h2 id="band-separation">Band separation</h2>
+<figure>
+<img src="assets/fig1_bands.png" alt="Observed breach-proxy rate by frozen band." />
+<figcaption aria-hidden="true">Observed breach-proxy rate by frozen band.</figcaption>
+</figure>
+<p>Monotone across all four bands, with the Green and Critical intervals well separated. Critical carries 16.7% of scored trades at a 69.3% proxy rate and <strong>0.44 false alerts per breach caught</strong>; Green carries 37.8% at 26.5%.</p>
+<p><strong>This is trade-level discrimination.</strong> It says the ranking sorts trades by eventual outcome. It does not, by itself, say anything about whether a <em>desk</em> gets a useful warning — that is the next question, with a different denominator.</p>
+<h2 id="warning-usefulness-a-different-population-and-the-real-limit">Warning usefulness — a different population, and the real limit</h2>
+<figure>
+<img src="assets/fig3_warning.png" alt="Warning usefulness, counted in account-campaigns." />
+<figcaption aria-hidden="true">Warning usefulness, counted in account-campaigns.</figcaption>
+</figure>
+<p>Of the <strong>2,005 breaching account-campaigns</strong>, 62.4% had a Red-or-above warning before the proxy event, with a median of 3 trades’ notice (≈23 minutes). Critical is sharper and later: 40.4% recall, median 2 trades (≈6 minutes).</p>
+<p>And the limitation, stated beside the finding rather than in an appendix: <strong>30.0% of Red alerts and 38.1% of Critical alerts fired <em>after</em> the proxy event.</strong> Those alerts are real but retrospective. A product that reported only the 62.4% would be telling half the story.</p>
+<h2 id="cohorts-supporting-evidence-not-a-personalisation-result">Cohorts — supporting evidence, not a personalisation result</h2>
+<table>
+<thead>
+<tr class="header">
+<th>cohort</th>
+<th style="text-align: right;">n (scored rows)</th>
+<th style="text-align: right;">PR-AUC</th>
+<th style="text-align: right;">development expectation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>returning person</td>
+<td style="text-align: right;">20,465</td>
+<td style="text-align: right;"><strong>0.6170</strong></td>
+<td style="text-align: right;">0.6141</td>
+</tr>
+<tr class="even">
+<td>first appearance</td>
+<td style="text-align: right;">6,274</td>
+<td style="text-align: right;"><strong>0.5628</strong></td>
+<td style="text-align: right;">0.5493</td>
+</tr>
+</tbody>
+</table>
+<p>The development expectation was written into the pre-run template <strong>before the seal opened</strong>, with the explicit instruction that <em>“if returning does not score highest here, that is a finding to report, not a number to explain away.”</em> It did score highest, and close to the predicted value.</p>
+<p><strong>What this supports:</strong> the model is reading something stable across populations rather than fitting noise. <strong>What it does not support:</strong> any causal claim, and any claim that personalisation works — personalisation was tested separately and rejected in all four configurations.</p>
+<h2 id="the-fade-gate-a-confirmatory-failure">The fade gate — a confirmatory failure</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<tbody>
+<tr class="odd">
+<td>rule</td>
+<td><code>prior_loss == 1 AND size_ratio &gt; 1.3</code></td>
+</tr>
+<tr class="even">
+<td>selected</td>
+<td>3,915 trades (12.43% coverage), 481 accounts, 1,228.54 lots</td>
+</tr>
+<tr class="odd">
+<td>lot-weighted effect</td>
+<td><strong>−$5.84/lot</strong></td>
+</tr>
+<tr class="even">
+<td>95% CI</td>
+<td><strong>[−15.46, +4.30]</strong></td>
+</tr>
+<tr class="odd">
+<td>p</td>
+<td>0.2554</td>
+</tr>
+<tr class="even">
+<td>campaigns positive</td>
+<td><strong>6 of 16</strong>, required 11</td>
+</tr>
+<tr class="odd">
+<td>verdict</td>
+<td><strong>FAIL</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The hurdle was exactly zero, because <code>reverseProfit</code> is already net of the master spread, C22’s execution spread and C22’s commission — the $7/lot is inside the number and is never subtracted twice. The projected MDE at 80% power was <strong>$27.93/lot</strong>; the observed point estimate is −$5.84 with an interval spanning roughly ±$10.</p>
+<p><strong>This is a null at this design’s power, not proof that no edge exists.</strong> No fade decision is active anywhere in the product, and the shipped policy takes no trading action.</p>
+<h2 id="identity-review-a-descriptive-finding-carrying-no-verdict">Identity review — a descriptive finding, carrying no verdict</h2>
+<p>Because identity was reconstructed for clustering, one further observation fell out of the same matching, and is reported here because C22 would want to know:</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<tbody>
+<tr class="odd">
+<td>people associated with more than one account within a single campaign</td>
+<td><strong>16</strong></td>
+</tr>
+<tr class="even">
+<td>person-campaign blocks</td>
+<td>21</td>
+</tr>
+<tr class="odd">
+<td>campaign-accounts flagged</td>
+<td>48 (24 of which actually traded)</td>
+</tr>
+<tr class="even">
+<td>maximum accounts associated with one person in a campaign</td>
+<td>5</td>
+</tr>
+<tr class="odd">
+<td>campaigns in which this appears</td>
+<td>11 of 16</td>
+</tr>
+</tbody>
+</table>
+<p><strong>These are review flags pending C22 policy interpretation. They are not proven compliance breaches, and they are not proof of simultaneous account use.</strong> Retries, replacements and administrative duplicates are indistinguishable from prohibited parallel accounts in this data, and only C22 can say which rule applies. The product surfaces the flag with that exact wording, never a stronger one, and the flag <strong>cannot change any score, band or validation metric</strong> — a test asserts it.</p>
+<p>No email address appears in any output. The flag carries an opaque <code>REVIEW-nnnn</code> reference and nothing else.</p>
+<h2 id="what-the-limitations-add-up-to">What the limitations add up to</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>finding</th>
+<th>the limit that qualifies it</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>PR-AUC 0.6039, CI excludes zero</td>
+<td>a ranking measure against a 0.431 base rate; a moderate improvement, on one evaluation</td>
+</tr>
+<tr class="even">
+<td>Bands separate 2.6×</td>
+<td>trade-level discrimination, not warning usefulness</td>
+</tr>
+<tr class="odd">
+<td>62.4% Red recall before the event</td>
+<td>30–38% of alerts still fired too late; median Critical warning ≈6 minutes</td>
+</tr>
+<tr class="even">
+<td>Cohort ordering replicated</td>
+<td>supporting evidence only; personalisation was rejected</td>
+</tr>
+<tr class="odd">
+<td>15.07% abstention</td>
+<td>those rows breach at the base rate — unknown, never safe</td>
+</tr>
+<tr class="even">
+<td>Target is the realised-equity proxy</td>
+<td><strong>not</strong> C22’s official breach event; closing that gap is the pilot’s main job</td>
+</tr>
+</tbody>
+</table>
+<h1 id="f.-the-runnable-product">F. The runnable product</h1>
+<p>All screenshots below are <strong>the real dashboard on synthetic data</strong> — invented campaign 99, <code>SYNTH-</code> account identifiers, RFC 2606 documentation email domains. No real trading record appears in any of them. Nothing is mocked: every image was captured from the shipped package running in a clean environment built from its own pinned requirements.</p>
+<h2 id="two-modes-three-interfaces-one-frozen-model">Two modes, three interfaces, one frozen model</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>mode</th>
+<th>when</th>
+<th>question</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Live shadow</strong></td>
+<td>campaign running, with an <code>as_of</code> cutoff</td>
+<td>which accounts are at risk now, and why?</td>
+</tr>
+<tr class="even">
+<td><strong>Post-campaign evaluation</strong></td>
+<td>campaign closed</td>
+<td>did the warnings actually warn?</td>
+</tr>
+</tbody>
+</table>
+<p>The same engine sits behind a <strong>Python API</strong>, a <strong>command-line runner</strong> and a <strong>local Streamlit dashboard</strong>. No interface computes a model number of its own.</p>
+<p><strong>Live mode is a contract, not a filter.</strong> Setting a cutoff drops trades opened after it <em>and</em> blanks the profit, close price, close time and duration of every trade that had not closed by it — so nothing on screen can have been computed from something that had not happened yet. Outcome-dependent results are then reported as <em>NOT AVAILABLE UNTIL CAMPAIGN CLOSE</em>: <strong>withheld, never zeroed.</strong></p>
+<h2 id="live-shadow-queue">1 · Live shadow queue</h2>
+<figure>
+<img src="assets/post_1_live_crop.png" alt="One row per account, Critical first. The caveat bar is permanent, not dismissible." />
+<figcaption aria-hidden="true">One row per account, Critical first. The caveat bar is permanent, not dismissible.</figcaption>
+</figure>
+<p>Six accounts, two Critical, one abstaining. Alerts fire on the upward crossing only. The score column is <em>named</em> “ranking score (not a probability)” because a column header is where that mistake actually gets made.</p>
+<p><strong>Model drivers and context flags are kept apart.</strong> The drivers are the arithmetic — standardised feature value × frozen coefficient, reconciling to the model’s logit within a tolerance recorded on every run. The context flags describe the trader: <em>came off a loss, sized up 2.5× vs own average, 282% of allowance used, rarely sets a stop</em>. A flag can be true while contributing almost nothing to that row’s score, and merging the two is how a desk ends up defending a number with a reason that did not produce it.</p>
+<h2 id="account-risk-journey">2 · Account risk journey</h2>
+<figure>
+<img src="assets/post_2_account_crop.png" alt="Every trade scored as it would have been scored at its own opening time." />
+<figcaption aria-hidden="true">Every trade scored as it would have been scored at its own opening time.</figcaption>
+</figure>
+<p>Dotted lines are the frozen band thresholds; open circles are alerts; the dashed vertical line is the breach proxy. <strong>The gap between the first circle and that line is the warning time the product exists to create.</strong></p>
+<h2 id="campaign-evaluation-and-what-live-mode-refuses-to-show">3 · Campaign evaluation — and what live mode refuses to show</h2>
+<figure>
+<img src="assets/live_3_campaign_crop.png" alt="Live shadow mode. The evaluation tab is deliberately empty." />
+<figcaption aria-hidden="true">Live shadow mode. The evaluation tab is deliberately empty.</figcaption>
+</figure>
+<p>In post-campaign mode this tab reports warning coverage, late alerts, false alerts per proxy caught and median lead time, counted in accounts, with every account placed in exactly one bucket. In live mode it is blank on purpose, and the account review beneath it drops its outcome columns rather than filling them in. The distinction between <em>not yet known</em> and <em>did not happen</em> is enforced in the data structures, not just the copy: <code>breach_proxy_hit</code> is null, never <code>False</code>.</p>
+<h2 id="failure-pathways">4 · Failure pathways</h2>
+<figure>
+<img src="assets/post_4_failure_crop.png" alt="Declared behavioural conditions at each account’s first high-risk trade." />
+<figcaption aria-hidden="true">Declared behavioural conditions at each account’s first high-risk trade.</figcaption>
+</figure>
+<p>Five declared conditions and their pairs, evaluated at the moment risk first turned. Descriptive and not causal — they describe what the population did, which is what rule design needs.</p>
+<h2 id="cohort-comparison-and-the-completeness-rule">5 · Cohort comparison, and the completeness rule</h2>
+<figure>
+<img src="assets/post_5b_cohort_crop.png" alt="The validated cohort, shown only when the complete observable history is supplied." />
+<figcaption aria-hidden="true">The validated cohort, shown only when the complete observable history is supplied.</figcaption>
+</figure>
+<p>The validated returning/first-appearance split is defined against C22’s <strong>complete</strong> observable history — every campaign from 33 through C−1. Absence from a partial window does not establish a first appearance: if a participant traded in a campaign that was not supplied, that label would simply be wrong.</p>
+<p>So the product emits the validated labels <strong>only</strong> when the full window is present, as above. With a partial history it emits weaker labels — <em>observed previously in supplied history</em> and <em>history incomplete — prior appearance unknown</em> — names the missing campaigns on screen, and withholds the validated cohort evidence entirely rather than printing it beside labels it does not describe.</p>
+<h2 id="model-health-and-evidence">6 · Model health and evidence</h2>
+<figure>
+<img src="assets/post_6_model_crop.png" alt="Hash verification, guard outcomes and band-mix drift." />
+<figcaption aria-hidden="true">Hash verification, guard outcomes and band-mix drift.</figcaption>
+</figure>
+<p>Four hashes, four guards, the observed band mix against the development design, and feature missingness. A drifted mix is reported as <strong>a finding about the population, not a reason to move a threshold</strong> — the bands are frozen.</p>
+<h2 id="fail-closed-behaviour">7 · Fail-closed behaviour</h2>
+<figure>
+<img src="assets/post_8_refusal_crop.png" alt="A file with a missing column is refused, with no partial scores." />
+<figcaption aria-hidden="true">A file with a missing column is refused, with no partial scores.</figcaption>
+</figure>
+<p>Schema errors, unparseable timestamps, unrecognised <code>side</code> values and campaign ambiguity all refuse. A file the product does not understand is scored <strong>not at all</strong>, rather than scored wrongly.</p>
+<h2 id="how-it-was-verified">How it was verified</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>check</th>
+<th>result</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>product test suite</td>
+<td><strong>168 passed, 0 failed</strong></td>
+</tr>
+<tr class="even">
+<td>fresh-environment proof (API, CLI, demo, dashboard, all seven tabs both modes, breach-proxy marker, fail-closed refusal, undeclared-import scan, score digest)</td>
+<td><strong>12 of 12 passed</strong></td>
+</tr>
+<tr class="odd">
+<td>shipped-package smoke test, from a clean extraction outside the repository</td>
+<td><strong>15 of 15 passed</strong></td>
+</tr>
+<tr class="even">
+<td>canonical synthetic score digest, unchanged since the pre-correction commit</td>
+<td><code>a8a2741a…</code></td>
+</tr>
+</tbody>
+</table>
+<p>Runtime pinned to <strong>Python 3.10.12</strong> with exact package versions — the interpreter the frozen model was validated on, per the immutable one-look record.</p>
+<h1 id="g.-business-rollout">G. Business rollout</h1>
+<h2 id="the-pilot">The pilot</h2>
+<p><strong>Two weeks of shadow scoring. Nothing about account treatment changes.</strong></p>
+<p>Sentinel was validated against a realised-equity proxy because that is the only outcome reconstructible from trade data. C22 holds the real event. <strong>The pilot’s central act is to replace the proxy with C22’s official automatic breach record and recompute the same numbers.</strong></p>
+<h3 id="what-c22-supplies">What C22 supplies</h3>
+<ol type="1">
+<li>Campaign User Trades files, as already produced.</li>
+<li>The M1 XAUUSD market file covering those campaigns.</li>
+<li><strong>The official automatic breach record and timestamp</strong> per account-campaign — the one input the research has never had.</li>
+<li>Optionally, User Data for the current campaign and earlier ones, for the cohort split.</li>
+</ol>
+<h3 id="integration-effort-and-ownership">Integration effort and ownership</h3>
+<p>Sentinel is a <strong>stateless batch scorer</strong>. A scheduled run per campaign, or every fifteen minutes during a live one, is the whole integration — no service to host, no database, no network access. It runs on a single machine with Python 3.10.12 and seven pinned packages.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<tbody>
+<tr class="odd">
+<td>engineering effort</td>
+<td>a scheduled job and a file path; no platform change</td>
+</tr>
+<tr class="even">
+<td>who runs it</td>
+<td>whoever already reviews campaigns; the dashboard needs no code</td>
+</tr>
+<tr class="odd">
+<td>who owns the model</td>
+<td>frozen and hash-verified — nobody can retune it without the check failing loudly</td>
+</tr>
+<tr class="even">
+<td>review workload</td>
+<td><strong>278 Critical alerts per campaign</strong> at validation volumes, before any triage; the queue is deduplicated to one row per account</td>
+</tr>
+<tr class="odd">
+<td>data leaving C22</td>
+<td>none — no network call exists in the application, and a test asserts it</td>
+</tr>
+</tbody>
+</table>
+<p>The alert-volume figure deserves emphasis because it is the most likely practical obstacle: Critical alone averaged 278.6 alerts per campaign across the sixteen. Whether that is workable, and at what triage threshold, is exactly what a shadow pilot measures.</p>
+<h2 id="pilot-measures">Pilot measures</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>KPI</th>
+<th>why it matters</th>
+<th>validation reference (proxy)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>official breach recall before the event</td>
+<td>does the warning arrive at all?</td>
+<td>Red 62.4%, Critical 40.4%</td>
+</tr>
+<tr class="even">
+<td>median lead time</td>
+<td>is there time to act?</td>
+<td>Red ≈23 min, Critical ≈6 min</td>
+</tr>
+<tr class="odd">
+<td>late-alert rate</td>
+<td>the honest failure mode</td>
+<td>30.0% / 38.1%</td>
+</tr>
+<tr class="even">
+<td>false alerts per breach caught</td>
+<td>what a warning costs</td>
+<td>Critical 0.44, Red 0.87</td>
+</tr>
+<tr class="odd">
+<td>unique Red/Critical accounts per campaign</td>
+<td>is the volume workable?</td>
+<td>counted in accounts</td>
+</tr>
+<tr class="even">
+<td>scoring coverage and abstention</td>
+<td>how much of the book can be ranked?</td>
+<td>15.07% abstained</td>
+</tr>
+<tr class="odd">
+<td>band separation on the official label</td>
+<td>does the ordering hold?</td>
+<td>2.6× Critical vs Green</td>
+</tr>
+<tr class="even">
+<td>returning vs first-appearance</td>
+<td>does the cohort ordering hold?</td>
+<td>0.6170 vs 0.5628</td>
+</tr>
+<tr class="odd">
+<td>schema and processing failure rate</td>
+<td>is the pipeline stable?</td>
+<td>a mid-programme column rename already caused one refusal</td>
+</tr>
+</tbody>
+</table>
+<h2 id="success-criteria-declared-in-advance">Success criteria, declared in advance</h2>
+<p>The pilot <strong>succeeds</strong> if, on C22’s official breach label: band ordering stays monotone; recall before the event for Red-or-above is materially above the base rate; the number of unique Red/Critical accounts per campaign is small enough for a desk to review; and the median lead time is long enough that some response is physically possible.</p>
+<p>It <strong>fails</strong> if the ordering does not hold on the official label, or the late-alert rate is so high that warnings are mostly retrospective, or alert volume is unworkable.</p>
+<p><strong>A failed pilot is a real outcome and should be reported as one.</strong> It would not invalidate the Campaigns 67–82 result; it would mean the proxy and the official event differ more than expected — which is itself worth knowing.</p>
+<h2 id="rollout-in-this-order">Rollout, in this order</h2>
+<ol type="1">
+<li>Shadow-score during campaigns, changing nothing about account treatment.</li>
+<li>Compare the warnings with C22’s official automatic breach records afterwards.</li>
+<li>Measure operational usefulness — coverage, lead time, late and false alerts.</li>
+<li><strong>Only then</strong> test a single intervention, under separate governance.</li>
+</ol>
+<p>Six intervention options are documented for step 4 — automated warning, cooling-off prompt, position-size safeguard, trader education, retention outreach, internal monitoring only — each labelled an unproven pilot option, and <strong>none implemented</strong>. Automatic termination, automatic B-booking, trading against the customer, leverage changes and sanctions are explicitly out of scope and absent from the code.</p>
+<p><strong>No financial ROI is claimed.</strong> The value expression is:</p>
+<blockquote>
+<p>value per campaign = (breaches warned in time) × (share where an intervention would have changed the outcome) × (C22’s net exposure per breached account) − (alerts reviewed) × (C22’s review cost) + (retained participants) × (C22’s retention value)</p>
+</blockquote>
+<p>Only the first term is measurable from a shadow pilot. The second is unknown until a controlled intervention test runs, and it is the term that decides the sign of the whole expression. Any figure quoted before that test would be invented.</p>
+<h1 id="h.-conclusion">H. Conclusion</h1>
+<p><strong>A validated risk-ranking prototype is ready for shadow evaluation.</strong> Sentinel ranks accounts by breach risk during a campaign, explains every score, and reports honestly on its own warning quality afterwards. On one authorised evaluation of sixteen sealed campaigns it ranked materially better than the best hand-built alternative, with an interval excluding zero, monotone band separation of about 2.6×, and a cohort ordering that had been predicted before the data was opened.</p>
+<p><strong>No fade strategy is approved for deployment.</strong> The locked gate failed its confirmatory test, and two further pre-registered candidates were rejected. Those are failures to validate at these designs’ power — not proof that no behavioural edge exists — and the distinction is maintained everywhere in this submission.</p>
+<p><strong>Two questions remain genuinely open</strong>, and neither can be closed from the data available to me:</p>
+<ol type="1">
+<li><strong>Does Sentinel’s ranking hold against C22’s official breach event</strong>, rather than the realised-equity proxy it was validated on?</li>
+<li><strong>Does acting on a warning change anything?</strong> Nothing has been intervened on, so no effect has been measured, and no financial return is claimed.</li>
+</ol>
+<p>Both are answerable — the first by two weeks of shadow scoring plus C22’s own breach record, the second by a controlled test that should only follow if the first succeeds.</p>
+<p>What I would say to a desk on Monday morning: <em>this ranks your accounts better than anything you have now, it tells you why, it will sometimes tell you too late, and it has never been allowed to touch anything. Run it in shadow for two weeks and find out whether the warnings are worth having.</em></p>
+<div class="pagebreak">
+
+</div>
+<h1 id="appendix-evidence-provenance-and-reproduction">Appendix — evidence, provenance and reproduction</h1>
+<h2 id="source-of-every-headline-number">Source of every headline number</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>claim</th>
+<th>value</th>
+<th>saved source</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Sentinel PR-AUC</td>
+<td>0.6039320</td>
+<td><code>ONELOOK_RESULT.json</code> → <code>sentinel.arm_A_sentinel.pr_auc</code></td>
+</tr>
+<tr class="even">
+<td>corrected hand score</td>
+<td>0.5249581</td>
+<td><code>sentinel.arm_B_hand_score_corrected.pr_auc</code></td>
+</tr>
+<tr class="odd">
+<td>difference and CI</td>
+<td>+0.0789739, [+0.0590901, +0.0984137]</td>
+<td><code>sentinel.uncertainty.primary_person_clustered</code></td>
+</tr>
+<tr class="even">
+<td>band proxy rates</td>
+<td>26.47 / 42.81 / 53.61 / 69.26%</td>
+<td><code>sentinel.band_table</code></td>
+</tr>
+<tr class="odd">
+<td>band rate CIs</td>
+<td>per-band, person-clustered</td>
+<td><code>sentinel.uncertainty.band_rates_person_clustered</code></td>
+</tr>
+<tr class="even">
+<td>cohorts</td>
+<td>0.6170452 / 0.5628323</td>
+<td><code>sentinel.cohorts</code></td>
+</tr>
+<tr class="odd">
+<td>development expectation</td>
+<td>0.6141 / 0.5493</td>
+<td><code>sentinel.cohorts._expectation</code>, written pre-run</td>
+</tr>
+<tr class="even">
+<td>lead time and late alerts</td>
+<td>62.44% / 40.45%, 29.95% / 38.10%</td>
+<td><code>sentinel.lead_time</code></td>
+</tr>
+<tr class="odd">
+<td>abstention</td>
+<td>15.07% holdout, 17.55% development</td>
+<td><code>sentinel.scope</code>; model artefact</td>
+</tr>
+<tr class="even">
+<td>ABSTAIN proxy rate</td>
+<td>42.24%</td>
+<td><code>fade/Stage4_Holdout_Risk_TierDistribution.csv</code></td>
+</tr>
+<tr class="odd">
+<td>fade gate</td>
+<td>−5.8412/lot, [−15.4593, +4.3038], p 0.2554</td>
+<td><code>fade/Stage4_Holdout_Result.json</code></td>
+</tr>
+<tr class="even">
+<td>fade sprint</td>
+<td>F1 +0.13, F2 −12.91</td>
+<td><code>directional_fade_sprint/evidence/DF_TwoModelComparison.csv</code></td>
+</tr>
+<tr class="odd">
+<td>personalisation</td>
+<td>ΔPR-AUC −0.0092 … +0.0002</td>
+<td><code>innovation/evidence/ModelP_Results.json</code></td>
+</tr>
+<tr class="even">
+<td>identity coverage</td>
+<td>99.95%, 2,041 persons</td>
+<td><code>identity_coverage_pre_outcome</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="frozen-artefact-integrity">Frozen artefact integrity</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>what</th>
+<th>SHA-256</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>model block</td>
+<td><code>07682fe5f1562d053c675334be09924584defd967b7c28c2652ab73623986564</code></td>
+</tr>
+<tr class="even">
+<td>artefact self-hash</td>
+<td><code>23bd28b23736dbb1502aff97c777d6339c21a1725e67b96734b43e0f08c58566</code></td>
+</tr>
+<tr class="odd">
+<td>artefact file</td>
+<td><code>1766285b82c1b49c425a99fb7ec81b8cfffda76ffe1360ea20ec6af24dd3c297</code></td>
+</tr>
+<tr class="even">
+<td>scorer file</td>
+<td><code>3696b1c23a3c11bf1511c39d643d9b10fa84bb77fbd9f2e017e09fb85b7cc8bf</code></td>
+</tr>
+<tr class="odd">
+<td>one-look result</td>
+<td><code>55d67573b67bbc6b70c6ae24672ffacb45aa28e59c75912642422463318f2432</code></td>
+</tr>
+<tr class="even">
+<td>one-look log</td>
+<td><code>e9196f2baf2f171765e889cada9c1ddb88e7a333034b32a91c9f9e72ab4ab11b</code></td>
+</tr>
+</tbody>
+</table>
+<p>Recorded before and after every task in this stage, and unchanged throughout.</p>
+<h2 id="protocol-integrity-campaigns-6782">Protocol integrity, campaigns 67–82</h2>
+<p>The holdout was opened <strong>once</strong>, under a protocol locked and committed before any result existed, on branch <code>stage4-innovation-sprint</code> at a commit named in the authorisation. Twelve preflight checks ran before the seal opened and the same twelve re-ran afterwards; the authorisation flag was restored to <code>False</code> and verified. A first attempt failed 2.76 seconds in on a schema change C22 had made mid-programme (<code>account</code> renamed to <code>account_id</code>) — that failure is preserved byte-for-byte and hashed, the adapter was written and proved to change nothing, and only then was the retry authorised.</p>
+<p><strong>No campaign 67–82 file was opened, read, hashed or counted during the fade sprint, the product build, the packaging, or the writing of this report.</strong> Every product test uses synthetic data.</p>
+<h2 id="reproducing-this">Reproducing this</h2>
+<p>The prototype package contains <code>START_HERE.md</code>, the complete runtime closure, exact pinned requirements, the synthetic demonstration, and <code>PACKAGE_MANIFEST.md</code> listing every file with its SHA-256. From a clean extraction:</p>
+<pre><code>python3.10 -m venv .venv &amp;&amp; . .venv/bin/activate
+pip install -r stage4/sentinel_product/requirements.txt
+python stage4/sentinel_product/demo/run_demo.py</code></pre>
+<hr />
+<p><em>Vedavit Amit Dave · Solo entry 7 · C22 veNTUre 2026 · Stage 4 final submission.</em> <em>Status: validated prototype ready for C22 shadow-mode evaluation. Not production, not deployed, and no fade strategy is approved for use.</em></p>
+
+</body></html>

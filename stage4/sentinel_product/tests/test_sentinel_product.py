@@ -428,15 +428,40 @@ def test_fade_is_not_an_active_strategy_anywhere_in_the_product():
 
 
 def test_the_validation_evidence_matches_the_immutable_one_look_result():
+    """The product's displayed validation numbers must equal the recorded ones.
+
+    Two authoritative sources, checked in order of authority. Inside the research repository
+    the original `ONELOOK_RESULT.json` is present and is used. Inside the shipped prototype
+    package it deliberately is not -- it is private research evidence -- so the package
+    carries a privacy-safe aggregate derivative instead, whose header records the source
+    file's SHA-256. Either way the figures the product displays are checked against a file it
+    did not write, which is the point of the test.
+    """
     e = E.ONE_LOOK_EVIDENCE
-    one = json.loads((REPO / "stage4/innovation/onelook/onelook_run/ONELOOK_RESULT.json")
-                     .read_text())["sentinel"]
-    assert abs(e["primary"]["sentinel_pr_auc"] - one["primary"]["value"]) < 5e-5
-    assert abs(e["primary"]["corrected_hand_score_pr_auc"]
-               - one["primary"]["hand_score_pr_auc"]) < 5e-5
-    assert one["primary"]["SUCCESS"] is True
+    original = REPO / "stage4/innovation/onelook/onelook_run/ONELOOK_RESULT.json"
+    derivative = REPO / "validation_evidence/ONE_LOOK_AGGREGATE_EVIDENCE.json"
+
+    if original.is_file():
+        one = json.loads(original.read_text())["sentinel"]
+        sentinel_pr_auc = one["primary"]["value"]
+        hand_pr_auc = one["primary"]["hand_score_pr_auc"]
+        assert one["primary"]["SUCCESS"] is True
+        bands = {b: v["observed_breach_proxy_rate"] for b, v in one["band_table"].items()}
+        source = "immutable one-look result"
+    elif derivative.is_file():
+        d = json.loads(derivative.read_text())
+        sentinel_pr_auc = d["primary"]["sentinel_pr_auc"]
+        hand_pr_auc = d["primary"]["corrected_hand_score_pr_auc"]
+        assert d["primary"]["result"] == "PASSED"
+        bands = {b: v["observed_breach_proxy_rate"] for b, v in d["band_table"].items()}
+        source = "packaged aggregate derivative"
+    else:
+        pytest.skip("neither the one-look result nor its packaged derivative is present")
+
+    assert abs(e["primary"]["sentinel_pr_auc"] - sentinel_pr_auc) < 5e-5, source
+    assert abs(e["primary"]["corrected_hand_score_pr_auc"] - hand_pr_auc) < 5e-5, source
     for b, v in e["band_observed_proxy_rate"].items():
-        assert abs(v - one["band_table"][b]["observed_breach_proxy_rate"]) < 1e-3
+        assert abs(v - bands[b]) < 1e-3, f"{b} via {source}"
 
 
 # =============================================================================

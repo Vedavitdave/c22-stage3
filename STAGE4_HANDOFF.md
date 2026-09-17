@@ -2,8 +2,30 @@
 
 **Owner:** Vedavit Amit Dave (Solo 7)  
 **Last updated:** 2026-09-09  
-**Stage 4 deadline:** 2026-09-18  
-**Status:** Stage 3 is complete. Stage 4 setup has begun. Campaigns 67–82 trade outcomes are sealed and must not be inspected until the Stage 4 protocol is locked and Vedavit explicitly authorizes the run.
+**Stage 4 deadline:** 2026-09-18
+
+> ## ⚠️ SUPERSEDED — historical record only
+>
+> **This document describes the state on 2026-09-09, before the Stage 4 protocol was locked
+> and before the one-look evaluation ran.** Its status line, its "not yet locked" sections and
+> its proposed-direction sections are obsolete and must not be read as current.
+>
+> **What is current:** the newest entries in `STAGE4_WORKLOG.md`, the saved evidence under
+> `stage4/innovation/onelook/onelook_run/`, the product documentation under
+> `stage4/sentinel_product/docs/`, and the final submission in `stage4/submission_final/`.
+>
+> **What has happened since:** the protocol was locked; the Campaigns 67–82 one-look
+> evaluation ran **once** and the seal is spent; Sentinel was validated and frozen; the fade
+> gate failed; a direction-aware fade sprint rejected both candidates; the Sentinel product was
+> built, corrected twice and released as 1.1.2; and the Stage 4 final submission was assembled
+> on 2026-09-17.
+>
+> This file is preserved because it records the reasoning and the field-timing facts that were
+> true at the time. Sections 1–4 (the project, Stages 1–3, confirmed field semantics, C22's
+> feedback) remain accurate. **Section 6's seal status and Section 7's "proposed, not yet
+> locked" are not.**
+
+**Status (2026-09-09, superseded):** Stage 3 is complete. Stage 4 setup has begun. Campaigns 67–82 trade outcomes are sealed and must not be inspected until the Stage 4 protocol is locked and Vedavit explicitly authorizes the run.
 
 This is the main continuity document for a new assistant or collaborator. Read it before opening data, changing code, or proposing tests. The detailed Stage 3 record remains in `CONTEXT.md`, `README.md`, `spec/`, `results/`, `trials/`, and `evidence/`.
 

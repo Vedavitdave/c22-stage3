@@ -49,8 +49,12 @@ st.markdown("""
   .block-container {padding-top: 2.2rem; max-width: 1500px;}
   .localbar {background:#0f2e22;color:#d6f5e4;padding:.45rem .9rem;border-radius:6px;
              font-size:.82rem;display:inline-block;margin-bottom:.9rem;}
-  .caveat {background:#2a2318;border-left:4px solid #C98A16;padding:.7rem .95rem;
-           border-radius:4px;font-size:.86rem;margin:.5rem 0 1rem 0;}
+  /* an explicit foreground colour: the box has its own dark background, so inheriting the
+     theme's text colour left it dark-on-dark and unreadable in a light browser. */
+  .caveat {background:#2a2318;color:#f2e8d5;border-left:4px solid #C98A16;
+           padding:.7rem .95rem;border-radius:4px;font-size:.86rem;margin:.5rem 0 1rem 0;}
+  .caveat b {color:#ffd98a;}
+  .caveat i {color:#f7efe0;}
   .hero {border:1px solid rgba(128,128,128,.28);border-radius:10px;padding:.85rem 1rem;}
   .hero .v {font-size:1.9rem;font-weight:650;line-height:1.1;}
   .hero .l {font-size:.78rem;opacity:.75;text-transform:uppercase;letter-spacing:.04em;}
@@ -301,7 +305,9 @@ with tabs[1]:
         # NOT add_vline: on Plotly 5.x that does integer arithmetic on the Timestamp and
         # raises. See sentinel_desk/charts.py.
         add_timestamp_vline(fig, rrow["breach_proxy_time"], label="breach proxy")
-    fig.update_layout(height=390, margin=dict(l=10, r=10, t=30, b=10),
+    # r=78: the band-threshold labels sit outside the plotting area on the right and were
+    # being clipped by the default margin
+    fig.update_layout(height=390, margin=dict(l=10, r=78, t=30, b=10),
                       yaxis_title="ranking score (not a probability)",
                       xaxis_title="trade opening time",
                       legend=dict(orientation="h", y=1.14),

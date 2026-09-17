@@ -1,0 +1,54 @@
+@page {
+  size: A4; margin: 19mm 17mm 20mm 17mm;
+  @bottom-left {
+    content: "C22 Sentinel — Stage 4 final report · Vedavit Amit Dave (Solo 7)";
+    font-family: "DejaVu Sans", Arial, sans-serif; font-size: 7.4pt; color: #8a8a85;
+  }
+  @bottom-right {
+    content: counter(page) " / " counter(pages);
+    font-family: "DejaVu Sans", Arial, sans-serif; font-size: 7.4pt; color: #8a8a85;
+  }
+}
+@page :first { @bottom-left { content: ""; } @bottom-right { content: ""; } }
+body { font-family: "DejaVu Sans", "Helvetica Neue", Arial, sans-serif;
+       font-size: 9.6pt; line-height: 1.52; color: #14140f; }
+h1 { font-size: 17pt; margin: 0 0 2mm 0; padding-bottom: 2mm;
+     border-bottom: 2.2px solid #104281; color: #0b2f5e; page-break-after: avoid; }
+h2 { font-size: 12.4pt; margin: 6.5mm 0 2mm 0; color: #104281; page-break-after: avoid; }
+h3 { font-size: 10.4pt; margin: 4.5mm 0 1.5mm 0; color: #1a1a15; page-break-after: avoid; }
+p { margin: 0 0 2.6mm 0; }
+blockquote { margin: 3mm 0 3mm 6mm; padding: 2mm 0 2mm 4mm;
+             border-left: 3px solid #86b6ef; color: #3b3b33; font-style: italic; }
+table { border-collapse: collapse; width: 100%; margin: 3mm 0 4mm 0;
+        font-size: 8.5pt; page-break-inside: avoid; }
+th { background: #eaf1fd; color: #0b2f5e; text-align: left; font-weight: 600;
+     padding: 1.5mm 2mm; border-bottom: 1.4px solid #86b6ef; }
+td { padding: 1.4mm 2mm; border-bottom: 0.6px solid #e2e2dd; vertical-align: top; }
+tr:last-child td { border-bottom: 1px solid #c9c9c4; }
+code { font-family: "DejaVu Sans Mono", monospace; font-size: 8.2pt;
+       background: #f3f3ef; padding: 0.3mm 0.9mm; border-radius: 2px; }
+pre { background: #f6f6f2; border-left: 3px solid #c9c9c4; padding: 2.5mm 3mm;
+      font-size: 8.2pt; overflow-x: hidden; page-break-inside: avoid; }
+pre code { background: none; padding: 0; }
+figure { margin: 3.5mm 0 4.5mm 0; page-break-inside: avoid; text-align: center; }
+figure img { max-width: 100%; max-height: 92mm; height: auto; width: auto;
+             border: 0.6px solid #dcdcd7; border-radius: 3px; }
+figcaption { font-size: 8.1pt; color: #61615a; margin-top: 1.6mm;
+             text-align: left; line-height: 1.4; }
+ul, ol { margin: 0 0 2.8mm 0; padding-left: 5.5mm; }
+li { margin-bottom: 1.1mm; }
+strong { color: #0b0b08; }
+hr { border: 0; border-top: 0.8px solid #d8d8d3; margin: 5mm 0; }
+.title-block { text-align: left; margin-bottom: 8mm; padding-bottom: 5mm;
+               border-bottom: 2.6px solid #104281; }
+.title-block .t { font-size: 25pt; font-weight: 700; color: #0b2f5e; line-height: 1.12; }
+.title-block .s { font-size: 12.6pt; color: #2e2e26; margin-top: 2.4mm; }
+.title-block .a { font-size: 9.6pt; color: #61615a; margin-top: 5mm; line-height: 1.6; }
+.pagebreak { page-break-after: always; }
+.cover-card { margin-top: 6mm; padding: 5mm 6mm; background: #f7faff;
+              border: 0.8px solid #cfe0f7; border-left: 3.5px solid #104281;
+              border-radius: 4px; font-size: 9.4pt; }
+.cover-card p { margin: 0 0 3mm 0; }
+.cover-card p:last-child { margin-bottom: 0; }
+.cover-card .status { margin-top: 4mm; padding-top: 3mm;
+                      border-top: 0.8px solid #cfe0f7; color: #0b2f5e; }
